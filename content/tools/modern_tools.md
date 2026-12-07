@@ -199,6 +199,173 @@ asnmap -d example.com -silent | naabu -top-ports 100 -rate 300
 
 ---
 
+### alterx
+
+**Purpose:** Generate likely subdomain names from the ones you already know  
+**Difficulty:** Beginner  
+**Link:** https://github.com/projectdiscovery/alterx  
+**Status:** Active — maintained by ProjectDiscovery
+
+Passive sources only know names that have appeared somewhere public. Naming schemes
+are predictable, though: an organization with `api` and `www` has a fair chance of
+`dev-api` or `api-staging` too. alterx turns known names into candidates using
+permutation patterns; resolving them (with puredns or dnsx) tells you which exist.
+Lists grow fast — two input names produced 1,267 candidates with the default patterns.
+
+**Installation:**
+```bash
+go install -v github.com/projectdiscovery/alterx/cmd/alterx@latest
+```
+
+**Basic Usage:**
+```bash
+# How many candidates will the default patterns produce?
+alterx -l subdomains.txt -es
+
+# Generate candidates from known subdomains
+alterx -l subdomains.txt -silent > candidates.txt
+
+# Your own pattern and words (envs.txt: dev, staging, qa) -> dev-api.example.com, ...
+alterx -l subdomains.txt -p '{{word}}-{{sub}}.{{suffix}}' -pp 'word=envs.txt' -silent
+
+# Generate, then keep only the names that resolve
+alterx -l subdomains.txt -silent | puredns resolve -r resolvers.txt --resolvers-trusted trusted.txt
+```
+
+> **In scripts and cron jobs, close stdin when you use `-l`** (`alterx -l subdomains.txt -silent < /dev/null`).
+> alterx also reads stdin whenever it isn't a terminal, and will wait forever on a pipe
+> that never closes.
+
+---
+
+### puredns
+
+**Purpose:** Mass-resolve and brute-force subdomains, filtering out DNS wildcards  
+**Difficulty:** Intermediate  
+**Link:** https://github.com/d3mondev/puredns  
+**Status:** Legacy — still works, but no release since April 2023; dnsx also filters wildcards for new pipelines
+
+puredns drives massdns to resolve very large lists quickly through public resolvers,
+then does two things a naive resolve doesn't: it detects DNS wildcards (where every
+name "exists") and removes them, and it re-checks results against trusted resolvers
+to discard poisoned answers. Tested against a zone with a wildcard, it kept the one
+real host inside the wildcard and dropped the noise — without the filter, the made-up
+names came back as "found".
+
+**Installation:**
+```bash
+# puredns needs massdns
+git clone https://github.com/blechschmidt/massdns.git
+cd massdns && make && sudo cp bin/massdns /usr/local/bin/
+
+go install -v github.com/d3mondev/puredns/v2@latest
+```
+
+**Basic Usage:**
+```bash
+# resolvers.txt: a large list of public resolvers, one IP per line
+# trusted.txt:   a few resolvers you trust, used to validate the results
+
+# Resolve candidates, filter wildcards, save what's real
+puredns resolve candidates.txt -r resolvers.txt --resolvers-trusted trusted.txt -w resolved.txt
+
+# Also record which parts of the zone are wildcards
+puredns resolve candidates.txt -r resolvers.txt --resolvers-trusted trusted.txt \
+  -w resolved.txt --write-wildcards wildcards.txt
+
+# Brute-force a domain with a wordlist
+puredns bruteforce words.txt example.com -r resolvers.txt --resolvers-trusted trusted.txt -w found.txt
+
+# Cap the query rate against public resolvers
+puredns resolve candidates.txt -r resolvers.txt --resolvers-trusted trusted.txt -l 500
+```
+
+---
+
+### mapcidr
+
+**Purpose:** Expand, count, split, aggregate, and filter IP ranges  
+**Difficulty:** Beginner  
+**Link:** https://github.com/projectdiscovery/mapcidr  
+**Status:** Active — maintained by ProjectDiscovery
+
+Scope usually arrives as CIDR ranges — from asnmap, a cloud inventory, or a contract —
+while tools want individual IPs, evenly sized chunks, or a de-duplicated list. mapcidr
+does those conversions, and its filter is the simplest way to keep an out-of-scope
+range out of a scan. It works entirely offline. (The examples use the RFC 5737
+documentation ranges.)
+
+**Installation:**
+```bash
+go install -v github.com/projectdiscovery/mapcidr/cmd/mapcidr@latest
+```
+
+**Basic Usage:**
+```bash
+# Expand a range into individual IPs
+mapcidr -cl 192.0.2.0/30 -silent
+
+# How many addresses is that?
+mapcidr -cl 198.51.100.0/24 -count -silent
+
+# Skip network (.0) and broadcast (.255) addresses
+mapcidr -cl 192.0.2.0/24 -skip-base -skip-broadcast -silent
+
+# Split a range into 4 equal CIDRs, e.g. one per scanner
+mapcidr -cl 198.51.100.0/24 -sbc 4 -silent
+
+# Collapse scattered IPs into the smallest set of CIDRs
+mapcidr -cl ips.txt -aggregate -silent
+
+# Remove an out-of-scope range (the output is individual IPs)
+mapcidr -cl scope.txt -fi 192.0.2.4/30 -silent
+```
+
+---
+
+### cdncheck
+
+**Purpose:** Tell whether an IP belongs to a CDN, WAF, or cloud provider  
+**Difficulty:** Beginner  
+**Link:** https://github.com/projectdiscovery/cdncheck  
+**Status:** Active — maintained by ProjectDiscovery
+
+Port-scanning a Cloudflare or Fastly edge tells you about the provider, not your
+target — and the provider's network isn't in your scope. cdncheck classifies IPs
+against the providers' published ranges, which ship with the tool, so a lookup never
+contacts the IP itself. Use it to drop shared edge infrastructure before scanning.
+
+**Installation:**
+```bash
+go install -v github.com/projectdiscovery/cdncheck/cmd/cdncheck@latest
+```
+
+**Basic Usage:**
+```bash
+# Classify IPs and show the provider
+cdncheck -i ips.txt -resp -silent
+#   104.16.1.1 [waf] [cloudflare]
+#   151.101.1.1 [cdn] [fastly]
+#   3.80.0.1 [cloud] [aws]
+
+# Drop CDN and WAF edges, keep everything else (including cloud hosts) for scanning
+cdncheck -i ips.txt -cdn -waf -silent > edge.txt
+grep -vxFf edge.txt ips.txt > scan-candidates.txt
+
+# Only WAF-fronted hosts
+cdncheck -i ips.txt -waf -resp -silent
+
+# JSON lines for correlation
+cdncheck -i ips.txt -jsonl -silent
+```
+
+> **Careful with `-e`.** It excludes *every* detected IP — including cloud addresses such
+> as AWS EC2. In ASM those are often the target's own servers and squarely in scope,
+> so `-e` can quietly remove real assets from a scan. The two-step recipe above drops
+> only CDN and WAF edges.
+
+---
+
 ## 🕸️ Crawling and Content Discovery
 
 ### katana
@@ -298,6 +465,47 @@ ffuf -u https://example.com -H "Host: FUZZ.example.com" -w subdomains.txt -fs 0
 
 ---
 
+### cariddi
+
+**Purpose:** Crawl a site and flag exposed secrets and risky-looking parameters  
+**Difficulty:** Beginner  
+**Link:** https://github.com/edoardottt/cariddi  
+**Status:** Active — maintained by edoardottt
+
+Reads URLs on stdin and crawls them, checking `robots.txt` and `sitemap.xml` along
+the way. While crawling it hunts for secrets — API keys and tokens in pages and
+scripts — and for parameter names that often lead to bugs, such as `redirect=`
+(open redirect, SSRF) and `id=` (SQL injection, XSS). In testing it caught a planted
+AWS key in a JavaScript file and flagged both parameter types. It did not pick up URLs
+that appear only inside JavaScript code — use katana for JavaScript-heavy sites.
+
+**Installation:**
+```bash
+go install -v github.com/edoardottt/cariddi/cmd/cariddi@latest
+```
+
+**Basic Usage:**
+```bash
+# Crawl and list URLs
+echo https://example.com | cariddi -plain
+
+# Hunt for secrets and interesting parameters
+echo https://example.com | cariddi -s -e
+#   [ AWS Access Key ] AKIA... in https://example.com/static/app.js
+#   [ redirect - OpenRedir SSRF ]  in https://example.com/login?redirect=/home
+
+# Stay polite: 1 second between pages, 5 concurrent requests
+cat urls.txt | cariddi -s -e -d 1 -c 5
+
+# Write results to output-cariddi/example.{results,secrets,endpoints}.txt
+cat urls.txt | cariddi -s -e -plain -ot example
+```
+
+> `-plain` hides secret and parameter findings from the terminal. Pair it with `-ot` to
+> write them to files, or leave it off.
+
+---
+
 ## 🎯 Vulnerability Scanning
 
 ### nuclei
@@ -350,6 +558,51 @@ jq -r '[.info.severity, .info.name, .host] | @tsv' findings.jsonl | sort
 # Run only your own templates
 nuclei -list live.txt -t ./custom-templates/
 ```
+
+---
+
+### subzy
+
+**Purpose:** Check subdomains for signs of a possible subdomain takeover  
+**Difficulty:** Beginner  
+**Link:** https://github.com/PentestPad/subzy  
+**Status:** Legacy — no release since September 2024; its fingerprints download fresh from can-i-take-over-xyz on first run
+
+A takeover happens when DNS still points at a third-party service — a GitHub Pages
+site, a cloud bucket, a SaaS app — that nobody holds any more. Whoever claims it next
+serves content on your domain. subzy requests each host and matches the response
+against the community-maintained
+[can-i-take-over-xyz](https://github.com/EdOverflow/can-i-take-over-xyz) fingerprints
+(76 when tested) for "this isn't claimed" pages.
+
+**Installation:**
+```bash
+go install -v github.com/PentestPad/subzy@latest
+```
+
+**Basic Usage:**
+```bash
+# Check a list of subdomains
+subzy run --targets subdomains.txt
+
+# Show only hosts that look vulnerable
+subzy run --targets subdomains.txt --hide_fails
+
+# Save likely-vulnerable hosts as JSON, then list them
+subzy run --targets subdomains.txt --vuln --output takeovers.json
+jq -r '.[] | select(.status == "vulnerable") | .subdomain' takeovers.json
+
+# A single host
+subzy run --target app.example.com
+```
+
+> **Filter the JSON on `status`, not `vulnerable`.** In testing, a flagged host was
+> written with `"status": "vulnerable"` but `"vulnerable": false`.
+>
+> **A match is a lead, not proof.** Confirm the DNS record points at an unclaimed
+> service (`echo app.example.com | dnsx -silent -cname -resp`). On your own domains, the
+> fix is to remove the dangling record — never claim a resource for a domain you aren't
+> authorized to test.
 
 ---
 
