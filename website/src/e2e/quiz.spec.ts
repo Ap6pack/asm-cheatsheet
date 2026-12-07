@@ -23,6 +23,10 @@ test.describe("Module Quiz", () => {
     await page.goto("/learn/module-1");
 
     const radioGroups = page.getByRole("radiogroup");
+    // count() does not auto-wait, and the quiz renders client-side, so
+    // counting straight after goto() can see zero groups. Wait for the quiz
+    // to mount first — which also means its click handlers are attached.
+    await expect(radioGroups.first()).toBeVisible();
     const count = await radioGroups.count();
     expect(count).toBeGreaterThan(0);
 
