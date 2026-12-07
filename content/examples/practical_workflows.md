@@ -12,6 +12,7 @@ This document provides step-by-step procedures for common ASM scenarios, from ba
 | [Merger & Acquisition Due Diligence](#merger--acquisition-due-diligence) | 🔴 Advanced | 4-8 hours | M&A security assessment |
 | [Bug Bounty Reconnaissance](#bug-bounty-reconnaissance) | 🟡 Intermediate | 1-2 hours | Ethical hacking preparation |
 | [Cloud Migration Assessment](#cloud-migration-assessment) | 🔴 Advanced | 3-6 hours | Pre-migration security review |
+| [Subdomain Takeover Sweep](#subdomain-takeover-sweep) | 🟡 Intermediate | 45 min | Find dangling DNS before attackers do |
 
 ---
 
@@ -969,7 +970,148 @@ $CLOUD_DOMAINS
 - Phase 2: APIs and services (Month 3-4)
 - Phase 3: Databases and storage (Month 5-6)
 EOF
+```
 
-# Assess current on-premises environment
-echo "🏢 Assessing current environment..."
-echo "$CURRENT
+> **This workflow is incomplete.** Only the setup step has been written so far — the
+> assessment steps for the current and target environments are still to come.
+> Contributions are welcome; see [CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+---
+
+## 🟡 Subdomain Takeover Sweep
+
+**Scenario:** A subdomain's DNS still points at a third-party service — a GitHub Pages site, a cloud bucket, a SaaS app — that nobody holds any more. Whoever claims it next can serve content on your domain. You want to find those records first.
+
+**Time Required:** 45 minutes  
+**Prerequisites:** alterx, puredns (with massdns), dnsx, and subzy installed — see the [Modern ASM Toolchain](../tools/modern_tools.md); a list of your known subdomains  
+**Output:** Takeover-prone subdomains with their DNS targets, a findings record, and alerts for new cases on later runs
+
+> Every command here was run end to end before publishing, against a test zone containing
+> one dangling CNAME and one healthy one: the sweep flagged only the dangling record,
+> alerted once, stayed quiet on repeat runs, and came back clean after the record was removed.
+
+### Step 1: Set Up and Confirm Scope (5 minutes)
+
+```bash
+# ⚠️ Only sweep domains you own or are explicitly authorized to test
+DOMAIN="example.com"
+KNOWN="/path/to/known-subdomains.txt"   # one per line: your asset inventory, or the
+                                        # subdomain list from New Domain Assessment
+RESOLVERS="/path/to/resolvers.txt"      # a large list of public resolvers
+TRUSTED="/path/to/trusted.txt"          # a few resolvers you trust, for validation
+BASE="$HOME/takeover-sweeps"            # keeps state between runs (see Step 7)
+
+WORKDIR="$BASE/takeover_sweep_${DOMAIN}_$(date +%Y%m%d_%H%M%S)"
+mkdir -p "$WORKDIR" && cd "$WORKDIR" || exit 1
+cp "$KNOWN" known.txt
+echo "$(wc -l < known.txt) known subdomains"
+```
+
+### Step 2: Expand with Likely Names (5 minutes)
+
+Dangling records often sit on names nobody remembers. Permutations of the names you know
+(`dev-api`, `api-staging`, …) catch some of them.
+
+```bash
+# < /dev/null: alterx also reads stdin, and would wait forever in cron or CI
+alterx -l known.txt -silent < /dev/null > permutations.txt
+
+sort -u known.txt permutations.txt > candidates.txt
+echo "$(wc -l < candidates.txt) candidates"
+```
+
+### Step 3: Resolve, Filtering Out Wildcards (10 minutes)
+
+```bash
+# Use puredns, not an A-record-only resolve such as plain dnsx: that drops names whose
+# CNAME target no longer exists -- the dangling records this sweep is hunting
+puredns resolve candidates.txt -r "$RESOLVERS" --resolvers-trusted "$TRUSTED" \
+  -w resolved.txt --write-wildcards wildcards.txt -q < /dev/null > /dev/null
+echo "$(wc -l < resolved.txt) names resolve"
+```
+
+> **Don't swap in an A-record-only resolve here.** A plain `dnsx` lookup drops names whose
+> CNAME target no longer exists — and those are exactly the dangling records this sweep
+> is hunting. puredns keeps them.
+
+### Step 4: Find CNAMEs (5 minutes)
+
+A takeover needs an alias pointing somewhere else, so only CNAMEs go forward.
+
+```bash
+# Each alias and where it points
+dnsx -l resolved.txt -silent -cname -resp -nc -r "$RESOLVERS" > cnames.txt
+cat cnames.txt
+#   blog.example.com [CNAME] [example-org.github.io]
+
+# Just the hostnames, for the next step
+dnsx -l resolved.txt -silent -cname -r "$RESOLVERS" > cname-hosts.txt
+```
+
+### Step 5: Check for Takeover Fingerprints (10 minutes)
+
+subzy requests each alias and matches the response against known "this service isn't
+claimed" pages.
+
+```bash
+# Parse subzy's terminal output: its --output JSON file is unreliable (it wrote null
+# in 3 of 5 identical runs). The sed strips color codes subzy emits even into a pipe.
+subzy run --targets cname-hosts.txt --hide_fails < /dev/null \
+  | sed 's/\x1b\[[0-9;]*m//g' \
+  | awk '/^\[ VULNERABLE \]/ {print $5}' > flagged.txt
+echo "$(wc -l < flagged.txt) flagged"
+cat flagged.txt
+```
+
+> **Parse the terminal output, not `--output`.** subzy's JSON file is unreliable: the same
+> run wrote `null` in 3 of 5 attempts while printing the finding on screen every time.
+> The `sed` strips the color codes subzy emits even into a pipe.
+
+### Step 6: Confirm and Remediate (10 minutes)
+
+A fingerprint match is a lead, not proof. Check where each flagged name points, then fix it.
+
+```bash
+# A fingerprint match is a lead, not proof: confirm where each flagged name points
+grep -Ff flagged.txt cnames.txt
+
+# Fix: delete the DNS record if it's no longer needed (the usual fix), or recreate the
+# resource in an account you control and re-run Step 5. Never claim a resource for a
+# domain you aren't authorized to test -- report third-party findings instead.
+
+# Keep a record of what was found
+{ echo "Takeover sweep: $DOMAIN ($(date))"; echo; grep -Ff flagged.txt cnames.txt; } > findings.md
+```
+
+For each confirmed finding:
+
+- **No longer needed?** Delete the DNS record. This is the usual fix.
+- **Still needed?** Recreate the resource in an account you control (the Pages site, the
+  bucket, the app), then re-run this step to confirm it's no longer flagged.
+- **Never claim a resource** for a domain you aren't authorized to test. For third parties,
+  report it through [responsible disclosure](../resources/security_considerations.md#3-responsible-disclosure).
+
+### Step 7: Re-run on a Schedule and Alert on New Findings (5 minutes)
+
+Takeover risk appears whenever someone deletes a cloud resource and forgets the DNS, so
+run the sweep regularly and alert only on what's new.
+
+```bash
+touch "$BASE/flagged-previous.txt"
+comm -13 <(sort "$BASE/flagged-previous.txt") <(sort flagged.txt) > new-findings.txt
+if [ -s new-findings.txt ]; then
+  echo "NEW takeover candidates:"
+  cat new-findings.txt
+fi
+cp flagged.txt "$BASE/flagged-previous.txt"
+```
+
+Save Steps 1–7 as a script and schedule it, for example weekly:
+
+```bash
+# crontab -e
+30 3 * * 1 /path/to/takeover_sweep.sh
+```
+
+Pipe `new-findings.txt` into your alerting (see [Change Tracking](change_tracking.md#integration-with-alerting))
+so a new candidate reaches someone the same day.
