@@ -588,16 +588,18 @@ subzy run --targets subdomains.txt
 # Show only hosts that look vulnerable
 subzy run --targets subdomains.txt --hide_fails
 
-# Save likely-vulnerable hosts as JSON, then list them
-subzy run --targets subdomains.txt --vuln --output takeovers.json
-jq -r '.[] | select(.status == "vulnerable") | .subdomain' takeovers.json
+# Just the flagged hostnames, for scripts (strips subzy's color codes)
+subzy run --targets subdomains.txt --hide_fails < /dev/null \
+  | sed 's/\x1b\[[0-9;]*m//g' | awk '/^\[ VULNERABLE \]/ {print $5}'
 
 # A single host
 subzy run --target app.example.com
 ```
 
-> **Filter the JSON on `status`, not `vulnerable`.** In testing, a flagged host was
-> written with `"status": "vulnerable"` but `"vulnerable": false`.
+> **Don't automate on `--output`.** In testing, the JSON file was unreliable: the same run
+> wrote `null` in 3 of 5 attempts while the terminal showed the finding every time (10 of
+> 10). Even when written, flagged hosts carried `"vulnerable": false`. Parse the terminal
+> output as above.
 >
 > **A match is a lead, not proof.** Confirm the DNS record points at an unclaimed
 > service (`echo app.example.com | dnsx -silent -cname -resp`). On your own domains, the
