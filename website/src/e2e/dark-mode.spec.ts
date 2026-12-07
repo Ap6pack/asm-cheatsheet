@@ -1,48 +1,44 @@
 import { test, expect } from "@playwright/test";
 
+// ThemeProvider applies the theme class to <html> in its mount effect. It
+// wraps the whole app and React runs child effects before parent ones, so
+// once the class is present the tree has hydrated and click handlers are
+// attached — waiting for it is also what makes the clicks below reliable.
+
 test.describe("Dark Mode", () => {
-  test("page loads with system default theme", async ({ page }) => {
+  test("defaults to the dark theme on a first visit", async ({ page }) => {
     await page.goto("/");
-    // The html element should have suppressHydrationWarning but no explicit
-    // dark/light class initially (system default)
+
     const html = page.locator("html");
-    await expect(html).toBeVisible();
-    // Theme provider applies class to html element; on initial load with
-    // system preference, the class should reflect the system setting or be absent
-    const classAttr = await html.getAttribute("class");
-    // The class attribute should exist (theme provider sets it)
-    expect(classAttr !== null || classAttr === null).toBeTruthy();
+    await expect(html).toHaveClass(/\bdark\b/);
+    await expect(html).not.toHaveClass(/\blight\b/);
   });
 
-  test("clicking theme toggle changes the theme class on html element", async ({
+  test("theme toggle switches the theme and the choice survives a reload", async ({
     page,
   }) => {
     await page.goto("/");
-
-    // Open the theme dropdown
-    await page
-      .getByRole("button", { name: /Toggle theme/i })
-      .first()
-      .click();
-
-    // Select "Dark" theme
-    await page.getByRole("menuitem", { name: /Dark/i }).click();
-
-    // Verify html element has "dark" class
     const html = page.locator("html");
-    await expect(html).toHaveClass(/dark/);
+    const toggle = page.getByRole("button", { name: /Toggle theme/i }).first();
 
-    // Open the theme dropdown again
-    await page
-      .getByRole("button", { name: /Toggle theme/i })
-      .first()
-      .click();
+    // Start from the hydrated default
+    await expect(html).toHaveClass(/\bdark\b/);
 
-    // Select "Light" theme
+    // Switch to Light — a real change from the default
+    await toggle.click();
     await page.getByRole("menuitem", { name: /Light/i }).click();
+    await expect(html).toHaveClass(/\blight\b/);
+    await expect(html).not.toHaveClass(/\bdark\b/);
 
-    // Verify html element has "light" class (and not "dark")
-    await expect(html).toHaveClass(/light/);
-    await expect(html).not.toHaveClass(/dark/);
+    // The preference is persisted, so it survives a reload
+    await page.reload();
+    await expect(html).toHaveClass(/\blight\b/);
+    await expect(html).not.toHaveClass(/\bdark\b/);
+
+    // And switching back works
+    await toggle.click();
+    await page.getByRole("menuitem", { name: /Dark/i }).click();
+    await expect(html).toHaveClass(/\bdark\b/);
+    await expect(html).not.toHaveClass(/\blight\b/);
   });
 });
