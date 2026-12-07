@@ -1,5 +1,8 @@
-// flexsearch 0.7 only exposes its classes on the default export at runtime;
-// a named `import { Document }` type-checks but is undefined in the bundle.
+// Use the default export. flexsearch's browser/ESM build exports only a
+// default object ({ Index, Document, ... }), and its CJS build exposes the
+// classes on module.exports — a default import resolves to the classes in
+// both. (On 0.7, a named `import { Document }` type-checked but was
+// undefined in the browser bundle.)
 import FlexSearch from "flexsearch";
 import type { SearchEntry } from "@/lib/content/types";
 
@@ -60,7 +63,11 @@ export function createSearchIndex(entries: SearchEntry[]): ClientSearchIndex {
       // matching in title and content outranks a content-only match.
       const scores = new Map<string, number>();
       for (const { field, result } of fieldResults) {
-        const weight = FIELD_WEIGHTS[field] ?? 1;
+        // flexsearch 0.8 types `field` as optional because merged-result
+        // modes omit it. This per-field search always sets it; fall back to
+        // the neutral weight rather than asserting.
+        const weight =
+          field !== undefined ? (FIELD_WEIGHTS[field] ?? 1) : 1;
         for (const [rank, id] of result.entries()) {
           const key = String(id);
           // Earlier hits within a field are better matches
