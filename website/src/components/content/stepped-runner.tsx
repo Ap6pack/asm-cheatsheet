@@ -33,29 +33,38 @@ interface SteppedRunnerProps {
 export function SteppedRunner({ id, title, steps, mode }: SteppedRunnerProps) {
   const hydrated = useHydration();
   const store = useProgressStore();
+  const { startWorkflow } = store;
   const [currentStep, setCurrentStep] = React.useState(0);
   const [started, setStarted] = React.useState(mode === "workflow");
 
   const isScenario = mode === "scenario";
   const stepLabel = isScenario ? "Phase" : "Step";
 
-  // Restore progress from store
-  React.useEffect(() => {
-    if (!hydrated) return;
+  // Restore saved progress once persisted state is readable, and again if
+  // this instance is reused for a different workflow/scenario. This is
+  // React's "adjust state when an input changes" pattern: it runs during
+  // render, so there is no extra effect-driven render pass. Unlike the old
+  // effect, it also resets to the start when the new id has no progress.
+  const restoreKey = hydrated ? `${mode}:${id}` : null;
+  const [restoredFor, setRestoredFor] = React.useState<string | null>(null);
+  if (restoreKey !== null && restoreKey !== restoredFor) {
+    setRestoredFor(restoreKey);
     if (isScenario) {
       const progress = store.scenarioProgress[id];
-      if (progress) {
-        setStarted(true);
-        setCurrentStep(progress.currentPhase);
-      }
+      setStarted(Boolean(progress));
+      setCurrentStep(progress?.currentPhase ?? 0);
     } else {
-      store.startWorkflow(id);
-      const progress = store.workflowProgress[id];
-      if (progress) {
-        setCurrentStep(progress.currentStep);
-      }
+      setStarted(true);
+      setCurrentStep(store.workflowProgress[id]?.currentStep ?? 0);
     }
-  }, [hydrated, id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }
+
+  // Viewing a workflow starts it, so completeWorkflowStep has an entry to
+  // update. This writes to the external store (idempotent if already
+  // started); it sets no component state.
+  React.useEffect(() => {
+    if (hydrated && !isScenario) startWorkflow(id);
+  }, [hydrated, isScenario, id, startWorkflow]);
 
   const completedSteps = React.useMemo(() => {
     if (!hydrated) return [] as number[];

@@ -45,6 +45,36 @@ test.describe("Search", () => {
     });
   });
 
+  test("a failed index load fetches once, explains itself, and can retry", async ({
+    page,
+  }) => {
+    // Regression: a failed fetch used to re-trigger the loading effect, which
+    // refetched in a tight loop (hundreds of requests a second) while open.
+    let fetches = 0;
+    await page.route("**/search-data.json", (route) => {
+      fetches++;
+      return route.fulfill({ status: 500, body: "unavailable" });
+    });
+    await page.goto("/");
+
+    await openSearch(page);
+    await expect(page.getByRole("alert")).toContainText(
+      /Search is unavailable/i
+    );
+    // Give a loop time to show itself
+    await page.waitForTimeout(1_000);
+    expect(fetches).toBe(1);
+
+    // Once the index is reachable again, retrying recovers
+    await page.unroute("**/search-data.json");
+    await page.getByRole("button", { name: /Try again/i }).click();
+    await page
+      .getByPlaceholder(/Search commands, tools, modules/i)
+      .fill("nmap");
+    await expect(page.locator("#search-results-list li").first()).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
   test("Escape closes search dialog", async ({ page }) => {
     await page.goto("/");
 

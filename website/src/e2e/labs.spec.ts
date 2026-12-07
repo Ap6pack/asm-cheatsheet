@@ -59,4 +59,33 @@ test.describe("Labs", () => {
     await slider.press("End");
     await expect(page.getByText(/Replay complete/i)).toBeVisible();
   });
+
+  test("playback that reaches the end offers Replay, which restarts it", async ({
+    page,
+  }) => {
+    await page.goto(FLAGSHIP);
+    await page.getByRole("tab", { name: /Watch/i }).click();
+
+    // Park the playhead just short of the end, then let playback finish
+    const slider = page.getByRole("slider", { name: /Timeline scrubber/i });
+    await slider.focus();
+    await slider.press("End");
+    await slider.press("PageDown");
+    const playButton = page.getByRole("button", { name: /(Play|Pause) replay/ });
+    await playButton.click();
+
+    await expect(page.getByText(/Replay complete/i)).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(playButton).toHaveText(/Replay/);
+    await expect(playButton).toHaveAttribute("aria-label", "Play replay");
+
+    // Replay starts over from the beginning and plays
+    await playButton.click();
+    await expect(playButton).toHaveAttribute("aria-label", "Pause replay");
+    await expect
+      .poll(async () => Number(await slider.inputValue()))
+      .toBeGreaterThan(0);
+    expect(Number(await slider.inputValue())).toBeLessThan(500);
+  });
 });

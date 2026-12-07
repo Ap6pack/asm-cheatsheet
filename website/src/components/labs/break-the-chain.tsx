@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { useProgressStore, useHydration } from "@/lib/stores";
+import { usePrefersReducedMotion } from "@/lib/utils/use-prefers-reduced-motion";
 import type { IncidentReplayLab } from "@/lib/content/types";
 import { AttackChain, type NodeState } from "@/components/labs/attack-chain";
 import {
@@ -50,18 +51,6 @@ const TIER_STYLES: Record<
   },
 };
 
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = React.useState(false);
-  React.useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setReduced(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
-  return reduced;
-}
-
 type Phase = "select" | "running" | "result";
 
 export function BreakTheChain({ lab }: { lab: IncidentReplayLab }) {
@@ -91,6 +80,12 @@ export function BreakTheChain({ lab }: { lab: IncidentReplayLab }) {
   const run = () => {
     const r = computeContainment(lab, deployed);
     setResult(r);
+    if (reducedMotion) {
+      // No animated reveal: show the outcome immediately.
+      setRevealCount(r.reachedNodeIds.length);
+      setPhase("result");
+      return;
+    }
     setRevealCount(0);
     setPhase("running");
   };
@@ -101,21 +96,20 @@ export function BreakTheChain({ lab }: { lab: IncidentReplayLab }) {
     setRevealCount(0);
   };
 
-  // Sequentially reveal the reached nodes, then settle on the result.
+  // Sequentially reveal the reached nodes, then settle on the result. State
+  // only changes from timer callbacks. Reduced motion is handled in run(),
+  // which skips this phase entirely; deliberately not a dependency here, so
+  // toggling the OS setting mid-run lets the reveal finish instead of
+  // stalling in "running".
   React.useEffect(() => {
     if (phase !== "running" || !result) return;
-    if (reducedMotion) {
-      setRevealCount(result.reachedNodeIds.length);
-      setPhase("result");
-      return;
-    }
     if (revealCount >= result.reachedNodeIds.length) {
       const t = setTimeout(() => setPhase("result"), 500);
       return () => clearTimeout(t);
     }
     const t = setTimeout(() => setRevealCount((c) => c + 1), 450);
     return () => clearTimeout(t);
-  }, [phase, revealCount, reducedMotion, result]);
+  }, [phase, revealCount, result]);
 
   // Credit the lab once the defender genuinely contains the intrusion.
   React.useEffect(() => {
