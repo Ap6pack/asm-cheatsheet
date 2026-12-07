@@ -55,27 +55,47 @@ export function SearchDialog() {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
-  const [entries, setEntries] = React.useState<SearchEntry[]>([]);
-  const [loading, setLoading] = React.useState(false);
-  const [selectedIndex, setSelectedIndex] = React.useState(0);
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const [searchIndex, setSearchIndex] =
-    React.useState<ClientSearchIndex | null>(null);
+  const [loaded, setLoaded] = React.useState<{
+    entries: SearchEntry[];
+    searchIndex: ClientSearchIndex;
+  } | null>(null);
+  const [failed, setFailed] = React.useState(false);
+  const inFlight = React.useRef(false);
 
-  // Fetch search data and build the FlexSearch index on first open
+  // Derived rather than stored: loading is simply "open, no index yet, and
+  // the last attempt didn't fail".
+  const loading = open && loaded === null && !failed;
+  const entryCount = loaded?.entries.length ?? 0;
+
+  // Reopening the dialog after a failed load tries again. Adjusting state in
+  // response to a change during render avoids an extra effect pass.
+  const [prevOpen, setPrevOpen] = React.useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open && failed) setFailed(false);
+  }
+
+  // Fetch search data and build the FlexSearch index on first open. State is
+  // only set from the async callbacks. A failure sets `failed`, which stops
+  // the effect re-firing — previously a failed fetch reset `loading`, which
+  // re-ran the effect and refetched in a loop while the dialog stayed open.
   React.useEffect(() => {
-    if (open && entries.length === 0 && !loading) {
-      setLoading(true);
-      fetch("/search-data.json")
-        .then((res) => res.json())
-        .then((data: SearchEntry[]) => {
-          setSearchIndex(createSearchIndex(data));
-          setEntries(data);
-          setLoading(false);
-        })
-        .catch(() => setLoading(false));
-    }
-  }, [open, entries.length, loading]);
+    if (!open || loaded !== null || failed || inFlight.current) return;
+    inFlight.current = true;
+    fetch("/search-data.json")
+      .then((res) => {
+        if (!res.ok) throw new Error(`search index: HTTP ${res.status}`);
+        return res.json() as Promise<SearchEntry[]>;
+      })
+      .then((entries) =>
+        setLoaded({ entries, searchIndex: createSearchIndex(entries) })
+      )
+      .catch(() => setFailed(true))
+      .finally(() => {
+        inFlight.current = false;
+      });
+  }, [open, loaded, failed]);
 
   // Cmd+K listener
   React.useEffect(() => {
@@ -89,15 +109,19 @@ export function SearchDialog() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  const searchIndex = loaded?.searchIndex ?? null;
   const results = React.useMemo(
     () => (searchIndex ? searchIndex.search(query) : []),
     [searchIndex, query]
   );
 
-  // Reset selection when results change
-  React.useEffect(() => {
-    setSelectedIndex(0);
-  }, [results]);
+  // The highlighted row is tied to the result list it was chosen in, so a new
+  // result list (new query, or the index finishing loading) starts back at
+  // the first row — derived from identity, with no reset effect.
+  const [selection, setSelection] = React.useState({ results, index: 0 });
+  const selectedIndex = selection.results === results ? selection.index : 0;
+  const setSelectedIndex = (update: (current: number) => number) =>
+    setSelection({ results, index: update(selectedIndex) });
 
   const handleSelect = (url: string) => {
     setOpen(false);
@@ -108,7 +132,10 @@ export function SearchDialog() {
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setSelectedIndex((prev) => Math.min(prev + 1, results.length - 1));
+      // Clamp at 0 too: with no results, length - 1 would be -1
+      setSelectedIndex((prev) =>
+        Math.max(0, Math.min(prev + 1, results.length - 1))
+      );
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setSelectedIndex((prev) => Math.max(prev - 1, 0));
@@ -149,7 +176,20 @@ export function SearchDialog() {
         </div>
 
         <div className="max-h-[300px] overflow-y-auto px-2 py-2">
-          {query.length > 1 && results.length === 0 && !loading && (
+          {failed && (
+            <div className="py-6 text-center text-sm text-[var(--muted-foreground)]" role="alert">
+              <p>Search is unavailable — the search index couldn&apos;t be loaded.</p>
+              <button
+                type="button"
+                onClick={() => setFailed(false)}
+                className="mt-2 underline underline-offset-4 hover:text-[var(--foreground)]"
+              >
+                Try again
+              </button>
+            </div>
+          )}
+
+          {query.length > 1 && results.length === 0 && !loading && !failed && (
             <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">
               No results found for &quot;{query}&quot;
             </p>
@@ -168,7 +208,7 @@ export function SearchDialog() {
                   >
                     <button
                       onClick={() => handleSelect(result.url)}
-                      onMouseEnter={() => setSelectedIndex(index)}
+                      onMouseEnter={() => setSelectedIndex(() => index)}
                       className={cn(
                         "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors",
                         index === selectedIndex
@@ -195,9 +235,9 @@ export function SearchDialog() {
             </ul>
           )}
 
-          {query.length <= 1 && !loading && entries.length > 0 && (
+          {query.length <= 1 && !loading && entryCount > 0 && (
             <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">
-              Type to search across {entries.length} items...
+              Type to search across {entryCount} items...
             </p>
           )}
         </div>

@@ -20,26 +20,17 @@ interface AuthorizationGateProps {
 export function AuthorizationGate({ children }: AuthorizationGateProps) {
   const hydrated = useHydration();
   const { hasAcknowledgedDisclaimer, acknowledgeDisclaimer } = usePreferencesStore();
-  const [showDialog, setShowDialog] = React.useState(false);
 
-  React.useEffect(() => {
-    if (hydrated && !hasAcknowledgedDisclaimer) {
-      setShowDialog(true);
-    }
-  }, [hydrated, hasAcknowledgedDisclaimer]);
-
-  const handleAccept = () => {
-    acknowledgeDisclaimer();
-    setShowDialog(false);
-  };
+  // Derived, not stored: the dialog is open exactly while the persisted
+  // acknowledgement is missing. Accepting flips the store, which closes it.
+  // Gated on hydration so the server render (no localStorage) never opens it.
+  const showDialog = hydrated && !hasAcknowledgedDisclaimer;
 
   return (
     <>
-      <Dialog open={showDialog} onOpenChange={(open) => {
-        // Don't allow closing without acknowledging
-        if (!open && !hasAcknowledgedDisclaimer) return;
-        setShowDialog(open);
-      }}>
+      {/* No onOpenChange: Escape and outside-click are ignored until the
+          disclaimer is accepted, and once it is, the dialog is closed. */}
+      <Dialog open={showDialog}>
         <DialogContent className="sm:max-w-md" onPointerDownOutside={(e) => e.preventDefault()}>
           <DialogHeader>
             <div className="flex items-center gap-2">
@@ -68,7 +59,7 @@ export function AuthorizationGate({ children }: AuthorizationGateProps) {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-col sm:flex-row gap-2">
-            <Button onClick={handleAccept} className="w-full sm:w-auto">
+            <Button onClick={() => acknowledgeDisclaimer()} className="w-full sm:w-auto">
               <ShieldCheck className="mr-2 h-4 w-4" />
               I Understand &amp; Accept
             </Button>

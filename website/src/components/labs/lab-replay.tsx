@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { useProgressStore, useHydration } from "@/lib/stores";
+import { usePrefersReducedMotion } from "@/lib/utils/use-prefers-reduced-motion";
 import type { IncidentReplayLab } from "@/lib/content/types";
 import { AttackChain, type NodeState } from "@/components/labs/attack-chain";
 import {
@@ -59,18 +60,6 @@ function formatNumber(n: number): string {
   return Math.round(n).toLocaleString("en-US");
 }
 
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = React.useState(false);
-  React.useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setReduced(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
-  return reduced;
-}
-
 export function LabReplay({ lab }: { lab: IncidentReplayLab }) {
   const hydrated = useHydration();
   const markLabComplete = useProgressStore((s) => s.markLabComplete);
@@ -95,9 +84,15 @@ export function LabReplay({ lab }: { lab: IncidentReplayLab }) {
     return map;
   }, [lab.phases]);
 
+  // Playback ends on its own when the playhead reaches the end. Deriving this
+  // replaces an effect that watched `fraction` and called setPlaying(false).
+  // Safe because every other control that moves the playhead (restart,
+  // prev/next, skip, scrubber) also clears `playing` explicitly.
+  const isPlaying = playing && fraction < 1;
+
   // Continuous playback (disabled under reduced-motion, which uses stepping).
   React.useEffect(() => {
-    if (!playing || reducedMotion) return;
+    if (!isPlaying || reducedMotion) return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -108,23 +103,25 @@ export function LabReplay({ lab }: { lab: IncidentReplayLab }) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, speed, reducedMotion]);
+  }, [isPlaying, speed, reducedMotion]);
 
-  // Stop and record completion when the playhead reaches the end.
+  // Record completion when the playhead reaches the end. This writes to the
+  // external progress store only; it sets no component state.
   React.useEffect(() => {
-    if (fraction >= 1) {
-      setPlaying(false);
-      if (!completedRef.current && hydrated) {
-        completedRef.current = true;
-        markLabComplete(lab.slug);
-      }
+    if (fraction >= 1 && hydrated && !completedRef.current) {
+      completedRef.current = true;
+      markLabComplete(lab.slug);
     }
   }, [fraction, hydrated, lab.slug, markLabComplete]);
 
   const handlePlayPause = () => {
     if (fraction >= 1) {
+      // Replay from the start. `playing` may still be true from the run that
+      // just finished, so set it explicitly rather than toggling.
       completedRef.current = true; // already recorded; replaying shouldn't re-fire
       setFraction(0);
+      setPlaying(true);
+      return;
     }
     setPlaying((p) => !p);
   };
@@ -199,14 +196,14 @@ export function LabReplay({ lab }: { lab: IncidentReplayLab }) {
               <button
                 onClick={handlePlayPause}
                 className="flex items-center gap-1.5 rounded-md bg-[var(--primary)] px-3 py-1.5 text-sm font-medium text-[var(--primary-foreground)] transition-opacity hover:opacity-90"
-                aria-label={playing ? "Pause replay" : "Play replay"}
+                aria-label={isPlaying ? "Pause replay" : "Play replay"}
               >
-                {playing ? (
+                {isPlaying ? (
                   <Pause className="h-4 w-4" />
                 ) : (
                   <Play className="h-4 w-4" />
                 )}
-                {playing ? "Pause" : fraction >= 1 ? "Replay" : "Play"}
+                {isPlaying ? "Pause" : fraction >= 1 ? "Replay" : "Play"}
               </button>
             )}
             <button
