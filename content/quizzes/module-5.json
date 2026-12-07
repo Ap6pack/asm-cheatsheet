@@ -6,10 +6,10 @@
       "id": "m5-q1",
       "question": "What is the cardinal rule of ASM scanning?",
       "options": [
-        "Always scan at night to reduce impact",
+        "Always scan at night, when legitimate traffic and impact are lowest",
         "Only scan assets you own or have explicit permission to test",
-        "Never use more than one tool at a time",
-        "Always anonymize your traffic through a VPN"
+        "Never run more than one tool at a time against the same target",
+        "Always route your traffic through a VPN so it can't be attributed"
       ],
       "correctIndex": 1,
       "explanation": "Authorization is the foundation of legal and ethical security work. Scanning systems without permission can violate computer misuse laws regardless of intent."
@@ -19,9 +19,9 @@
       "question": "What does responsible disclosure mean?",
       "options": [
         "Publishing vulnerabilities immediately so users can protect themselves",
-        "Reporting vulnerabilities through proper channels and giving the owner time to fix them before public disclosure",
-        "Selling vulnerability details to the highest bidder",
-        "Keeping all findings permanently confidential"
+        "Reporting through proper channels and giving the owner time to fix first",
+        "Selling the details to whichever buyer offers the highest price for them",
+        "Keeping all findings permanently confidential between you and the owner"
       ],
       "correctIndex": 1,
       "explanation": "Responsible disclosure means reporting findings privately through the owner's designated channel (security.txt, bug bounty program, security contact) and allowing reasonable remediation time before any public discussion."
@@ -30,10 +30,10 @@
       "id": "m5-q3",
       "question": "Why should scans be rate-limited?",
       "options": [
-        "To avoid overwhelming target systems and degrading service for legitimate users",
-        "To save money on bandwidth",
-        "Because tools crash at high speeds",
-        "To make scans harder to detect"
+        "To avoid overwhelming targets and degrading service for real users",
+        "To save money on bandwidth when scanning large numbers of hosts",
+        "Because most tools crash or corrupt their output at high speeds",
+        "To make the scan harder for the target's monitoring to detect"
       ],
       "correctIndex": 0,
       "explanation": "Respectful scanning uses reasonable delays between requests so that reconnaissance never harms availability. Aggressive scanning can amount to a denial of service — even against authorized targets."
@@ -42,25 +42,61 @@
       "id": "m5-q4",
       "question": "What should you have in place before starting an authorized assessment?",
       "options": [
-        "A press release announcing the test",
-        "Written authorization documenting the agreed scope, targets, and time window",
-        "An anonymous email account",
-        "A list of vulnerabilities you expect to find"
+        "A press release announcing the test so the target's users are warned",
+        "An anonymous email account to use for all communication about the test",
+        "Written authorization covering the agreed scope, targets, and time window",
+        "A list of the vulnerabilities you expect to find, to measure success later"
       ],
-      "correctIndex": 1,
+      "correctIndex": 2,
       "explanation": "Written scope and authorization protects both you and the asset owner: it defines exactly what may be tested, when, and how, and is your evidence of permission."
     },
     {
       "id": "m5-q5",
       "question": "Which of the following is a safe practice target for learning ASM techniques?",
       "options": [
-        "Any government website, since they are public",
-        "Your university's network without asking",
-        "Intentionally vulnerable apps like DVWA or in-scope bug bounty targets",
-        "A former employer's infrastructure"
+        "Any government website, since public services are open to everyone",
+        "Your university's network, since you are already allowed to use it",
+        "Intentionally vulnerable apps like DVWA, or in-scope bug bounty targets",
+        "A former employer's infrastructure, since you already know how it is built"
       ],
       "correctIndex": 2,
       "explanation": "Safe targets include infrastructure you own, intentionally vulnerable applications (DVWA, WebGoat), designated test domains, and assets explicitly in scope of a bug bounty program."
+    },
+    {
+      "id": "m5-q6",
+      "question": "Which of these does NOT count as authorization to scan?",
+      "options": [
+        "A penetration testing contract with a defined scope",
+        "Written permission from the asset owner",
+        "A bug bounty program whose scope includes the target",
+        "Verbal permission with nothing in writing"
+      ],
+      "correctIndex": 3,
+      "explanation": "Authorization must be documented. Verbal permission, assumed permission because something is public, and 'research' without consent are all not authorization."
+    },
+    {
+      "id": "m5-q7",
+      "question": "Under the common responsible-disclosure timeline, when is a vulnerability typically made public?",
+      "options": [
+        "About 90 days after discovery",
+        "Immediately, so users are warned",
+        "Within 7 days, regardless of the vendor's response",
+        "Never, unless the vendor agrees"
+      ],
+      "correctIndex": 0,
+      "explanation": "Around 90 days is the industry standard, giving the vendor time to fix the issue while still holding them to a deadline. Critical infrastructure often gets an extended timeline."
+    },
+    {
+      "id": "m5-q8",
+      "question": "During an authorized assessment you find a critical vulnerability. What is the first step?",
+      "options": [
+        "Post a redacted proof on social media",
+        "Exploit it to confirm the impact",
+        "Continue the scan and report at the end",
+        "Stop further testing"
+      ],
+      "correctIndex": 3,
+      "explanation": "Stop testing first, then secure the evidence, notify the owner, and document the timeline. Continuing, or exploiting to 'confirm', risks real damage and can exceed your authorization."
     }
   ]
 }

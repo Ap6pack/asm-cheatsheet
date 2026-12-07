@@ -252,12 +252,27 @@ export const useProgressStore = create<ProgressState>()(
             totalQuestions > 0 ? (score / totalQuestions) * 100 : 0;
           const passed = percentage >= QUIZ_PASS_THRESHOLD;
 
+          // Keep the best attempt as a score/total pair, compared by
+          // percentage. A quiz can gain questions between attempts; taking
+          // max(score) alongside the newest total would relabel an earlier
+          // 5/5 as "5/8".
+          const existingPercentage =
+            existing && existing.totalQuestions > 0
+              ? (existing.bestScore / existing.totalQuestions) * 100
+              : -1;
+          const best =
+            existing && existingPercentage > percentage
+              ? {
+                  bestScore: existing.bestScore,
+                  totalQuestions: existing.totalQuestions,
+                }
+              : { bestScore: score, totalQuestions };
+
           return {
             quizResults: {
               ...state.quizResults,
               [moduleId]: {
-                bestScore: Math.max(score, existing?.bestScore ?? 0),
-                totalQuestions,
+                ...best,
                 attempts: (existing?.attempts ?? 0) + 1,
                 passedAt: existing?.passedAt ?? (passed ? now : undefined),
                 lastAttemptAt: now,

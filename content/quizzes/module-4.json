@@ -6,22 +6,22 @@
       "id": "m4-q1",
       "question": "What is the key difference between passive and active enumeration?",
       "options": [
-        "Passive enumeration is slower but finds more assets",
-        "Passive enumeration queries third-party data sources without sending traffic to the target; active enumeration directly interacts with target systems",
-        "Active enumeration is always illegal",
-        "Passive enumeration only works on cloud assets"
+        "Passive collects from third-party sources without touching the target; active interacts with it",
+        "Passive enumeration is slower but always finds more assets than active enumeration does",
+        "Active enumeration is illegal in every jurisdiction, while passive enumeration is always legal",
+        "Passive enumeration only works for cloud assets; active is needed for on-premises networks"
       ],
-      "correctIndex": 1,
+      "correctIndex": 0,
       "explanation": "Passive techniques (certificate transparency, passive DNS, search engines) never touch the target. Active techniques (DNS brute-forcing, port scans) send traffic to target systems and require authorization."
     },
     {
       "id": "m4-q2",
       "question": "What does the nmap flag `-sV` do?",
       "options": [
-        "Runs a vulnerability scan",
-        "Enables verbose output",
-        "Probes open ports to detect service and version information",
-        "Scans using SYN packets only"
+        "Runs a vulnerability scan against each open port it finds",
+        "Enables verbose output so you can follow the scan's progress",
+        "Probes open ports to detect the service and version running",
+        "Uses a stealthy SYN-only scan that never completes a handshake"
       ],
       "correctIndex": 2,
       "explanation": "`-sV` is service version detection: nmap probes open ports to identify what software and version is running, which is essential for fingerprinting your attack surface."
@@ -30,37 +30,73 @@
       "id": "m4-q3",
       "question": "Beyond checking if a host is alive, what can httpx detect about a web service?",
       "options": [
-        "The physical location of the server administrator",
-        "Technologies in use, response codes, titles, and other response attributes",
-        "User passwords",
-        "The cost of the hosting plan"
+        "Technologies in use, response codes, page titles, and similar attributes",
+        "The physical location and identity of the server's administrator",
+        "Usernames and passwords stored in the application's database",
+        "The hosting provider's pricing plan and the site's monthly traffic"
       ],
-      "correctIndex": 1,
+      "correctIndex": 0,
       "explanation": "httpx supports technology detection and response analysis — status codes, page titles, content length, and tech fingerprints — with filtering and output options for pipeline use."
     },
     {
       "id": "m4-q4",
       "question": "GoWitness and EyeWitness are both examples of what category of ASM tool?",
       "options": [
-        "Subdomain enumeration tools",
-        "Port scanners",
+        "Subdomain enumeration tools that discover hosts from public sources",
         "Web screenshot and visual reconnaissance tools",
-        "Password crackers"
+        "Port scanners that fingerprint services on discovered hosts",
+        "Password crackers for the login pages found during recon"
       ],
-      "correctIndex": 2,
+      "correctIndex": 1,
       "explanation": "Both capture screenshots of web interfaces in bulk and generate reports, supporting visual triage and change detection across many discovered services."
     },
     {
       "id": "m4-q5",
       "question": "Why does it matter that tools like nmap support multiple output formats (normal, XML, grepable)?",
       "options": [
-        "Different formats produce different scan results",
-        "Structured outputs let you feed results into other tools and automation pipelines",
-        "XML output scans faster than normal output",
-        "Only XML output is admissible as legal evidence"
+        "Each format runs a different scan, so you need all three for full coverage",
+        "Only XML output is accepted as legal evidence in a disclosure",
+        "XML output scans faster because it skips writing human-readable text",
+        "Structured formats let other tools and scripts consume the results"
+      ],
+      "correctIndex": 3,
+      "explanation": "ASM is a pipeline discipline: structured output formats (XML, JSON, grepable) make it possible to parse, correlate, and chain results between tools rather than reading them by hand."
+    },
+    {
+      "id": "m4-q6",
+      "question": "Why does this project recommend GoWitness or EyeWitness instead of Aquatone?",
+      "options": [
+        "Aquatone only works on Windows",
+        "Aquatone can't take screenshots",
+        "Aquatone is no longer maintained",
+        "Aquatone requires a paid license"
+      ],
+      "correctIndex": 2,
+      "explanation": "Aquatone stopped being maintained, so it falls behind on bug fixes and modern web behaviour. Active maintenance is the first criterion for choosing ASM tools."
+    },
+    {
+      "id": "m4-q7",
+      "question": "Besides visual context, what key ASM capability do screenshots enable?",
+      "options": [
+        "Replacing port scans, since a screenshot shows whether a service is up",
+        "Bypassing authentication by capturing pages before the login redirect",
+        "Measuring each server's bandwidth and response time from the image",
+        "Detecting changes by comparing images over time, and spotting admin panels"
+      ],
+      "correctIndex": 3,
+      "explanation": "Comparing today's screenshot with a baseline flags defacements and unauthorized changes, and scanning a gallery of screenshots is the fastest way to spot admin panels and login portals."
+    },
+    {
+      "id": "m4-q8",
+      "question": "You need a quick, passive-only sweep for a domain's subdomains. Which tool fits best?",
+      "options": [
+        "nmap",
+        "Subfinder",
+        "GoWitness",
+        "Masscan"
       ],
       "correctIndex": 1,
-      "explanation": "ASM is a pipeline discipline: structured output formats (XML, JSON, grepable) make it possible to parse, correlate, and chain results between tools rather than reading them by hand."
+      "explanation": "Subfinder is built for fast passive subdomain discovery from third-party sources. nmap and Masscan are port scanners that touch the target, and GoWitness takes screenshots of hosts you already know."
     }
   ]
 }

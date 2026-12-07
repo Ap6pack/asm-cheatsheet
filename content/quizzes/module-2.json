@@ -6,10 +6,10 @@
       "id": "m2-q1",
       "question": "Why is a virtual machine or isolated environment recommended for ASM work?",
       "options": [
-        "It makes scans run faster",
-        "It contains tooling and risk, keeping security tools and their data separate from your personal system",
-        "It is required by most ASM tool licenses",
-        "It hides your identity from scan targets"
+        "It makes scans run faster by dedicating CPU and memory to the tools",
+        "It keeps security tools, and the risk they carry, separate from your personal system",
+        "Most ASM tool licenses require it before the tools can legally be used",
+        "It hides your real identity and IP address from the systems you scan"
       ],
       "correctIndex": 1,
       "explanation": "An isolated environment keeps your tooling, dependencies, and collected data contained — and limits the blast radius if a tool misbehaves or you make a mistake."
@@ -18,36 +18,36 @@
       "id": "m2-q2",
       "question": "Which language toolchain do you need installed to run `go install github.com/owasp-amass/amass/v4/...@master`?",
       "options": [
-        "Python 3",
-        "Node.js",
         "Go",
+        "Node.js",
+        "Python 3",
         "Rust"
       ],
-      "correctIndex": 2,
+      "correctIndex": 0,
       "explanation": "Amass, httpx, and gowitness are all Go programs installed with `go install`, which compiles them from source using the Go toolchain."
     },
     {
       "id": "m2-q3",
       "question": "What do API keys for services like Shodan and GitHub add to an ASM setup?",
       "options": [
-        "They are required before any tool will run",
-        "They give access to additional passive data sources and internet-wide scan data",
-        "They make active scanning legal against any target",
-        "They encrypt your scan results"
+        "They are required before tools like Amass and httpx will run at all",
+        "They make active scanning legal against targets you don't own",
+        "They unlock more passive data sources and internet-wide scan data",
+        "They encrypt your scan results so only your account can read them"
       ],
-      "correctIndex": 1,
+      "correctIndex": 2,
       "explanation": "API keys unlock richer passive reconnaissance: Shodan provides internet-wide scan data, and the GitHub API enables searching for exposed code and secrets — no active scanning of the target required."
     },
     {
       "id": "m2-q4",
       "question": "What is the best practice for handling API keys in your ASM scripts?",
       "options": [
-        "Hardcode them in the script so they are never lost",
-        "Store them in environment variables or config files excluded from version control",
-        "Share them in your team chat for convenience",
-        "Commit them to a private GitHub repository"
+        "Keep them in environment variables or config files excluded from git",
+        "Hardcode them in the script so they are never lost or misplaced",
+        "Share them in your team chat so everyone can run the scripts",
+        "Commit them to a private GitHub repository that only your team can see"
       ],
-      "correctIndex": 1,
+      "correctIndex": 0,
       "explanation": "Keys belong in environment variables or untracked config files. Hardcoding keys in scripts or committing them to repositories is a common source of credential leaks — the very thing ASM hunts for."
     },
     {
@@ -55,12 +55,48 @@
       "question": "Which tool from the starter toolkit is installed with pip rather than go install?",
       "options": [
         "Amass",
-        "httpx",
+        "Shodan CLI",
         "gowitness",
-        "Shodan CLI"
+        "httpx"
+      ],
+      "correctIndex": 1,
+      "explanation": "The Shodan CLI is a Python package installed with `pip install shodan`. Amass, httpx, and gowitness are Go tools."
+    },
+    {
+      "id": "m2-q6",
+      "question": "GitHub's API allows unauthenticated clients 60 requests per hour. What does configuring a personal access token change?",
+      "options": [
+        "It removes rate limits entirely",
+        "It makes your requests anonymous",
+        "It raises the limit to 5,000 requests per hour",
+        "It is the only way to read public repositories"
+      ],
+      "correctIndex": 2,
+      "explanation": "Authenticated requests get 5,000 per hour versus 60 unauthenticated, which is what makes repository searches practical. Tokens identify you rather than anonymize you, and limits still apply."
+    },
+    {
+      "id": "m2-q7",
+      "question": "Why isolate Python-based ASM tools in virtual environments or containers?",
+      "options": [
+        "So the tools can run without network access, which keeps scans safe",
+        "Because Python-based security tools only run inside containers",
+        "To hide your scanning traffic from the target's intrusion detection",
+        "So each tool's dependencies don't conflict with other tools or the system"
       ],
       "correctIndex": 3,
-      "explanation": "The Shodan CLI is a Python package installed with `pip install shodan`. Amass, httpx, and gowitness are Go tools."
+      "explanation": "Different tools pin different library versions. Virtual environments and containers keep each tool's dependencies separate, so installing one tool can't break another."
+    },
+    {
+      "id": "m2-q8",
+      "question": "Your tools won't install or run on your machine. Which fix does the getting-started guide recommend?",
+      "options": [
+        "Install the tools from unofficial forks that bundle their dependencies",
+        "Run every tool as root so permission errors can't block the install",
+        "Disable your firewall and antivirus so nothing interferes with installs",
+        "Use Docker containers or a pre-built VM such as Kali Linux"
+      ],
+      "correctIndex": 3,
+      "explanation": "Containers and pre-built security VMs ship with dependencies already resolved, sidestepping most install problems without weakening your system's security."
     }
   ]
 }
