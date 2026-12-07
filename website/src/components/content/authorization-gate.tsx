@@ -28,10 +28,16 @@ export function AuthorizationGate({ children }: AuthorizationGateProps) {
 
   return (
     <>
-      {/* No onOpenChange: Escape and outside-click are ignored until the
-          disclaimer is accepted, and once it is, the dialog is closed. */}
+      {/* Not dismissible: the only way out is to accept. There is no ✕,
+          and Escape and outside clicks are explicitly ignored. Accepting
+          flips the store, which closes the dialog. */}
       <Dialog open={showDialog}>
-        <DialogContent className="sm:max-w-md" onPointerDownOutside={(e) => e.preventDefault()}>
+        <DialogContent
+          className="sm:max-w-md"
+          showCloseButton={false}
+          onEscapeKeyDown={(e) => e.preventDefault()}
+          onPointerDownOutside={(e) => e.preventDefault()}
+        >
           <DialogHeader>
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-yellow-600" />

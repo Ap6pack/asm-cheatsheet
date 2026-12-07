@@ -47,6 +47,19 @@ describe("AuthorizationGate", () => {
     expect(screen.queryByText("Authorization Required")).toBeNull();
   });
 
+  it("cannot be dismissed: no close button, and Escape keeps it open", () => {
+    render(
+      <AuthorizationGate>
+        <div>Protected Content</div>
+      </AuthorizationGate>
+    );
+    // No ✕ that silently does nothing
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    // Accepting is the only way out
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.getByText("Authorization Required")).toBeDefined();
+  });
+
   it("calls acknowledgeDisclaimer when accept button clicked", () => {
     render(
       <AuthorizationGate>
