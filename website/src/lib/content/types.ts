@@ -78,6 +78,8 @@ export interface Workflow {
   scenario: string;
   prerequisites: string;
   output: string;
+  /** Intro prose (and any code) before Step 1, minus the metadata lines above */
+  intro: StepBlock[];
   steps: WorkflowStep[];
 }
 

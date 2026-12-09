@@ -86,3 +86,15 @@ export async function renderStepBlocks(
     )
   );
 }
+
+/**
+ * Render a single line of markdown (bold, code, links) for use inside an
+ * existing element: the wrapping paragraph is removed.
+ */
+export async function inlineMarkdownToHtml(
+  markdown: string,
+  options: MarkdownToHtmlOptions = {}
+): Promise<string> {
+  const html = (await markdownToHtml(markdown, options)).trim();
+  return html.replace(/^<p>([\s\S]*)<\/p>$/, '$1');
+}

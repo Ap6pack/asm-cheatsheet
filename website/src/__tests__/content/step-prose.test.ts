@@ -7,6 +7,7 @@ import {
 } from '../../lib/content/extractors';
 import {
   markdownToHtml,
+  inlineMarkdownToHtml,
   renderStepBlocks,
   resolveContentLink,
 } from '../../lib/content/markdown';
@@ -18,7 +19,10 @@ describe('parseWorkflows: step prose', () => {
     '## 🟡 Sample Workflow',
     '',
     '**Scenario:** Testing the parser',
-    '**Time Required:** 20 minutes',
+    '',
+    '**Time Required:** 20 minutes  ',
+    '**Prerequisites:** the [toolchain](../tools/modern_tools.md)  ',
+    '**Output:** A report',
     '',
     '> An intro note that belongs to no step.',
     '',
@@ -100,6 +104,18 @@ describe('parseWorkflows: step prose', () => {
     expect(sample.steps[0].timeEstimate).toBe('5 minutes');
     expect(sample.scenario).toBe('Testing the parser');
     expect(sample.timeEstimate.display).toBe('20 minutes');
+  });
+
+  it('keeps intro prose before Step 1, without the metadata lines', () => {
+    expect(sample.intro).toEqual([
+      { type: 'prose', markdown: '> An intro note that belongs to no step.' },
+    ]);
+    expect(sample.prerequisites).toBe(
+      'the [toolchain](../tools/modern_tools.md)'
+    );
+    expect(sample.output).toBe('A report');
+    // A workflow with nothing between its metadata and Step 1
+    expect(workflows[1].intro).toEqual([]);
   });
 
   it('keeps prose and code in source order', () => {
@@ -225,6 +241,20 @@ describe('workflow and scenario content', () => {
     }
   });
 
+  it('gives the Takeover Sweep its intro note, and no other workflow one', () => {
+    const intros = Object.fromEntries(
+      extractWorkflows().map((w) => [w.slug, w.intro])
+    );
+    expect(intros['subdomain-takeover-sweep']).toHaveLength(1);
+    expect(intros['subdomain-takeover-sweep'][0]).toMatchObject({
+      type: 'prose',
+      markdown: expect.stringContaining('Every command here was run end to end'),
+    });
+    for (const [slug, intro] of Object.entries(intros)) {
+      if (slug !== 'subdomain-takeover-sweep') expect(intro).toEqual([]);
+    }
+  });
+
   it('does not turn a heredoc report into scenario phases', () => {
     const ma = extractScenarios().find((s) => s.slug === 'ma-due-diligence')!;
     expect(ma.phases.map((p) => p.title)).toEqual([
@@ -236,6 +266,16 @@ describe('workflow and scenario content', () => {
 });
 
 describe('step prose rendering', () => {
+  it('renders one-line markdown without a wrapping paragraph', async () => {
+    expect(
+      await inlineMarkdownToHtml('see the [toolchain](../tools/modern_tools.md)', {
+        sourcePath: 'examples/practical_workflows.md',
+      })
+    ).toBe(
+      'see the <a href="https://github.com/Ap6pack/asm-cheatsheet/blob/main/content/tools/modern_tools.md">toolchain</a>'
+    );
+  });
+
   it('resolves relative links against the source file, on GitHub', () => {
     const src = 'examples/practical_workflows.md';
     expect(resolveContentLink('../tools/modern_tools.md#alterx', src)).toBe(

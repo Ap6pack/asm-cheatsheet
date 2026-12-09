@@ -470,6 +470,9 @@ function codeBlocksOf(blocks: StepBlock[]): { language: string; code: string }[]
 const WORKFLOW_HEADING = /^##\s+([🟢🟡🔴])\s+(.+)$/u;
 const WORKFLOW_STEP_HEADING = /^###\s+Step\s+(\d+):\s+(.+?)(?:\s*\((.+?)\))?\s*$/;
 
+// Intro paragraphs the page already shows as structured fields
+const WORKFLOW_METADATA = /^\*\*(?:Scenario|Time Required|Prerequisites|Output):\*\*/m;
+
 /** Parse practical_workflows.md-style markdown into workflows. */
 export function parseWorkflows(source: string): Workflow[] {
   const tree = parseMarkdownString(source);
@@ -487,6 +490,17 @@ export function parseWorkflows(source: string): Workflow[] {
     const timeMatch = wfContent.match(/\*\*Time Required:\*\*\s*(.+)/);
     const prereqMatch = wfContent.match(/\*\*Prerequisites:\*\*\s*(.+)/);
     const outputMatch = wfContent.match(/\*\*Output:\*\*\s*(.+)/);
+
+    // Everything before the first ### heading, other than the metadata
+    // paragraphs, is the workflow's intro
+    const firstHeading = section.nodes.findIndex((n) => n.type === 'heading');
+    const introNodes = section.nodes
+      .slice(0, firstHeading === -1 ? undefined : firstHeading)
+      .filter(
+        (n) =>
+          !(n.type === 'paragraph' && WORKFLOW_METADATA.test(sourceOf(source, n)))
+      );
+    while (introNodes.at(-1)?.type === 'thematicBreak') introNodes.pop();
 
     const steps: WorkflowStep[] = headingSections(
       source,
@@ -517,6 +531,7 @@ export function parseWorkflows(source: string): Workflow[] {
       scenario: scenarioMatch ? scenarioMatch[1].trim() : '',
       prerequisites: prereqMatch ? prereqMatch[1].trim() : '',
       output: outputMatch ? outputMatch[1].trim() : '',
+      intro: toStepBlocks(source, introNodes),
       steps,
     });
   }
