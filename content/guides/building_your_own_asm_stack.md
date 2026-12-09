@@ -31,13 +31,30 @@ Use these tools to map your external presence:
 
 ## 2. Port and Service Enumeration
 
-Scan discovered assets for open services and banners:
+Find open ports fast with masscan, then have nmap identify the services on just
+those hosts and ports:
 
 ```bash
-masscan -p1-65535 YOUR-IP-RANGE --rate=10000 -oG masscan.txt
-nmap -iL masscan.txt -sV -oA nmap-output
+# 1. Fast discovery of open ports (list output: "open tcp 8080 10.0.0.5 <timestamp>")
+masscan -p1-65535 YOUR-IP-RANGE --rate=10000 -oL masscan.txt
 
-````
+# 2. Pull out the hosts and ports masscan found
+awk '$1 == "open" {print $4}' masscan.txt | sort -u > hosts.txt
+ports=$(awk '$1 == "open" {print $3}' masscan.txt | sort -un | paste -sd, -)
+
+# 3. Service and version detection on only those hosts and ports
+if [ -n "$ports" ]; then
+  nmap -iL hosts.txt -p "$ports" -sV -oA nmap-output
+else
+  echo "masscan found no open ports"
+fi
+```
+
+> **Don't feed masscan's `-oG` file straight to `nmap -iL`.** `-iL` expects a plain
+> list of targets. Given grepable output, nmap rejects most of each line but reads
+> masscan's Unix timestamps (e.g. `1796855234`) as IPv4 addresses
+> (`107.25.213.194`) — and scans those unrelated third-party hosts. It also scans
+> its default ports rather than the ones masscan found.
 
 Use `httpx` or `httprobe` to find live web services.
 
