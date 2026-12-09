@@ -1023,8 +1023,6 @@ echo "$(wc -l < candidates.txt) candidates"
 ### Step 3: Resolve, Filtering Out Wildcards (10 minutes)
 
 ```bash
-# Use puredns, not an A-record-only resolve such as plain dnsx: that drops names whose
-# CNAME target no longer exists -- the dangling records this sweep is hunting
 puredns resolve candidates.txt -r "$RESOLVERS" --resolvers-trusted "$TRUSTED" \
   -w resolved.txt --write-wildcards wildcards.txt -q < /dev/null > /dev/null
 echo "$(wc -l < resolved.txt) names resolve"
@@ -1054,8 +1052,6 @@ subzy requests each alias and matches the response against known "this service i
 claimed" pages.
 
 ```bash
-# Parse subzy's terminal output: its --output JSON file is unreliable (it wrote null
-# in 3 of 5 identical runs). The sed strips color codes subzy emits even into a pipe.
 subzy run --targets cname-hosts.txt --hide_fails < /dev/null \
   | sed 's/\x1b\[[0-9;]*m//g' \
   | awk '/^\[ VULNERABLE \]/ {print $5}' > flagged.txt
@@ -1072,12 +1068,7 @@ cat flagged.txt
 A fingerprint match is a lead, not proof. Check where each flagged name points, then fix it.
 
 ```bash
-# A fingerprint match is a lead, not proof: confirm where each flagged name points
 grep -Ff flagged.txt cnames.txt
-
-# Fix: delete the DNS record if it's no longer needed (the usual fix), or recreate the
-# resource in an account you control and re-run Step 5. Never claim a resource for a
-# domain you aren't authorized to test -- report third-party findings instead.
 
 # Keep a record of what was found
 { echo "Takeover sweep: $DOMAIN ($(date))"; echo; grep -Ff flagged.txt cnames.txt; } > findings.md
