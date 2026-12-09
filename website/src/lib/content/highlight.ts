@@ -1,4 +1,4 @@
-import { codeToHtml } from 'shiki';
+import { codeToHtml, bundledLanguages } from 'shiki';
 
 /**
  * Syntax-highlight code for both themes. Shiki emits the light colour inline
@@ -9,8 +9,11 @@ import { codeToHtml } from 'shiki';
  * swapped for shades of the same hues that pass.
  */
 export function highlightCode(code: string, language = 'bash'): Promise<string> {
+  // An unknown fence language (a typo, or one Shiki lacks) would throw and
+  // fail the build; render it as plain text instead.
+  const lang = language in bundledLanguages ? language : 'text';
   return codeToHtml(code, {
-    lang: language,
+    lang,
     themes: { light: 'github-light', dark: 'github-dark' },
     colorReplacements: {
       'github-light': {

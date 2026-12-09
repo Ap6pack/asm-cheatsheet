@@ -5,6 +5,7 @@ import remarkRehype from 'remark-rehype';
 import rehypeStringify from 'rehype-stringify';
 import type { Root, Nodes } from 'mdast';
 import type { StepBlock } from './types';
+import { highlightCode } from './highlight';
 
 const REPO_BLOB_BASE = 'https://github.com/Ap6pack/asm-cheatsheet/blob/main';
 
@@ -65,12 +66,15 @@ export async function markdownToHtml(
   return String(result);
 }
 
-/** A step block ready for the client: prose already rendered to HTML. */
+/**
+ * A step block ready for the client: prose rendered to HTML, code
+ * syntax-highlighted (`code` keeps the raw text for copying).
+ */
 export type RenderedStepBlock =
   | { type: 'prose'; html: string }
-  | { type: 'code'; language: string; code: string };
+  | { type: 'code'; language: string; code: string; html: string };
 
-/** Render the prose of a workflow step or scenario phase. */
+/** Render the prose and highlight the code of a workflow step or scenario phase. */
 export async function renderStepBlocks(
   blocks: StepBlock[],
   sourcePath: string
@@ -82,7 +86,19 @@ export async function renderStepBlocks(
             type: 'prose' as const,
             html: await markdownToHtml(block.markdown, { sourcePath }),
           }
-        : block
+        : { ...block, html: await highlightCode(block.code, block.language) }
     )
   );
+}
+
+/**
+ * Render a single line of markdown (bold, code, links) for use inside an
+ * existing element: the wrapping paragraph is removed.
+ */
+export async function inlineMarkdownToHtml(
+  markdown: string,
+  options: MarkdownToHtmlOptions = {}
+): Promise<string> {
+  const html = (await markdownToHtml(markdown, options)).trim();
+  return html.replace(/^<p>([\s\S]*)<\/p>$/, '$1');
 }

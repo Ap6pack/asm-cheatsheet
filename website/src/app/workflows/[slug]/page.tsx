@@ -4,10 +4,17 @@ import { DifficultyBadge } from "@/components/content/difficulty-badge";
 import { Separator } from "@/components/ui/separator";
 import { Clock, AlertTriangle } from "lucide-react";
 import { SteppedRunner } from "@/components/content/stepped-runner";
-import { renderStepBlocks } from "@/lib/content/markdown";
+import {
+  renderStepBlocks,
+  inlineMarkdownToHtml,
+} from "@/lib/content/markdown";
+import { CodeBlock } from "@/components/content/code-block";
 import { AuthorizationGate } from "@/components/content/authorization-gate";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { BookmarkButton } from "@/components/content/bookmark-button";
+
+/** Source file of all workflows, relative to content/; resolves their links */
+const SOURCE = "examples/practical_workflows.md";
 
 export async function generateStaticParams() {
   const workflows = await getAllWorkflows();
@@ -40,12 +47,20 @@ export default async function WorkflowDetailPage({
 
   if (!wf) notFound();
 
+  const intro = await renderStepBlocks(wf.intro, SOURCE);
+  const prerequisitesHtml = wf.prerequisites
+    ? await inlineMarkdownToHtml(wf.prerequisites, { sourcePath: SOURCE })
+    : "";
+  const outputHtml = wf.output
+    ? await inlineMarkdownToHtml(wf.output, { sourcePath: SOURCE })
+    : "";
+
   const steps = await Promise.all(
     wf.steps.map(async (step) => ({
       number: step.stepNumber,
       title: step.title,
       timeEstimate: step.timeEstimate,
-      blocks: await renderStepBlocks(step.blocks, "examples/practical_workflows.md"),
+      blocks: await renderStepBlocks(step.blocks, SOURCE),
     }))
   );
 
@@ -70,10 +85,34 @@ export default async function WorkflowDetailPage({
               {wf.scenario}
             </p>
           )}
-          {wf.prerequisites && (
-            <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-              <strong>Prerequisites:</strong> {wf.prerequisites}
+          {/* Markdown from the content file, through the site's pipeline
+              (raw HTML dropped); links resolve to the files on GitHub */}
+          {prerequisitesHtml && (
+            <p className="step-prose mt-1 text-sm text-[var(--muted-foreground)]">
+              <strong>Prerequisites:</strong>{" "}
+              <span dangerouslySetInnerHTML={{ __html: prerequisitesHtml }} />
             </p>
+          )}
+          {outputHtml && (
+            <p className="step-prose mt-1 text-sm text-[var(--muted-foreground)]">
+              <strong>Output:</strong>{" "}
+              <span dangerouslySetInnerHTML={{ __html: outputHtml }} />
+            </p>
+          )}
+          {intro.length > 0 && (
+            <div className="mt-4">
+              {intro.map((block, i) =>
+                block.type === "prose" ? (
+                  <div
+                    key={i}
+                    className="step-prose mb-4"
+                    dangerouslySetInnerHTML={{ __html: block.html }}
+                  />
+                ) : (
+                  <CodeBlock key={i} code={block.code} language={block.language} />
+                )
+              )}
+            </div>
           )}
         </div>
 

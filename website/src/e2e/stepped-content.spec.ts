@@ -33,6 +33,22 @@ test.describe("Workflow and scenario steps", () => {
     await expect(code).toContainText("## Key Findings");
   });
 
+  test("a workflow shows its intro, output and linked prerequisites", async ({
+    page,
+  }) => {
+    await seedStorage(page);
+    await page.goto("/workflows/subdomain-takeover-sweep");
+    await expect(
+      page.getByText(/Every command here was run end to end/)
+    ).toBeVisible();
+    await expect(page.getByText("Output:", { exact: true })).toBeVisible();
+    // The markdown link renders as a link, not as raw [text](url)
+    await expect(
+      page.getByRole("link", { name: "Modern ASM Toolchain" })
+    ).toHaveAttribute("href", /content\/tools\/modern_tools\.md$/);
+    await expect(page.getByText("](../tools")).toHaveCount(0);
+  });
+
   test("a scenario lists only its real phases", async ({ page }) => {
     await seedStorage(page, {
       scenarioProgress: {

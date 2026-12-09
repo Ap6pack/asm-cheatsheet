@@ -216,7 +216,7 @@ export function SteppedRunner({ id, title, steps, mode }: SteppedRunnerProps) {
               dangerouslySetInnerHTML={{ __html: block.html }}
             />
           ) : (
-            <ClientCodeBlock key={i} code={block.code} language={block.language} />
+            <ClientCodeBlock key={i} code={block.code} html={block.html} />
           )
         )}
       </div>
@@ -248,13 +248,7 @@ export function SteppedRunner({ id, title, steps, mode }: SteppedRunnerProps) {
   );
 }
 
-function ClientCodeBlock({
-  code,
-  language,
-}: {
-  code: string;
-  language: string;
-}) {
+function ClientCodeBlock({ code, html }: { code: string; html: string }) {
   const [copied, setCopied] = React.useState(false);
 
   const copy = async () => {
@@ -265,9 +259,12 @@ function ClientCodeBlock({
 
   return (
     <div className="relative group mb-4">
-      <pre className="overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--muted)] p-4 text-sm">
-        <code className={`language-${language}`}>{code}</code>
-      </pre>
+      {/* Highlighted server-side by lib/content/highlight (Shiki), the same
+          as CodeBlock; its <pre> takes this container's background */}
+      <div
+        className="overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--muted)] p-4 text-sm [&_pre]:!bg-transparent [&_pre]:!p-0"
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
       <button
         onClick={copy}
         className="absolute right-2 top-2 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
