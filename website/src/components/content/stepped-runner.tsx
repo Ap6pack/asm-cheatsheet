@@ -15,12 +15,14 @@ import {
 } from "lucide-react";
 import { useProgressStore, useHydration } from "@/lib/stores";
 import { cn } from "@/lib/utils/cn";
+import type { RenderedStepBlock } from "@/lib/content/markdown";
 
 interface Step {
   number: number;
   title: string;
   timeEstimate: string;
-  codeBlocks: { language: string; code: string }[];
+  /** Prose (rendered server-side) and code, in source order */
+  blocks: RenderedStepBlock[];
 }
 
 interface SteppedRunnerProps {
@@ -49,13 +51,18 @@ export function SteppedRunner({ id, title, steps, mode }: SteppedRunnerProps) {
   const [restoredFor, setRestoredFor] = React.useState<string | null>(null);
   if (restoreKey !== null && restoreKey !== restoredFor) {
     setRestoredFor(restoreKey);
+    // Saved positions can outlive the content they point into (a step
+    // removed, or a mis-parsed phase list corrected), so clamp them.
+    const lastStep = Math.max(steps.length - 1, 0);
     if (isScenario) {
       const progress = store.scenarioProgress[id];
       setStarted(Boolean(progress));
-      setCurrentStep(progress?.currentPhase ?? 0);
+      setCurrentStep(Math.min(progress?.currentPhase ?? 0, lastStep));
     } else {
       setStarted(true);
-      setCurrentStep(store.workflowProgress[id]?.currentStep ?? 0);
+      setCurrentStep(
+        Math.min(store.workflowProgress[id]?.currentStep ?? 0, lastStep)
+      );
     }
   }
 
@@ -68,11 +75,19 @@ export function SteppedRunner({ id, title, steps, mode }: SteppedRunnerProps) {
 
   const completedSteps = React.useMemo(() => {
     if (!hydrated) return [] as number[];
-    if (isScenario) {
-      return store.scenarioProgress[id]?.completedPhases ?? [];
-    }
-    return store.workflowProgress[id]?.completedSteps ?? [];
-  }, [hydrated, isScenario, id, store.scenarioProgress, store.workflowProgress]);
+    const saved = isScenario
+      ? store.scenarioProgress[id]?.completedPhases
+      : store.workflowProgress[id]?.completedSteps;
+    // Ignore indices past the end, as above, so progress can't pass 100%
+    return (saved ?? []).filter((i) => i < steps.length);
+  }, [
+    hydrated,
+    isScenario,
+    id,
+    steps.length,
+    store.scenarioProgress,
+    store.workflowProgress,
+  ]);
 
   const totalProgress =
     steps.length > 0
@@ -191,9 +206,19 @@ export function SteppedRunner({ id, title, steps, mode }: SteppedRunnerProps) {
           )}
         </div>
 
-        {step.codeBlocks.map((block, i) => (
-          <ClientCodeBlock key={i} code={block.code} language={block.language} />
-        ))}
+        {step.blocks.map((block, i) =>
+          block.type === "prose" ? (
+            <div
+              key={i}
+              className="step-prose mb-4"
+              // Rendered by the site's markdown pipeline (lib/content/markdown),
+              // which drops raw HTML from the source
+              dangerouslySetInnerHTML={{ __html: block.html }}
+            />
+          ) : (
+            <ClientCodeBlock key={i} code={block.code} language={block.language} />
+          )
+        )}
       </div>
 
       {/* Navigation */}

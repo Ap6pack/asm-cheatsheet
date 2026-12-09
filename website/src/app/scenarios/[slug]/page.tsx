@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { AlertTriangle } from "lucide-react";
 import { SteppedRunner } from "@/components/content/stepped-runner";
+import { renderStepBlocks } from "@/lib/content/markdown";
 import { AuthorizationGate } from "@/components/content/authorization-gate";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { BookmarkButton } from "@/components/content/bookmark-button";
@@ -39,6 +40,15 @@ export default async function ScenarioDetailPage({
 
   if (!sc) notFound();
 
+  const steps = await Promise.all(
+    sc.phases.map(async (phase) => ({
+      number: phase.phaseNumber,
+      title: phase.title,
+      timeEstimate: phase.timeEstimate,
+      blocks: await renderStepBlocks(phase.blocks, "quick-reference/scenario-cards.md"),
+    }))
+  );
+
   return (
     <AuthorizationGate>
       <div className="max-w-4xl space-y-8">
@@ -72,12 +82,7 @@ export default async function ScenarioDetailPage({
           id={`scenario-${sc.id}`}
           title={sc.title}
           mode="scenario"
-          steps={sc.phases.map((phase) => ({
-            number: phase.phaseNumber,
-            title: phase.title,
-            timeEstimate: phase.timeEstimate,
-            codeBlocks: phase.codeBlocks,
-          }))}
+          steps={steps}
         />
       </div>
     </AuthorizationGate>

@@ -4,6 +4,7 @@ import { DifficultyBadge } from "@/components/content/difficulty-badge";
 import { Separator } from "@/components/ui/separator";
 import { Clock, AlertTriangle } from "lucide-react";
 import { SteppedRunner } from "@/components/content/stepped-runner";
+import { renderStepBlocks } from "@/lib/content/markdown";
 import { AuthorizationGate } from "@/components/content/authorization-gate";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { BookmarkButton } from "@/components/content/bookmark-button";
@@ -38,6 +39,15 @@ export default async function WorkflowDetailPage({
   const wf = workflows.find((w) => w.slug === slug);
 
   if (!wf) notFound();
+
+  const steps = await Promise.all(
+    wf.steps.map(async (step) => ({
+      number: step.stepNumber,
+      title: step.title,
+      timeEstimate: step.timeEstimate,
+      blocks: await renderStepBlocks(step.blocks, "examples/practical_workflows.md"),
+    }))
+  );
 
   return (
     <AuthorizationGate>
@@ -84,12 +94,7 @@ export default async function WorkflowDetailPage({
             id={wf.id}
             title={wf.title}
             mode="workflow"
-            steps={wf.steps.map((step) => ({
-              number: step.stepNumber,
-              title: step.title,
-              timeEstimate: step.timeEstimate,
-              codeBlocks: step.codeBlocks,
-            }))}
+            steps={steps}
           />
         ) : (
           <p className="text-[var(--muted-foreground)]">

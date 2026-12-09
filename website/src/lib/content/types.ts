@@ -51,6 +51,14 @@ export interface Command {
   description: string; // prose describing what the commands do
 }
 
+/**
+ * One piece of a workflow step or scenario phase, in source order: prose
+ * (markdown with no fenced code) or a code block.
+ */
+export type StepBlock =
+  | { type: 'prose'; markdown: string }
+  | { type: 'code'; language: string; code: string };
+
 // Workflow from practical_workflows.md
 export interface WorkflowStep {
   stepNumber: number;
@@ -58,6 +66,7 @@ export interface WorkflowStep {
   timeEstimate: string;
   content: string; // markdown content
   codeBlocks: { language: string; code: string }[];
+  blocks: StepBlock[];
 }
 
 export interface Workflow {
@@ -79,6 +88,7 @@ export interface ScenarioPhase {
   timeEstimate: string;
   content: string;
   codeBlocks: { language: string; code: string }[];
+  blocks: StepBlock[];
 }
 
 export interface Scenario {
