@@ -58,7 +58,7 @@ export default async function LabsPage() {
                     <Badge variant="outline">🔎 Triage exercise</Badge>
                   )}
                   <span className="ml-auto">
-                    <LabSolvedBadge slug={lab.slug} />
+                    <LabSolvedBadge slug={lab.slug} kind={lab.kind} />
                   </span>
                 </div>
                 <CardTitle className="mt-2 flex items-center gap-2 text-lg">
