@@ -141,6 +141,11 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://asm-cheatsheet.vercel.app/workflows/subdomain-takeover-sweep</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://asm-cheatsheet.vercel.app/scenarios/incident-response</loc>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -266,6 +271,26 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://asm-cheatsheet.vercel.app/tools/alterx</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://asm-cheatsheet.vercel.app/tools/puredns</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://asm-cheatsheet.vercel.app/tools/mapcidr</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://asm-cheatsheet.vercel.app/tools/cdncheck</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://asm-cheatsheet.vercel.app/tools/katana</loc>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -281,7 +306,17 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://asm-cheatsheet.vercel.app/tools/cariddi</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://asm-cheatsheet.vercel.app/tools/nuclei</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://asm-cheatsheet.vercel.app/tools/subzy</loc>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>

@@ -7,21 +7,21 @@
       "question": "What does IOC stand for in threat intelligence?",
       "options": [
         "Internal Operations Center",
-        "Indicator of Compromise",
+        "Inventory of Components",
         "Index of Criticality",
-        "Inventory of Components"
+        "Indicator of Compromise"
       ],
-      "correctIndex": 1,
+      "correctIndex": 3,
       "explanation": "An Indicator of Compromise is an artifact (IP, domain, file hash, etc.) associated with malicious activity, used to detect or correlate threats against your assets."
     },
     {
       "id": "m9-q2",
       "question": "Why correlate ASM findings with threat intelligence feeds?",
       "options": [
-        "To make the dataset larger",
-        "To prioritize exposures based on real threat context, such as actively exploited CVEs affecting your discovered services",
-        "Because ASM data is useless on its own",
-        "To replace vulnerability scanning entirely"
+        "To make the dataset larger, which improves the accuracy of every scan",
+        "To prioritize exposures using real threat context, like exploited CVEs",
+        "Because ASM data is meaningless until a threat feed has validated it",
+        "To replace vulnerability scanning entirely with intelligence-driven alerts"
       ],
       "correctIndex": 1,
       "explanation": "An exposed service running software with an actively exploited CVE matters far more than one with no known threat activity. Threat context turns an asset inventory into a prioritized risk picture."
@@ -30,37 +30,73 @@
       "id": "m9-q3",
       "question": "Which inputs typically feed a risk prioritization score for an ASM finding?",
       "options": [
-        "Only the CVSS score of any associated CVE",
         "Asset exposure, threat context, and business criticality combined",
-        "The alphabetical position of the hostname",
-        "The age of the domain registration"
+        "Only the CVSS base score of the CVE associated with the finding",
+        "How long ago the domain was registered and who registered it",
+        "The number of tools that independently reported the same finding"
       ],
-      "correctIndex": 1,
+      "correctIndex": 0,
       "explanation": "Good prioritization blends how exposed the asset is, whether threats actively target it, and how much the business depends on it — not just a raw severity number."
     },
     {
       "id": "m9-q4",
       "question": "Why must threat data be parsed and normalized before correlation?",
       "options": [
-        "Threat feeds arrive in different formats and schemas, and correlation requires a common structure",
-        "Normalization makes the data legally usable",
-        "Raw threat data is always encrypted",
-        "To reduce storage costs"
+        "Raw threat data is encrypted, so it must be decoded before any use",
+        "Normalization is what makes commercial threat data legally usable",
+        "Feeds arrive in different formats, and correlation needs one shared shape",
+        "Normalizing data reduces storage costs, which matters at enterprise scale"
       ],
-      "correctIndex": 0,
+      "correctIndex": 2,
       "explanation": "Feeds vary wildly — JSON APIs, CSV lists, STIX bundles. Normalizing them into a consistent internal format is what makes automated matching against your asset data possible."
     },
     {
       "id": "m9-q5",
       "question": "Which are typical examples of threat intelligence sources for ASM?",
       "options": [
-        "CVE databases, IOC feeds, and breach/credential-leak data",
-        "Marketing analytics platforms",
-        "Server uptime dashboards",
-        "Code style linters"
+        "Code style linters and static formatters run in your CI pipeline",
+        "Marketing analytics platforms that track website visitor behaviour",
+        "Server uptime dashboards and synthetic availability monitors",
+        "CVE databases, IOC feeds, and breach or credential-leak data"
+      ],
+      "correctIndex": 3,
+      "explanation": "ASM programs commonly integrate CVE/vulnerability feeds, IOC lists, and leaked-credential or breach data to enrich and prioritize what discovery has found."
+    },
+    {
+      "id": "m9-q6",
+      "question": "Why does the threat intelligence guide say to start with CISA's KEV catalog?",
+      "options": [
+        "It replaces CVSS scores with a simpler three-level rating system",
+        "It is the most complete list of every published CVE and its fixes",
+        "It lists vulnerabilities known to be exploited — short, authoritative, free",
+        "It includes credentials for your domain that have leaked in breaches"
+      ],
+      "correctIndex": 2,
+      "explanation": "KEV contains only vulnerabilities known to be exploited in the wild. Anything in your estate matching KEV goes to the top of the queue regardless of its CVSS score."
+    },
+    {
+      "id": "m9-q7",
+      "question": "What does EPSS estimate for a CVE?",
+      "options": [
+        "The probability it will be exploited in the next 30 days",
+        "Its technical severity, based on how the flaw can be attacked",
+        "How many hosts on the internet are currently affected by it",
+        "How long the vendor typically takes to release a patch for it"
       ],
       "correctIndex": 0,
-      "explanation": "ASM programs commonly integrate CVE/vulnerability feeds, IOC lists, and leaked-credential or breach data to enrich and prioritize what discovery has found."
+      "explanation": "EPSS estimates the likelihood of exploitation, which helps rank the long tail of CVEs that aren't in KEV. Technical severity is what CVSS measures."
+    },
+    {
+      "id": "m9-q8",
+      "question": "Using risk = exposure × threat × business criticality, what does an internet-facing (1.0) production (0.8) service with a KEV entry (1.0) score?",
+      "options": [
+        "0.08",
+        "0.80",
+        "2.8",
+        "1.0"
+      ],
+      "correctIndex": 1,
+      "explanation": "1.0 × 1.0 × 0.8 = 0.80. An internal staging box with a medium CVE scores 0.4 × 0.5 × 0.4 = 0.08 — a ten-fold gap, with CVSS never entering the calculation."
     }
   ]
 }

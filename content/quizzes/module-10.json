@@ -6,10 +6,10 @@
       "id": "m10-q1",
       "question": "Why do enterprise ASM programs use distributed scanning architectures?",
       "options": [
-        "A single machine cannot cover large asset inventories within useful timeframes, and distribution helps with scale, rate limits, and geographic coverage",
-        "Distributed scanning is always cheaper",
-        "It is a legal requirement for companies over 1000 employees",
-        "Single-node scanning produces inaccurate results"
+        "One machine can't cover a large estate in time; distributing adds scale and reach",
+        "Distributed scanning is always cheaper than running a single larger server",
+        "It is a legal requirement for companies with more than 1,000 employees",
+        "Single-node scanning produces inaccurate results, which multiple nodes average out"
       ],
       "correctIndex": 0,
       "explanation": "At enterprise scale you're monitoring thousands of assets continuously. Distributing workers handles volume, respects per-source rate limits, and can scan from multiple network vantage points."
@@ -18,34 +18,34 @@
       "id": "m10-q2",
       "question": "What is a key data consideration when designing enterprise-scale ASM?",
       "options": [
-        "Storing everything in a single spreadsheet",
-        "Planning data flow, aggregation, and storage (e.g., ElasticSearch) before building, since scan volume grows quickly",
-        "Deleting all results after each scan",
-        "Avoiding databases to keep things simple"
+        "Keeping all results in one shared spreadsheet so everyone sees the same data",
+        "Deleting results after each scan so stale data never misleads the team",
+        "Planning data flow, aggregation, and storage early, since volume grows fast",
+        "Avoiding databases entirely so the platform has fewer moving parts to run"
       ],
-      "correctIndex": 1,
+      "correctIndex": 2,
       "explanation": "Continuous scanning of a large estate produces large, growing datasets. Architecture work — data flow, aggregation, indexed storage like ElasticSearch/Kibana — must be planned up front."
     },
     {
       "id": "m10-q3",
       "question": "Why should an enterprise ASM platform expose API interfaces?",
       "options": [
-        "APIs are required to use Go-based tools",
-        "So other security systems (SIEM, ticketing, CMDB) can integrate with and act on ASM data",
-        "To allow the public to query your asset inventory",
-        "APIs make the platform run faster"
+        "Go-based tools can only be run from a platform that exposes an API",
+        "APIs make the scanning engine run faster than calling tools directly",
+        "So the public can query your asset inventory for transparency reports",
+        "So SIEM, ticketing, and CMDB systems can integrate with ASM data"
       ],
-      "correctIndex": 1,
+      "correctIndex": 3,
       "explanation": "ASM data is most valuable when it flows into the rest of the security stack: SIEM correlation, automatic ticket creation, asset-inventory reconciliation. APIs enable that integration."
     },
     {
       "id": "m10-q4",
       "question": "Beyond monitoring targets, what does a production ASM platform itself need?",
       "options": [
-        "Monitoring and alerting for the platform's own health, so scanning failures don't create silent coverage gaps",
-        "A public status page",
-        "Daily manual restarts",
-        "A dedicated physical data center"
+        "Health monitoring of its own, so scanning failures don't go unnoticed",
+        "A public status page so asset owners can see when scans are running",
+        "Daily manual restarts to clear memory leaks in long-running scanners",
+        "A dedicated physical data center, since cloud hosting isn't trustworthy"
       ],
       "correctIndex": 0,
       "explanation": "The watchers need watching: if scanners die or queues back up silently, you lose attack surface visibility without knowing it. Operational monitoring of the platform is essential."
@@ -54,13 +54,49 @@
       "id": "m10-q5",
       "question": "How do you demonstrate that an ASM architecture performs at scale?",
       "options": [
-        "By assuming it will work because the tools are popular",
-        "By load-testing the pipeline against realistic asset volumes and measuring throughput and completeness",
-        "By running it once against a single domain",
-        "By reading the tool documentation"
+        "Assume it will work, since the underlying tools are widely used at scale",
+        "Load-test against realistic asset volumes and measure throughput and coverage",
+        "Run it once against a single domain and check that the results look right",
+        "Read each tool's documentation and add up their advertised throughput"
       ],
       "correctIndex": 1,
       "explanation": "Scale claims need evidence: process realistic volumes, measure scan throughput, data pipeline latency, and result completeness, and find the bottlenecks before production does."
+    },
+    {
+      "id": "m10-q6",
+      "question": "In the scheduled GitHub Actions ASM workflow, why is the target domain read from `secrets.TARGET_DOMAIN` instead of being written in the workflow file?",
+      "options": [
+        "GitHub Actions can't read plain values that are written in workflow files",
+        "Values read from secrets make the scheduled workflow run noticeably faster",
+        "It keeps the scan target out of the repository and masks it in logs",
+        "Storing it as a secret grants the workflow permission to scan the domain"
+      ],
+      "correctIndex": 2,
+      "explanation": "Repository secrets stay out of version control and are masked in run logs, so the target isn't exposed to anyone who can read the repo. Authorization to scan still has to come from the asset owner."
+    },
+    {
+      "id": "m10-q7",
+      "question": "Why does the Docker-based ASM pipeline use a multi-stage build (a Go builder stage, then Alpine)?",
+      "options": [
+        "Alpine can't run Go programs, so they must be compiled in another image",
+        "Only the binaries are copied into a small runtime image after compiling",
+        "Multi-stage builds let each stage scan a different part of the target",
+        "It lets the final container skip installing CA certificates for TLS"
+      ],
+      "correctIndex": 1,
+      "explanation": "The Go toolchain is only needed to compile the tools. Copying just the binaries into a minimal runtime image gives a smaller image with less attack surface."
+    },
+    {
+      "id": "m10-q8",
+      "question": "Where does the build-your-own-stack guide recommend keeping scope and asset configuration?",
+      "options": [
+        "Hard-coded in each scanning script",
+        "In each analyst's shell history",
+        "In a spreadsheet emailed around weekly",
+        "In YAML or JSON configuration files"
+      ],
+      "correctIndex": 3,
+      "explanation": "Machine-readable config gives every component one source of truth for scope, and it can be versioned and reviewed. Scope scattered across scripts and people drifts."
     }
   ]
 }

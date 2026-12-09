@@ -6,10 +6,10 @@
       "id": "m1-q1",
       "question": "Which statement best describes Attack Surface Management (ASM)?",
       "options": [
-        "A one-time penetration test of known infrastructure",
-        "The continuous discovery, monitoring, prioritization, and tracking of digital assets that could be attacked",
-        "A firewall configuration methodology",
-        "A compliance audit framework for cloud providers"
+        "A one-time penetration test of known, in-scope infrastructure to find and exploit weaknesses",
+        "The continuous discovery, monitoring, and prioritization of digital assets that could be attacked",
+        "A methodology for configuring firewalls and network segmentation across an organization",
+        "A compliance audit framework that certifies cloud providers against a set of controls"
       ],
       "correctIndex": 1,
       "explanation": "ASM is a continuous process covering discovery, monitoring, prioritization, and tracking of internal and external digital assets — including unknown, unmanaged, third-party, and ephemeral systems."
@@ -18,49 +18,85 @@
       "id": "m1-q2",
       "question": "What is a key capability of ASM that traditional vulnerability scanning lacks?",
       "options": [
-        "Scanning for known CVEs",
-        "Generating severity scores",
         "Discovering unknown assets outside a predefined scope",
-        "Producing PDF reports"
+        "Generating CVSS severity scores for each finding it reports",
+        "Scanning in-scope hosts for known CVEs and missing patches",
+        "Producing PDF reports for auditors and compliance teams"
       ],
-      "correctIndex": 2,
+      "correctIndex": 0,
       "explanation": "Vulnerability scanners require a defined scope. ASM finds unknown and shadow assets, detects changes over time, and monitors for credential leaks — things scope-bound scanners cannot do."
     },
     {
       "id": "m1-q3",
       "question": "Which of these is one of the six core ASM components, responsible for fingerprinting ports, services, tech stacks, and endpoints?",
       "options": [
-        "Enumeration",
+        "Forensics",
         "Patching",
         "Containment",
-        "Forensics"
+        "Enumeration"
       ],
-      "correctIndex": 0,
+      "correctIndex": 3,
       "explanation": "The six core ASM phases are Discovery, Enumeration, Historical Data, Threat Intelligence, Phishing Risks, and Reporting. Enumeration covers fingerprinting ports, services, tech stacks, and endpoints."
     },
     {
       "id": "m1-q4",
       "question": "What is the primary goal of an ASM program?",
       "options": [
-        "Replace the need for firewalls",
-        "Identify unknown assets, reduce blind spots, and detect risky changes quickly",
-        "Automate patch deployment across all servers",
-        "Eliminate the need for penetration testing"
+        "Replace firewalls with continuous monitoring of every exposed host",
+        "Automate patch deployment across all servers as soon as fixes ship",
+        "Identify unknown assets, reduce blind spots, and catch risky changes fast",
+        "Eliminate the need for penetration testing and red team exercises"
       ],
-      "correctIndex": 1,
+      "correctIndex": 2,
       "explanation": "ASM exists to surface what you don't know about your attack surface: unknown assets, blind spots, and risky changes — so they can be prioritized and addressed."
     },
     {
       "id": "m1-q5",
       "question": "Which technique is a classic ASM 'quick win' for finding shadow IT?",
       "options": [
-        "Running antivirus scans on workstations",
-        "Reviewing badge access logs",
+        "Running antivirus scans across every company workstation",
+        "Reviewing badge access logs for unusual after-hours entry",
         "Querying certificate transparency logs and passive DNS",
-        "Auditing employee password strength"
+        "Auditing employee passwords against breached-password lists"
       ],
       "correctIndex": 2,
       "explanation": "Certificate transparency logs and passive DNS reveal domains and subdomains your organization stood up outside official channels — a fast way to find shadow IT without touching any target."
+    },
+    {
+      "id": "m1-q6",
+      "question": "A marketing team launches a campaign site on a cloud account IT doesn't know about. In ASM terms, what is that site?",
+      "options": [
+        "Shadow IT",
+        "A false positive",
+        "Part of the internal attack surface",
+        "A certificate transparency entry"
+      ],
+      "correctIndex": 0,
+      "explanation": "Shadow IT is any system, service, or application outside the ownership or control of the IT organization. Finding it is a core reason ASM exists: you can't protect what you don't know you have."
+    },
+    {
+      "id": "m1-q7",
+      "question": "Which core ASM component is responsible for monitoring changes in infrastructure and applications over time?",
+      "options": [
+        "Phishing Risks",
+        "Discovery",
+        "Reporting",
+        "Historical Data"
+      ],
+      "correctIndex": 3,
+      "explanation": "Historical Data tracks how infrastructure and apps change over time. Discovery finds assets, but only history lets you spot a new port, a changed page, or an asset that quietly appeared."
+    },
+    {
+      "id": "m1-q8",
+      "question": "What makes reconnaissance 'passive'?",
+      "options": [
+        "Scanning slowly enough that the target's monitoring won't notice the traffic",
+        "Gathering information without directly interacting with the target system",
+        "Only probing well-known ports below 1024, which every server expects traffic on",
+        "Scanning only after obtaining written authorization from the asset owner"
+      ],
+      "correctIndex": 1,
+      "explanation": "Passive reconnaissance collects information from third-party sources (certificate logs, passive DNS, search engines) without touching the target. A slow or authorized scan still sends traffic to the target, so it is active."
     }
   ]
 }

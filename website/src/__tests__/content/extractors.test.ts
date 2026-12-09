@@ -196,8 +196,25 @@ describe('extractWorkflows', () => {
     workflows = extractWorkflows();
   });
 
-  it('should extract 6 workflows', () => {
-    expect(workflows).toHaveLength(6);
+  it('should extract 7 workflows', () => {
+    expect(workflows).toHaveLength(7);
+  });
+
+  it('parses every step of the Subdomain Takeover Sweep', () => {
+    const sweep = workflows.find((w) => w.title === 'Subdomain Takeover Sweep');
+    expect(sweep?.difficulty).toBe('intermediate');
+    expect(sweep?.steps.map((s) => s.stepNumber)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    for (const step of sweep?.steps ?? []) {
+      expect(step.codeBlocks.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('closes the truncated Cloud Migration code block', () => {
+    // It was cut off mid-command inside an unclosed fence, which would have
+    // swallowed any workflow added after it
+    const cloud = workflows.find((w) => w.title === 'Cloud Migration Assessment');
+    const lastCode = cloud?.steps.at(-1)?.codeBlocks.at(-1)?.code ?? '';
+    expect(lastCode.trimEnd().endsWith('EOF')).toBe(true);
   });
 
   it('should parse workflow titles correctly', () => {
@@ -207,6 +224,7 @@ describe('extractWorkflows', () => {
     expect(titles).toContain('Incident Response Investigation');
     expect(titles).toContain('Bug Bounty Reconnaissance');
     expect(titles).toContain('Cloud Migration Assessment');
+    expect(titles).toContain('Subdomain Takeover Sweep');
   });
 
   it('should parse difficulty levels', () => {

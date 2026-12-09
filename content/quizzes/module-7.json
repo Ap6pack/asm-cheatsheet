@@ -6,36 +6,36 @@
       "id": "m7-q1",
       "question": "Why must automation scripts implement rate limiting?",
       "options": [
-        "To keep cloud bills low",
-        "Unattended scripts can hammer targets relentlessly, so respectful pacing must be built in rather than relying on a human to slow down",
-        "Because cron jobs cannot run fast commands",
-        "Rate limiting is only needed for active exploits"
+        "To keep cloud bills low, since every request a script makes has a cost",
+        "Rate limiting only matters for active exploits, not for discovery scans",
+        "Because cron jobs fail if the commands they run finish too quickly",
+        "Unattended scripts have no human to slow them down, so pacing must be built in"
       ],
-      "correctIndex": 1,
+      "correctIndex": 3,
       "explanation": "When a human runs a tool they can stop it; automation runs unattended and repeatedly. Built-in delays and limits keep continuous monitoring from harming targets or getting blocked."
     },
     {
       "id": "m7-q2",
       "question": "In change monitoring, what is a 'baseline'?",
       "options": [
-        "The minimum number of assets you must monitor",
-        "A known-good snapshot of the current state that future scans are compared against to detect changes",
-        "The first vulnerability ever found",
-        "A list of approved scanning tools"
+        "A known-good snapshot that later scans are compared against to spot changes",
+        "The minimum number of assets a program must monitor to count as complete",
+        "The first vulnerability found, used as the reference for later severity scores",
+        "The list of scanning tools approved by the organization's security policy"
       ],
-      "correctIndex": 1,
+      "correctIndex": 0,
       "explanation": "Change detection works by diffing: you establish a baseline of the current attack surface, then alert on deviations — new subdomains, changed pages, newly opened ports."
     },
     {
       "id": "m7-q3",
       "question": "Why are error handling and logging especially important in ASM automation?",
       "options": [
-        "They make scripts run faster",
-        "Scripts run unattended, so silent failures mean monitoring gaps you won't notice until something is missed",
-        "Logs are required to publish scripts on GitHub",
-        "Error handling prevents all bugs"
+        "They make scripts run faster by skipping steps that have already failed once",
+        "Good error handling prevents bugs, so the script never needs to be fixed",
+        "GitHub requires logging before a script can be published in a public repository",
+        "Scripts run unattended, so silent failures create monitoring gaps nobody notices"
       ],
-      "correctIndex": 1,
+      "correctIndex": 3,
       "explanation": "A monitoring script that fails silently gives false confidence — you think you're watching your attack surface but you're not. Logging and error handling make failures visible."
     },
     {
@@ -54,13 +54,49 @@
       "id": "m7-q5",
       "question": "What makes an alerting mechanism useful rather than noisy?",
       "options": [
-        "It sends a notification after every scan regardless of results",
-        "It alerts only on meaningful changes, such as new assets or modified services",
-        "It only sends alerts during business hours",
-        "It emails the entire company for every finding"
+        "It sends a notification after every scan, so you always know it ran",
+        "It only sends alerts during business hours, when someone can respond",
+        "It alerts only on meaningful changes, like new assets or changed services",
+        "It emails the whole company for every finding, so nothing is overlooked"
+      ],
+      "correctIndex": 2,
+      "explanation": "Alert fatigue kills monitoring programs. Good alerting is diff-based: notify when something changed or appeared, not on every routine run."
+    },
+    {
+      "id": "m7-q6",
+      "question": "A script appends a SHA-256 of a web page to `hash.log` each day. Which comparison correctly detects a change?",
+      "options": [
+        "`diff <(tail -2 hash.log | head -1) <(tail -1 hash.log)`",
+        "`diff <(tail -1 hash.log) <(tail -2 hash.log)`",
+        "`diff <(tail -3 hash.log | head -1) <(tail -1 hash.log)`",
+        "`diff <(head -1 hash.log) <(tail -1 hash.log)`"
+      ],
+      "correctIndex": 0,
+      "explanation": "You need the previous entry (`tail -2 | head -1`) against the latest (`tail -1`). Comparing `tail -1` with `tail -2` compares one line with two, so it alerts on every run. `tail -3` compares against two days ago, and `head -1` against the very first entry, so neither tells you what changed since yesterday."
+    },
+    {
+      "id": "m7-q7",
+      "question": "In baseline tracking, what happens after changes have been reported?",
+      "options": [
+        "The baseline is deleted and rebuilt from scratch",
+        "The baseline is advanced, so the next run only reports newer changes",
+        "The changes are reported again on every run until someone acknowledges them",
+        "The monitor stops until it is manually restarted"
       ],
       "correctIndex": 1,
-      "explanation": "Alert fatigue kills monitoring programs. Good alerting is diff-based: notify when something changed or appeared, not on every routine run."
+      "explanation": "Advancing the saved state means each run reports only what is new since the last one. Without it, every run would re-report old changes and bury new ones."
+    },
+    {
+      "id": "m7-q8",
+      "question": "A request fails or you hit a rate limit. What is the recommended retry strategy?",
+      "options": [
+        "Switch to a different target",
+        "Retry immediately in a tight loop",
+        "Exponential backoff",
+        "Open more parallel connections"
+      ],
+      "correctIndex": 2,
+      "explanation": "Exponential backoff waits progressively longer between retries, so a struggling or rate-limiting service gets room to recover instead of being hammered."
     }
   ]
 }

@@ -6,10 +6,10 @@
       "id": "m12-q1",
       "question": "What does an ASM program charter define?",
       "options": [
-        "The brand colors for security reports",
+        "The brand colors and templates used for all security reports",
         "The program's mission, scope, roles, and success metrics",
-        "The list of tools that are forbidden",
-        "Individual performance reviews"
+        "The list of tools that are forbidden anywhere in the company",
+        "The individual performance targets for each team member"
       ],
       "correctIndex": 1,
       "explanation": "A charter is the program's foundation document: why the program exists, what's in scope, who is responsible, and how success will be measured."
@@ -18,22 +18,22 @@
       "id": "m12-q2",
       "question": "Which is a meaningful success metric for an ASM program?",
       "options": [
-        "Total gigabytes of scan data collected",
         "Reduction in unknown assets and time-to-detect for new exposures",
-        "Number of tools licensed",
-        "Hours the team spent scanning"
+        "Total gigabytes of scan data collected and stored each quarter",
+        "The number of tools and platform licenses the program pays for",
+        "The number of hours the team spends running scans each month"
       ],
-      "correctIndex": 1,
+      "correctIndex": 0,
       "explanation": "Outcome metrics — fewer unknown assets, faster detection and remediation of new exposures — measure actual risk reduction. Activity metrics like data volume do not."
     },
     {
       "id": "m12-q3",
       "question": "How should ASM results be communicated to executives?",
       "options": [
-        "Raw tool output with full port lists",
-        "In business terms: risk, exposure trends, and the impact of investment",
-        "Only when a breach occurs",
-        "Through detailed packet captures"
+        "Raw tool output with full port lists, so nothing is hidden from them",
+        "In business terms: risk, exposure trends, and the return on investment",
+        "Only when a breach occurs, so their attention isn't diluted by noise",
+        "Through detailed packet captures that demonstrate each technical finding"
       ],
       "correctIndex": 1,
       "explanation": "Executive reporting frameworks translate findings into business risk and trends — what exposure means for the organization and what the program's investment is achieving."
@@ -42,10 +42,10 @@
       "id": "m12-q4",
       "question": "Why does an enterprise ASM program require cross-functional coordination?",
       "options": [
-        "Because remediation, ownership, and authorization span IT, development, legal, and business teams beyond security",
-        "To increase the number of meetings",
-        "Because security teams cannot use scanning tools alone",
-        "It doesn't — ASM is purely a security team activity"
+        "Remediation, ownership, and authorization span IT, dev, legal, and business",
+        "Regular cross-team meetings are the main measure of an ASM program's maturity",
+        "Security teams aren't allowed to run scanning tools without another team present",
+        "It doesn't — ASM is purely a security team activity with no outside dependencies"
       ],
       "correctIndex": 0,
       "explanation": "Security finds the exposure, but IT owns the server, a product team owns the app, and legal owns the disclosure question. Without cross-functional buy-in, findings don't get fixed."
@@ -54,13 +54,49 @@
       "id": "m12-q5",
       "question": "What is the strongest way to justify ASM program budget?",
       "options": [
-        "Pointing to what competitor companies spend",
-        "Tying program costs to measured risk reduction and incidents prevented or caught early",
-        "Requesting the same budget every year by default",
-        "Listing the features of commercial ASM platforms"
+        "Pointing to how much competitor companies spend on their own programs",
+        "Requesting the same budget every year so planning stays predictable",
+        "Tying costs to measured risk reduction and incidents caught early",
+        "Listing the features of commercial ASM platforms the team would like"
       ],
-      "correctIndex": 1,
+      "correctIndex": 2,
       "explanation": "Budget cases built on evidence — unknown assets eliminated, exposures caught before exploitation, faster remediation — connect spend directly to risk reduction the business cares about."
+    },
+    {
+      "id": "m12-q6",
+      "question": "Asset inventory and classification fall under which NIST Cybersecurity Framework function?",
+      "options": [
+        "Respond",
+        "Protect",
+        "Detect",
+        "Identify"
+      ],
+      "correctIndex": 3,
+      "explanation": "Identify covers understanding what you have, starting with asset inventory, which is where ASM maps most directly. Protect, Detect, and Respond build on that inventory."
+    },
+    {
+      "id": "m12-q7",
+      "question": "When should an ASM program bring in legal counsel?",
+      "options": [
+        "Only when buying commercial tools, to review the license agreements",
+        "Only after a breach has happened, to manage the legal fallout",
+        "Never, when working under a bug bounty program's safe harbor terms",
+        "For cross-border scanning, sensitive targets, or unclear scope"
+      ],
+      "correctIndex": 3,
+      "explanation": "Jurisdictions, sensitive targets, and ambiguous authorization are where legal risk concentrates. Getting advice before scanning is far cheaper than after."
+    },
+    {
+      "id": "m12-q8",
+      "question": "Why use an explicit, documented prioritization formula rather than analyst intuition?",
+      "options": [
+        "Auditors forbid human judgment in any security prioritization decision",
+        "Formulas are always more accurate than experienced analysts' judgment",
+        "It can be explained, tuned, and defended when someone asks why",
+        "It removes the need for threat intelligence in prioritizing findings"
+      ],
+      "correctIndex": 2,
+      "explanation": "The exact weights matter less than being explicit about them. A documented formula survives the 'why is this ranked above that?' conversation and can be tuned; intuition can't."
     }
   ]
 }

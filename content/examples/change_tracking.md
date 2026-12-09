@@ -16,11 +16,12 @@ You can use cronjobs or scripts to collect and diff data daily.
 # Create hash of webpage content
 curl -s http://example.com | sha256sum >> daily_hash.log
 
-# Compare last two entries
-diff <(tail -1 daily_hash.log) <(tail -2 daily_hash.log)
+# Compare the previous entry with the latest one
+# (tail -2 | head -1 is the previous line; tail -1 alone is the latest)
+diff <(tail -2 daily_hash.log | head -1) <(tail -1 daily_hash.log)
 
 # If different, alert
-if ! diff <(tail -1 daily_hash.log) <(tail -2 daily_hash.log) > /dev/null; then
+if ! diff <(tail -2 daily_hash.log | head -1) <(tail -1 daily_hash.log) > /dev/null; then
     echo "Change detected on example.com!"
 fi
 ```
