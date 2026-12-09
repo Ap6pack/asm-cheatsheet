@@ -92,6 +92,12 @@ async function main() {
   check(workflows.length > 0, 'No workflows extracted from practical_workflows.md');
   for (const wf of workflows) {
     check(wf.steps.length > 0, `Workflow "${wf.title}" has no steps`);
+    for (const step of wf.steps) {
+      check(
+        step.blocks.length > 0,
+        `Workflow "${wf.title}" step ${step.stepNumber} ("${step.title}") is empty`
+      );
+    }
   }
   ok(`${workflows.length} workflows extracted`);
 
@@ -99,6 +105,12 @@ async function main() {
   check(scenarios.length > 0, 'No scenarios extracted from scenario-cards.md');
   for (const sc of scenarios) {
     check(sc.phases.length > 0, `Scenario "${sc.title}" has no phases`);
+    for (const phase of sc.phases) {
+      check(
+        phase.blocks.length > 0,
+        `Scenario "${sc.title}" phase ${phase.phaseNumber} ("${phase.title}") is empty`
+      );
+    }
   }
   ok(`${scenarios.length} scenarios extracted`);
 

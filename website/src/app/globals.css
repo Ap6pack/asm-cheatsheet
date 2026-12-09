@@ -112,6 +112,48 @@
   --radius: 0.5rem;
 }
 
+/* Prose between the code blocks of a workflow step or scenario phase.
+   Scoped, since Tailwind's preflight strips list markers and quote styling. */
+@layer components {
+  .step-prose > * + * {
+    margin-top: 0.75rem;
+  }
+  .step-prose ul {
+    list-style: disc;
+    padding-left: 1.5rem;
+  }
+  .step-prose ol {
+    list-style: decimal;
+    padding-left: 1.5rem;
+  }
+  .step-prose li + li {
+    margin-top: 0.25rem;
+  }
+  .step-prose blockquote {
+    border-left: 3px solid var(--primary);
+    background: var(--muted);
+    border-radius: 0 0.375rem 0.375rem 0;
+    padding: 0.75rem 1rem;
+  }
+  .step-prose a {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .step-prose code {
+    background: var(--muted);
+    border-radius: 0.25rem;
+    padding: 0.1rem 0.3rem;
+    font-size: 0.875em;
+  }
+  .step-prose blockquote code {
+    background: var(--background);
+  }
+  .step-prose strong {
+    font-weight: 600;
+  }
+}
+
 @layer base {
   * {
     border-color: var(--border);

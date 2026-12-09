@@ -1,5 +1,7 @@
 import * as path from 'path';
 import * as fs from 'fs';
+import type { RootContent } from 'mdast';
+import { parseMarkdownString } from './parser';
 import type {
   LearningModule,
   Command,
@@ -7,6 +9,7 @@ import type {
   WorkflowStep,
   Scenario,
   ScenarioPhase,
+  StepBlock,
   CaseStudy,
   Tool,
   Difficulty,
@@ -377,264 +380,207 @@ export function extractCommands(): Command[] {
   return commands;
 }
 
+// ---- Steps and phases (workflows and scenario cards) ----
+
+/** The exact source text of a parsed node. */
+function sourceOf(source: string, node: RootContent): string {
+  return source.slice(node.position!.start.offset!, node.position!.end.offset!);
+}
+
+interface HeadingSection {
+  /** The heading's source line, e.g. "### Step 2: Passive Recon (10 minutes)" */
+  heading: string;
+  /** The top-level nodes under the heading, minus any trailing `---` */
+  nodes: RootContent[];
+  /** The source text those nodes span */
+  text: string;
+}
+
+/**
+ * Group top-level nodes into sections. A heading of `depth` whose source
+ * line satisfies `opens` starts a section; it runs until the next heading of
+ * `depth` or shallower. The nodes come from remark, which has already
+ * resolved code fences, so "## " and "### " lines inside a fenced heredoc
+ * are code, never section boundaries.
+ */
+function headingSections(
+  source: string,
+  nodes: RootContent[],
+  depth: number,
+  opens: (heading: string) => boolean
+): HeadingSection[] {
+  const groups: { heading: string; nodes: RootContent[] }[] = [];
+  let current: { heading: string; nodes: RootContent[] } | null = null;
+
+  for (const node of nodes) {
+    if (node.type === 'heading' && node.depth <= depth) {
+      const heading = sourceOf(source, node);
+      current =
+        node.depth === depth && opens(heading) ? { heading, nodes: [] } : null;
+      if (current) groups.push(current);
+    } else {
+      current?.nodes.push(node);
+    }
+  }
+
+  return groups.map(({ heading, nodes: body }) => {
+    // A trailing --- separates this section from the next on GitHub; it
+    // isn't part of the section.
+    const trimmed = [...body];
+    while (trimmed.at(-1)?.type === 'thematicBreak') trimmed.pop();
+    const text = trimmed.length
+      ? source.slice(
+          trimmed[0].position!.start.offset!,
+          trimmed[trimmed.length - 1].position!.end.offset!
+        )
+      : '';
+    return { heading, nodes: trimmed, text };
+  });
+}
+
+/**
+ * Split a step's nodes into prose and code, in source order. Prose keeps its
+ * original markdown; consecutive prose nodes merge into one block. Raw HTML
+ * (comments, mostly) is dropped: the site's markdown pipeline would drop it
+ * anyway, and it would leave an empty prose block behind.
+ */
+export function toStepBlocks(source: string, nodes: RootContent[]): StepBlock[] {
+  const blocks: StepBlock[] = [];
+  for (const node of nodes) {
+    if (node.type === 'code') {
+      blocks.push({ type: 'code', language: node.lang || 'bash', code: node.value });
+    } else if (node.type !== 'html') {
+      const markdown = sourceOf(source, node);
+      const last = blocks.at(-1);
+      if (last?.type === 'prose') last.markdown += `\n\n${markdown}`;
+      else blocks.push({ type: 'prose', markdown });
+    }
+  }
+  return blocks;
+}
+
+function codeBlocksOf(blocks: StepBlock[]): { language: string; code: string }[] {
+  return blocks.flatMap((b) =>
+    b.type === 'code' ? [{ language: b.language, code: b.code }] : []
+  );
+}
+
 // ---- extractWorkflows() ----
 
-export function extractWorkflows(): Workflow[] {
-  const content = readContentFile('examples/practical_workflows.md');
-  const lines = content.split('\n');
+const WORKFLOW_HEADING = /^##\s+([🟢🟡🔴])\s+(.+)$/u;
+const WORKFLOW_STEP_HEADING = /^###\s+Step\s+(\d+):\s+(.+?)(?:\s*\((.+?)\))?\s*$/;
+
+/** Parse practical_workflows.md-style markdown into workflows. */
+export function parseWorkflows(source: string): Workflow[] {
+  const tree = parseMarkdownString(source);
   const workflows: Workflow[] = [];
 
-  // Find all ## headings that represent workflows
-  // Pattern: ## 🟢 New Domain Assessment or ## 🟡 Continuous Monitoring Setup
-  // We must track code block state to avoid matching headings inside code blocks
-  let i = 0;
-  let inCodeBlock = false;
+  for (const section of headingSections(source, tree.children, 2, (h) =>
+    WORKFLOW_HEADING.test(h)
+  )) {
+    const [, diffEmoji, rawTitle] = section.heading.match(WORKFLOW_HEADING)!;
+    const title = rawTitle.trim();
+    const wfContent = section.text;
 
-  while (i < lines.length) {
-    const line = lines[i];
+    // Metadata lines sit in the intro, before the first step
+    const scenarioMatch = wfContent.match(/\*\*Scenario:\*\*\s*(.+)/);
+    const timeMatch = wfContent.match(/\*\*Time Required:\*\*\s*(.+)/);
+    const prereqMatch = wfContent.match(/\*\*Prerequisites:\*\*\s*(.+)/);
+    const outputMatch = wfContent.match(/\*\*Output:\*\*\s*(.+)/);
 
-    // Track code block boundaries
-    if (line.startsWith('```')) {
-      inCodeBlock = !inCodeBlock;
-      i++;
-      continue;
-    }
+    const steps: WorkflowStep[] = headingSections(
+      source,
+      section.nodes,
+      3,
+      (h) => WORKFLOW_STEP_HEADING.test(h)
+    ).map((step) => {
+      const [, num, stepTitle, stepTime] = step.heading.match(
+        WORKFLOW_STEP_HEADING
+      )!;
+      const blocks = toStepBlocks(source, step.nodes);
+      return {
+        stepNumber: parseInt(num),
+        title: stepTitle.trim(),
+        timeEstimate: stepTime || '',
+        content: step.text,
+        codeBlocks: codeBlocksOf(blocks),
+        blocks,
+      };
+    });
 
-    // Skip lines inside code blocks
-    if (inCodeBlock) {
-      i++;
-      continue;
-    }
-
-    // Match workflow heading: ## 🟢 Title or ## 🔴 Title
-    const wfMatch = line.match(/^##\s+([🟢🟡🔴])\s+(.+)$/u);
-    if (wfMatch) {
-      const diffEmoji = wfMatch[1];
-      const title = wfMatch[2].trim();
-      const difficulty = parseDifficulty(diffEmoji);
-
-      // Collect all lines for this workflow until next top-level ## heading
-      // Track code blocks so we don't break on headings inside code blocks
-      const wfLines: string[] = [];
-      let innerCodeBlock = false;
-      i++;
-      while (i < lines.length) {
-        if (lines[i].startsWith('```')) {
-          innerCodeBlock = !innerCodeBlock;
-        }
-        if (!innerCodeBlock && (lines[i].match(/^##\s+[🟢🟡🔴]/) || lines[i].match(/^##\s+📋/))) {
-          break;
-        }
-        wfLines.push(lines[i]);
-        i++;
-      }
-
-      const wfContent = wfLines.join('\n');
-
-      // Parse metadata
-      const scenarioMatch = wfContent.match(
-        /\*\*Scenario:\*\*\s*(.+)/
-      );
-      const timeMatch = wfContent.match(
-        /\*\*Time Required:\*\*\s*(.+)/
-      );
-      const prereqMatch = wfContent.match(
-        /\*\*Prerequisites:\*\*\s*(.+)/
-      );
-      const outputMatch = wfContent.match(/\*\*Output:\*\*\s*(.+)/);
-
-      const timeStr = timeMatch ? timeMatch[1].trim() : '';
-      const timeEstimate = parseTimeEstimate(timeStr);
-
-      // Parse steps: ### Step N: Title (Time)  or ### Step N: Title
-      const steps: WorkflowStep[] = [];
-      const stepRegex =
-        /^###\s+Step\s+(\d+):\s+(.+?)(?:\s*\((.+?)\))?\s*$/;
-      const stepLines = wfContent.split('\n');
-
-      for (let si = 0; si < stepLines.length; si++) {
-        const stepMatch = stepLines[si].match(stepRegex);
-        if (stepMatch) {
-          const stepNumber = parseInt(stepMatch[1]);
-          const stepTitle = stepMatch[2].trim();
-          const stepTime = stepMatch[3] || '';
-
-          // Collect step content until next ### or end
-          const stepContentLines: string[] = [];
-          si++;
-          while (si < stepLines.length) {
-            if (stepLines[si].match(/^###\s+/)) {
-              si--;
-              break;
-            }
-            stepContentLines.push(stepLines[si]);
-            si++;
-          }
-
-          const stepContent = stepContentLines.join('\n');
-
-          // Extract code blocks from step content
-          const codeBlocks: { language: string; code: string }[] = [];
-          let inBlock = false;
-          let blockLang = '';
-          let blockLines: string[] = [];
-
-          for (const cl of stepContentLines) {
-            if (cl.startsWith('```') && !inBlock) {
-              inBlock = true;
-              blockLang = cl.slice(3).trim() || 'bash';
-              blockLines = [];
-            } else if (cl.startsWith('```') && inBlock) {
-              inBlock = false;
-              codeBlocks.push({
-                language: blockLang,
-                code: blockLines.join('\n'),
-              });
-            } else if (inBlock) {
-              blockLines.push(cl);
-            }
-          }
-
-          steps.push({
-            stepNumber,
-            title: stepTitle,
-            timeEstimate: stepTime,
-            content: stepContent,
-            codeBlocks,
-          });
-        }
-      }
-
-      workflows.push({
-        id: slugify(title),
-        title,
-        slug: slugify(title),
-        difficulty,
-        timeEstimate,
-        scenario: scenarioMatch ? scenarioMatch[1].trim() : '',
-        prerequisites: prereqMatch ? prereqMatch[1].trim() : '',
-        output: outputMatch ? outputMatch[1].trim() : '',
-        steps,
-      });
-      continue;
-    }
-    i++;
+    workflows.push({
+      id: slugify(title),
+      title,
+      slug: slugify(title),
+      difficulty: parseDifficulty(diffEmoji),
+      timeEstimate: parseTimeEstimate(timeMatch ? timeMatch[1].trim() : ''),
+      scenario: scenarioMatch ? scenarioMatch[1].trim() : '',
+      prerequisites: prereqMatch ? prereqMatch[1].trim() : '',
+      output: outputMatch ? outputMatch[1].trim() : '',
+      steps,
+    });
   }
 
   return workflows;
 }
 
+export function extractWorkflows(): Workflow[] {
+  return parseWorkflows(readContentFile('examples/practical_workflows.md'));
+}
+
 // ---- extractScenarios() ----
 
+// ## 🚨 SCENARIO 1: Incident Response - Rapid Asset Discovery
+const SCENARIO_HEADING = /^##\s+\S+\s+SCENARIO\s+(\d+):\s+(.+)$/u;
+// ### Phase N: Title (Time), or an unnumbered ### Intelligent Target Discovery
+const SCENARIO_PHASE_HEADING = /^###\s+(?:Phase\s+(\d+):\s+)?(.+?)(?:\s*\((.+?)\))?\s*$/;
+
+/** Parse scenario-cards.md-style markdown into scenarios. */
+export function parseScenarios(source: string): Scenario[] {
+  const tree = parseMarkdownString(source);
+
+  return headingSections(source, tree.children, 2, (h) =>
+    SCENARIO_HEADING.test(h)
+  ).map((section) => {
+    const [, id, fullTitle] = section.heading.match(SCENARIO_HEADING)!;
+
+    // Split title into main title and subtitle if there's a " - "
+    const titleParts = fullTitle.trim().split(' - ');
+    const title = titleParts[0].trim();
+    const subtitle = titleParts.length > 1 ? titleParts[1].trim() : '';
+
+    const phases: ScenarioPhase[] = headingSections(
+      source,
+      section.nodes,
+      3,
+      (h) => SCENARIO_PHASE_HEADING.test(h)
+    ).map((phase, index) => {
+      const [, num, phaseTitle, phaseTime] = phase.heading.match(
+        SCENARIO_PHASE_HEADING
+      )!;
+      const blocks = toStepBlocks(source, phase.nodes);
+      return {
+        phaseNumber: num ? parseInt(num) : index + 1,
+        title: phaseTitle.trim(),
+        timeEstimate: phaseTime || '',
+        content: phase.text,
+        codeBlocks: codeBlocksOf(blocks),
+        blocks,
+      };
+    });
+
+    return {
+      id: parseInt(id),
+      title,
+      slug: slugify(title),
+      subtitle,
+      phases,
+    };
+  });
+}
+
 export function extractScenarios(): Scenario[] {
-  const content = readContentFile('quick-reference/scenario-cards.md');
-  const lines = content.split('\n');
-  const scenarios: Scenario[] = [];
-
-  let i = 0;
-
-  while (i < lines.length) {
-    const line = lines[i];
-
-    // Match: ## 🚨 SCENARIO 1: Incident Response - Rapid Asset Discovery
-    // or: ## 💼 SCENARIO 2: M&A Due Diligence - Comprehensive Assessment
-    // or: ## 🐛 SCENARIO 3: Bug Bounty - Efficient Target Mapping
-    // or: ## 🔒 SCENARIO 4: Compliance Audit - Evidence Collection
-    const scenarioMatch = line.match(
-      /^##\s+\S+\s+SCENARIO\s+(\d+):\s+(.+)$/u
-    );
-    if (scenarioMatch) {
-      const scenarioId = parseInt(scenarioMatch[1]);
-      const fullTitle = scenarioMatch[2].trim();
-
-      // Split title into main title and subtitle if there's a " - "
-      const titleParts = fullTitle.split(' - ');
-      const title = titleParts[0].trim();
-      const subtitle = titleParts.length > 1 ? titleParts[1].trim() : '';
-
-      // Collect all lines for this scenario until next ## SCENARIO or end
-      const scenarioLines: string[] = [];
-      i++;
-      while (i < lines.length) {
-        if (lines[i].match(/^##\s+\S+\s+SCENARIO\s+\d+:/u)) {
-          break;
-        }
-        scenarioLines.push(lines[i]);
-        i++;
-      }
-
-      // Parse phases: ### Phase N: Title (Time) or ### Intelligent Target Discovery etc
-      const phases: ScenarioPhase[] = [];
-      const phaseRegex =
-        /^###\s+(?:Phase\s+(\d+):\s+)?(.+?)(?:\s*\((.+?)\))?\s*$/;
-
-      let phaseNumber = 0;
-      for (let si = 0; si < scenarioLines.length; si++) {
-        const phaseMatch = scenarioLines[si].match(phaseRegex);
-        if (phaseMatch) {
-          phaseNumber++;
-          const phaseTitle = phaseMatch[2].trim();
-          const phaseTime = phaseMatch[3] || '';
-
-          // Collect phase content
-          const phaseContentLines: string[] = [];
-          si++;
-          while (si < scenarioLines.length) {
-            if (scenarioLines[si].match(/^###\s+/)) {
-              si--;
-              break;
-            }
-            phaseContentLines.push(scenarioLines[si]);
-            si++;
-          }
-
-          // Extract code blocks
-          const codeBlocks: { language: string; code: string }[] = [];
-          let inBlock = false;
-          let blockLang = '';
-          let blockLines: string[] = [];
-
-          for (const cl of phaseContentLines) {
-            if (cl.startsWith('```') && !inBlock) {
-              inBlock = true;
-              blockLang = cl.slice(3).trim() || 'bash';
-              blockLines = [];
-            } else if (cl.startsWith('```') && inBlock) {
-              inBlock = false;
-              codeBlocks.push({
-                language: blockLang,
-                code: blockLines.join('\n'),
-              });
-            } else if (inBlock) {
-              blockLines.push(cl);
-            }
-          }
-
-          phases.push({
-            phaseNumber: phaseMatch[1]
-              ? parseInt(phaseMatch[1])
-              : phaseNumber,
-            title: phaseTitle,
-            timeEstimate: phaseTime,
-            content: phaseContentLines.join('\n'),
-            codeBlocks,
-          });
-        }
-      }
-
-      scenarios.push({
-        id: scenarioId,
-        title,
-        slug: slugify(title),
-        subtitle,
-        phases,
-      });
-      continue;
-    }
-    i++;
-  }
-
-  return scenarios;
+  return parseScenarios(readContentFile('quick-reference/scenario-cards.md'));
 }
 
 // ---- extractCaseStudies() ----

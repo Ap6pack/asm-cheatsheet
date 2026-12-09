@@ -1,7 +1,4 @@
-import { unified } from "unified";
-import remarkParse from "remark-parse";
-import remarkRehype from "remark-rehype";
-import rehypeStringify from "rehype-stringify";
+import { markdownToHtml } from "@/lib/content/markdown";
 import { CodeBlock } from "./code-block";
 
 interface MDXRendererProps {
@@ -41,15 +38,6 @@ function extractCodeBlocks(markdown: string): {
   }
 
   return { segments };
-}
-
-async function markdownToHtml(md: string): Promise<string> {
-  const result = await unified()
-    .use(remarkParse)
-    .use(remarkRehype)
-    .use(rehypeStringify)
-    .process(md);
-  return String(result);
 }
 
 export async function MDXRenderer({ content }: MDXRendererProps) {
