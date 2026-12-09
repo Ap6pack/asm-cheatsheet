@@ -256,6 +256,11 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://asm-cheatsheet.vercel.app/tools/testsslsh</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://asm-cheatsheet.vercel.app/tools/dnsx</loc>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>

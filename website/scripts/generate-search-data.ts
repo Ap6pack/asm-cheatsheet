@@ -2,9 +2,10 @@
  * Generate static assets at build time:
  * - search-data.json for client-side search
  * - sitemap.xml for SEO
+ * - public/scripts/: the downloadable scripts from content/scripts/
  * Run with: npx tsx scripts/generate-search-data.ts
  */
-import { writeFileSync } from 'fs';
+import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 import {
   getSearchEntries,
@@ -76,6 +77,16 @@ ${urls.join('\n')}
   const sitemapPath = resolve(__dirname, '../public/sitemap.xml');
   writeFileSync(sitemapPath, sitemap);
   console.log(`Generated sitemap.xml with ${urls.length} URLs`);
+
+  // Publish the scripts so pages can link to them as downloads. Visitors only
+  // see the site, never the repository.
+  const scriptsSrc = resolve(__dirname, '../../content/scripts');
+  const scriptsOut = resolve(__dirname, '../public/scripts');
+  rmSync(scriptsOut, { recursive: true, force: true });
+  mkdirSync(scriptsOut, { recursive: true });
+  const scripts = readdirSync(scriptsSrc).filter((f) => /\.(sh|py)$/.test(f));
+  for (const f of scripts) copyFileSync(resolve(scriptsSrc, f), resolve(scriptsOut, f));
+  console.log(`Copied ${scripts.length} scripts to public/scripts/`);
 }
 
 main().catch((err) => {

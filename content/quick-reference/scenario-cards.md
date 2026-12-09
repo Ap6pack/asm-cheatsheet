@@ -613,7 +613,16 @@ bug_bounty_recon "$PROGRAM" "$SCOPE_FILE"
 
 Collects dated, hashed evidence for the internet-facing controls auditors most often ask about: an asset inventory, security headers, TLS configuration and certificates, and authentication endpoints. It records what is observable from outside; it does not replace evidence from inside the environment.
 
-Requires `subfinder` and `httpx`; uses `testssl.sh` when installed, otherwise `openssl`.
+**You need:** [subfinder](/tools/subfinder), [httpx](/tools/httpx), `jq` and `curl`. [testssl.sh](/tools/testsslsh) is optional: with it the TLS check is more thorough, and without it the script uses `openssl`.
+
+**How to use it:**
+
+1. [Download compliance_audit.sh](/scripts/compliance_audit.sh) (or copy it from the code block below), then make it executable: `chmod +x compliance_audit.sh`
+2. List the root domains you are authorized to assess in a text file, one per line. Subdomains are found for you.
+3. Run it with the company name, the domains file and, optionally, the framework (SOC2 by default, or PCI-DSS or HIPAA). The framework only labels the output; the checks are the same. For example: `./compliance_audit.sh "Example Corp" domains.txt PCI-DSS`
+4. Open `reports/<framework>_evidence_summary.md` in the dated output folder, for example `compliance_PCI-DSS_20261209/`. It lists services missing security headers, services still offering TLS 1.0 or 1.1, certificate expiry dates, and login pages. The raw evidence is in `evidence/`, and `sha256sum -c reports/evidence_manifest.sha256`, run inside the folder, shows whether any of it changed after collection.
+
+"MFA indicator not seen" does not mean a login has no MFA: many sites ask for the second factor only after the password, so check those by hand.
 
 ```bash
 #!/bin/bash

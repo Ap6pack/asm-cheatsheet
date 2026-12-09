@@ -1,2 +1,5 @@
 .vercel
 out/
+
+# Copied from content/scripts/ at build time
+public/scripts/

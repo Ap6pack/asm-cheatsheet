@@ -13,6 +13,7 @@ This directory contains practical automation scripts for Attack Surface Manageme
 
 ### 🔍 basic_asm_scan.sh
 **Purpose:** Complete ASM workflow automation  
+**Download:** [basic_asm_scan.sh](/scripts/basic_asm_scan.sh)  
 **Usage:** `./basic_asm_scan.sh domain.com`
 
 **What it does:**
@@ -36,6 +37,7 @@ chmod +x basic_asm_scan.sh
 
 ### 📊 monitor_changes.py
 **Purpose:** Website change detection and monitoring  
+**Download:** [monitor_changes.py](/scripts/monitor_changes.py)  
 **Usage:** `python3 monitor_changes.py urls.txt`
 
 **What it does:**
@@ -60,6 +62,26 @@ python3 monitor_changes.py urls.txt
 # Schedule with cron for continuous monitoring
 # Add to crontab: 0 */6 * * * /path/to/monitor_changes.py /path/to/urls.txt
 ```
+
+### 🔒 compliance_audit.sh
+**Purpose:** External evidence collection for SOC 2, PCI DSS and similar audits  
+**Download:** [compliance_audit.sh](/scripts/compliance_audit.sh)  
+**Usage:** `./compliance_audit.sh "Company" domains.txt [SOC2|PCI-DSS|HIPAA]`
+
+**What it does:**
+1. Builds an asset inventory from your root domains (subfinder, httpx)
+2. Scores security headers on every web service
+3. Records TLS protocol versions and certificate expiry (testssl.sh, or openssl)
+4. Lists login pages and whether they show an MFA indicator
+5. Writes an evidence summary and a SHA-256 manifest of the evidence
+
+**Requirements:**
+- subfinder
+- httpx
+- jq, curl
+- testssl.sh (optional; openssl is used without it)
+
+See the [Compliance Audit scenario](/scenarios/compliance-audit) for step-by-step use.
 
 ## Installation Guide
 

@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "npx tsx scripts/generate-search-data.ts",
     "dev": "next dev",
     "prebuild": "npx tsx scripts/generate-search-data.ts",
     "build": "next build",

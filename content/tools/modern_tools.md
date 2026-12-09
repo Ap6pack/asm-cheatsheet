@@ -97,6 +97,46 @@ cat live.txt | tlsx -silent -json -o certs.json
 
 ---
 
+### testssl.sh
+
+**Purpose:** Audit one TLS service in depth — protocol versions, ciphers, certificate, and known TLS vulnerabilities  
+**Difficulty:** Intermediate  
+**Link:** https://github.com/testssl/testssl.sh  
+**Status:** Active — maintained by the testssl.sh project
+
+Where tlsx sweeps many hosts quickly, testssl.sh goes deep on one: every protocol
+version and cipher the server accepts, the certificate chain, and checks for
+Heartbleed, ROBOT and similar flaws. It is a single bash script with no build step,
+which makes it the usual source of TLS evidence for compliance work (see the
+Compliance Audit scenario card).
+
+**Installation:**
+```bash
+# Needs bash, openssl, and dig (dnsutils on Debian/Ubuntu, bind-utils on RHEL/Fedora)
+git clone --depth 1 https://github.com/testssl/testssl.sh.git ~/tools/testssl.sh
+sudo ln -s ~/tools/testssl.sh/testssl.sh /usr/local/bin/testssl.sh
+
+# Or run the official container instead
+docker run --rm -it ghcr.io/testssl/testssl.sh example.com
+```
+
+**Basic Usage:**
+```bash
+# Full audit of one host
+testssl.sh example.com
+
+# Only the offered protocol versions and the certificate
+testssl.sh --protocols --server-defaults example.com
+
+# A non-standard port, with JSON evidence for reporting
+testssl.sh --jsonfile-pretty tls_example.json example.com:8443
+
+# Many hosts: one host:port per line
+testssl.sh --file targets.txt --jsonfile-pretty tls_all.json
+```
+
+---
+
 ## 🔍 DNS, Ports, and Network Mapping
 
 ### dnsx
