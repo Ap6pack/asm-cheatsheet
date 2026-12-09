@@ -10,7 +10,7 @@ export function registerServiceWorker(): void {
     return;
   }
 
-  window.addEventListener("load", () => {
+  const register = () => {
     navigator.serviceWorker.register("/sw.js").then(
       (registration) => {
         if (process.env.NODE_ENV === "development") {
@@ -23,5 +23,15 @@ export function registerServiceWorker(): void {
         }
       }
     );
-  });
+  };
+
+  // This runs from a React effect, after hydration — by which point the page's
+  // load event has usually already fired, and a "load" listener added now would
+  // never run. Register immediately in that case; otherwise wait for load so
+  // registration doesn't compete with the page's own resources.
+  if (document.readyState === "complete") {
+    register();
+  } else {
+    window.addEventListener("load", register, { once: true });
+  }
 }
