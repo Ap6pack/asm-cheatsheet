@@ -12,11 +12,11 @@
   --background-muted: #f1f5f9;
 
   --foreground: #0f172a;
-  --foreground-muted: #64748b;
+  --foreground-muted: #475569;
   --foreground-accent: #020617;
 
-  --primary: #0891b2;
-  --primary-hover: #0e7490;
+  --primary: #0e7490;
+  --primary-hover: #155e75;
   --primary-foreground: #f0fdfa;
 
   --accent: #059669;
@@ -28,7 +28,7 @@
   --border: #e2e8f0;
   --border-bright: #cbd5e1;
   --input: #e2e8f0;
-  --ring: #0891b2;
+  --ring: #0e7490;
 
   --destructive: #dc2626;
   --destructive-foreground: #fef2f2;
@@ -40,7 +40,7 @@
   --card-foreground: #0f172a;
 
   --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  --muted-foreground: #475569;
 
   --success: #16a34a;
   --warning: #ca8a04;
@@ -51,9 +51,11 @@
   --severity-low: #16a34a;
   --severity-info: #2563eb;
 
-  --beginner: #16a34a;
+  --beginner: #15803d;
+  --beginner-foreground: #ffffff;
   --intermediate: #ca8a04;
   --advanced: #dc2626;
+  --advanced-foreground: #ffffff;
 
   --radius: 0.5rem;
 }
@@ -106,10 +108,20 @@
   --severity-info: #3b82f6;
 
   --beginner: #22c55e;
+  --beginner-foreground: #0b1121;
   --intermediate: #eab308;
   --advanced: #ef4444;
+  --advanced-foreground: #0b1121;
 
   --radius: 0.5rem;
+}
+
+/* Shiki renders each token with its light-theme colour and puts the
+   dark-theme colour in --shiki-dark. Without this rule, dark mode shows the
+   light theme's dark blues and greys on a dark background. */
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark) !important;
 }
 
 /* Prose between the code blocks of a workflow step or scenario phase.

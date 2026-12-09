@@ -188,9 +188,9 @@ export function ToolComparison({ tools }: ToolComparisonProps) {
                     variant="outline"
                     className={cn(
                       "text-xs",
-                      tool.difficulty === "Beginner" && "border-green-500 text-green-600",
-                      tool.difficulty === "Intermediate" && "border-yellow-500 text-yellow-600",
-                      tool.difficulty === "Advanced" && "border-red-500 text-red-600"
+                      tool.difficulty === "Beginner" && "border-green-500 text-green-700 dark:text-green-400",
+                      tool.difficulty === "Intermediate" && "border-yellow-500 text-amber-700 dark:text-yellow-400",
+                      tool.difficulty === "Advanced" && "border-red-500 text-red-700 dark:text-red-400"
                     )}
                   >
                     {tool.difficulty || "N/A"}

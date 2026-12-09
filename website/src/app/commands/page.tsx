@@ -1,5 +1,5 @@
 import { getAllCommands } from "@/lib/content/loader";
-import { codeToHtml } from "shiki";
+import { highlightCode } from "@/lib/content/highlight";
 import { CommandsExplorer } from "@/components/commands/commands-explorer";
 
 export const metadata = {
@@ -14,10 +14,7 @@ export default async function CommandsPage() {
   // Pre-render all code blocks with Shiki on the server
   const commandsWithHtml = await Promise.all(
     commands.map(async (cmd) => {
-      const html = await codeToHtml(cmd.code, {
-        lang: cmd.language || "bash",
-        themes: { light: "github-light", dark: "github-dark" },
-      });
+      const html = await highlightCode(cmd.code, cmd.language || "bash");
       return {
         id: cmd.id,
         name: cmd.name,

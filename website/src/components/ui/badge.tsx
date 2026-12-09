@@ -15,11 +15,11 @@ const badgeVariants = cva(
           "border-transparent bg-[var(--destructive)] text-[var(--destructive-foreground)] shadow",
         outline: "text-[var(--foreground)]",
         beginner:
-          "border-transparent bg-[var(--beginner)] text-white shadow",
+          "border-transparent bg-[var(--beginner)] text-[var(--beginner-foreground)] shadow",
         intermediate:
           "border-transparent bg-[var(--intermediate)] text-black shadow",
         advanced:
-          "border-transparent bg-[var(--advanced)] text-white shadow",
+          "border-transparent bg-[var(--advanced)] text-[var(--advanced-foreground)] shadow",
       },
     },
     defaultVariants: {
