@@ -1,4 +1,4 @@
-import { codeToHtml } from "shiki";
+import { highlightCode } from "@/lib/content/highlight";
 import { CopyButton } from "./copy-button";
 
 interface CodeBlockProps {
@@ -7,13 +7,7 @@ interface CodeBlockProps {
 }
 
 export async function CodeBlock({ code, language = "bash" }: CodeBlockProps) {
-  const html = await codeToHtml(code, {
-    lang: language,
-    themes: {
-      light: "github-light",
-      dark: "github-dark",
-    },
-  });
+  const html = await highlightCode(code, language);
 
   return (
     <div className="group relative my-4 rounded-lg border border-[var(--border)] bg-[var(--muted)]" role="region" aria-label={`Code block: ${language}`}>
