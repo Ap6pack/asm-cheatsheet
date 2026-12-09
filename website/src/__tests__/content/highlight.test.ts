@@ -13,4 +13,9 @@ describe('highlightCode', () => {
     expect(html).toContain('--shiki-dark:#8b949e');
     expect(html).not.toContain('#d73a49');
   });
+
+  it('renders an unknown language as plain text instead of throwing', async () => {
+    const html = await highlightCode('a <b> c', 'not-a-language');
+    expect(html).toContain('a &#x3C;b> c');
+  });
 });

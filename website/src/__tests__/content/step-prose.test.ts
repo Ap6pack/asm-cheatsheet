@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import {
   parseWorkflows,
@@ -303,13 +304,18 @@ describe('step prose rendering', () => {
     expect(html).not.toContain('<script');
   });
 
-  it('renders prose blocks and passes code blocks through unchanged', async () => {
+  it('renders prose blocks and highlights code blocks', async () => {
     const code = { type: 'code' as const, language: 'bash', code: 'echo hi' };
     const rendered = await renderStepBlocks(
       [{ type: 'prose', markdown: 'See [tools](../tools/modern_tools.md).' }, code],
       'examples/practical_workflows.md'
     );
-    expect(rendered[1]).toEqual(code);
+    // Raw code is kept for copying; html is Shiki's highlighted rendering
+    expect(rendered[1]).toMatchObject(code);
+    expect(rendered[1]).toHaveProperty(
+      'html',
+      expect.stringMatching(/^<pre class="shiki[\s\S]*echo[\s\S]*<\/pre>$/)
+    );
     expect(rendered[0]).toEqual({
       type: 'prose',
       html: '<p>See <a href="https://github.com/Ap6pack/asm-cheatsheet/blob/main/content/tools/modern_tools.md">tools</a>.</p>',
