@@ -16,82 +16,69 @@ Screenshot tools are essential for ASM because they:
 **Difficulty:** Beginner  
 **Link:** https://github.com/sensepost/gowitness
 
+GoWitness 3 changed the command line: every scan now starts with `gowitness scan`, and
+results go to a writer you choose (`--write-db`, `--write-jsonl`, `--write-csv`). Commands
+from version 2 such as `gowitness file -f` no longer work.
+
 **Installation:**
 ```bash
 # Go installation
 go install github.com/sensepost/gowitness@latest
 
-# Download binary
-wget https://github.com/sensepost/gowitness/releases/download/2.4.2/gowitness-2.4.2-linux-amd64
-chmod +x gowitness-2.4.2-linux-amd64
-sudo mv gowitness-2.4.2-linux-amd64 /usr/local/bin/gowitness
-
 # Docker
-docker pull leonjza/gowitness
+docker pull ghcr.io/sensepost/gowitness
 ```
 
 **Basic Usage:**
 ```bash
 # Single URL
-gowitness single https://example.com
+gowitness scan single -u https://example.com --write-db
 
-# Multiple URLs from file
-gowitness file -f urls.txt
+# Multiple URLs from a file (or - for stdin)
+gowitness scan file -f urls.txt --write-db
+cut -d' ' -f1 live_hosts.txt | gowitness scan file -f - --write-db
 
-# Scan CIDR range
-gowitness nmap -t 192.168.1.0/24 --open --service-contains http
+# Scan a CIDR range on common web ports
+gowitness scan cidr -c 192.168.1.0/24 --write-db
 
-# Nmap XML input
-gowitness nmap -f nmap_scan.xml
+# Nmap XML input: only open ports running an HTTP service
+gowitness scan nmap -f nmap_scan.xml --open-only --service-contains http --write-db
 ```
 
 **Advanced Options:**
 ```bash
-# Custom resolution and timeout
-gowitness file -f urls.txt -X 1920 -Y 1080 -T 30
+# Custom window size, timeout and delay before the screenshot
+gowitness scan file -f urls.txt --chrome-window-x 1920 --chrome-window-y 1080 -T 30 --delay 2
 
 # Custom user agent
-gowitness file -f urls.txt --user-agent "Mozilla/5.0 (ASM Scanner)"
+gowitness scan file -f urls.txt --chrome-user-agent "Mozilla/5.0 (ASM Scanner)"
 
 # Custom headers
-gowitness file -f urls.txt --header "Authorization: Bearer token"
+gowitness scan file -f urls.txt --chrome-header "Authorization: Bearer token"
 
-# Disable TLS verification
-gowitness file -f urls.txt --disable-tls
+# Custom screenshot path, full-page PNGs, 10 parallel threads
+gowitness scan file -f urls.txt -s ./screenshots/ --screenshot-format png --screenshot-fullpage -t 10
 
-# Custom screenshot path
-gowitness file -f urls.txt --screenshot-path ./screenshots/
-
-# Chrome options
-gowitness file -f urls.txt --chrome-path /usr/bin/google-chrome
+# Use a specific Chrome or Chromium binary
+gowitness scan file -f urls.txt --chrome-path /usr/bin/google-chrome
 ```
 
-**Report Generation:**
+**Reporting:**
 ```bash
-# Generate HTML report
-gowitness report generate
+# Browse results in the web UI (http://127.0.0.1:7171)
+gowitness report server
 
-# Export to JSON
-gowitness report export -f json -o results.json
+# Generate a static HTML report as a ZIP file
+gowitness report generate --zip-name report.zip
 
-# List all screenshots
+# List a summary of results
 gowitness report list
 
-# Search screenshots
-gowitness report search --title "admin"
-gowitness report search --url "login"
-```
+# Convert the SQLite database to JSON Lines
+gowitness report convert --from-file gowitness.sqlite3 --to-file results.jsonl
 
-**Database Operations:**
-```bash
-# View database stats
-gowitness db stats
-
-# Export database
-gowitness db export -f csv -o export.csv
-
-# Clear database
-gowitness db clear
+# Upgrade a database written by gowitness 2
+gowitness report migrate
 ```
 
 ## 👁️ EyeWitness
@@ -239,8 +226,8 @@ URL_FILE="$1"
 BASELINE_DIR="baseline_screenshots"
 CURRENT_DIR="current_screenshots_$(date +%Y%m%d)"
 
-# Take current screenshots
-gowitness file -f "$URL_FILE" --screenshot-path "$CURRENT_DIR"
+# Take current screenshots (PNG, so ImageMagick can compare them)
+gowitness scan file -f "$URL_FILE" -s "$CURRENT_DIR" --screenshot-format png --write-none
 
 # Compare with baseline if exists
 if [ -d "$BASELINE_DIR" ]; then
@@ -282,13 +269,13 @@ for target_file in targets/*.txt; do
     
     echo "Processing $target_name..."
     
-    # Take screenshots
-    gowitness file -f "$target_file" --screenshot-path "$output_dir"
+    # Take screenshots, with results in a database per target list
+    gowitness scan file -f "$target_file" -s "$output_dir" \
+        --write-db --write-db-uri "sqlite://${output_dir}/gowitness.sqlite3"
     
-    # Generate report
-    cd "$output_dir"
-    gowitness report generate
-    cd ..
+    # Generate an HTML report as a ZIP file
+    gowitness report generate --db-uri "sqlite://${output_dir}/gowitness.sqlite3" \
+        --screenshot-path "$output_dir" --zip-name "${output_dir}.zip"
     
     echo "Results saved to $output_dir"
 done
@@ -368,16 +355,14 @@ sudo apt install google-chrome-stable
 sudo apt install chromium-browser
 
 # Specify Chrome path
-gowitness file -f urls.txt --chrome-path /usr/bin/google-chrome
+gowitness scan file -f urls.txt --chrome-path /usr/bin/google-chrome
 ```
 
 **Permission denied errors:**
 ```bash
-# Fix Chrome sandbox issues
-gowitness file -f urls.txt --disable-sandbox
-
-# Run with proper permissions
-sudo gowitness file -f urls.txt
+# gowitness 3 already starts Chrome without its sandbox. If Chrome still
+# fails, log the scan errors and debug output to see why
+gowitness scan file -f urls.txt --log-scan-errors --debug-log
 ```
 
 **Memory issues with large lists:**
@@ -385,17 +370,17 @@ sudo gowitness file -f urls.txt
 # Process in batches
 split -l 100 large_urls.txt batch_
 for batch in batch_*; do
-    gowitness file -f "$batch" --screenshot-path "screenshots_$(basename $batch)"
+    gowitness scan file -f "$batch" -s "screenshots_$(basename "$batch")" --write-db
 done
 
 # Reduce concurrent threads
-gowitness file -f urls.txt --threads 5
+gowitness scan file -f urls.txt --threads 5
 ```
 
 **Timeout issues:**
 ```bash
 # Increase timeouts
-gowitness file -f urls.txt -T 60
+gowitness scan file -f urls.txt -T 60
 python3 EyeWitness.py -f urls.txt --timeout 60
 
 # Add delays
@@ -407,13 +392,13 @@ python3 EyeWitness.py -f urls.txt --delay 3
 **Speed up screenshots:**
 ```bash
 # Use multiple threads
-gowitness file -f urls.txt --threads 20
+gowitness scan file -f urls.txt --threads 20
 
 # Reduce resolution for speed
-gowitness file -f urls.txt -X 1024 -Y 768
+gowitness scan file -f urls.txt --chrome-window-x 1024 --chrome-window-y 768
 
-# Skip images and CSS
-gowitness file -f urls.txt --disable-images
+# Keep results small: skip saved HTML and network logs
+gowitness scan file -f urls.txt --write-db --skip-html --skip-network-logs
 ```
 
 **Reduce storage usage:**
@@ -425,7 +410,7 @@ for img in screenshots/*.png; do
 done
 
 # Use smaller resolution
-gowitness file -f urls.txt -X 800 -Y 600
+gowitness scan file -f urls.txt --chrome-window-x 800 --chrome-window-y 600
 ```
 
 ## 📊 Integration Examples
@@ -450,15 +435,15 @@ echo "[+] Finding live hosts..."
 httpx -l unique_subdomains.txt -silent > live_hosts.txt
 
 echo "[+] Taking screenshots..."
-gowitness file -f live_hosts.txt
+gowitness scan file -f live_hosts.txt --write-db
 
 echo "[+] Generating report..."
-gowitness report generate
+gowitness report generate --zip-name report.zip
 
 echo "[+] Results saved in $OUTPUT_DIR"
 echo "    - Subdomains: $(wc -l < unique_subdomains.txt)"
 echo "    - Live hosts: $(wc -l < live_hosts.txt)"
-echo "    - Screenshots: $(ls screenshots/*.png 2>/dev/null | wc -l)"
+echo "    - Screenshots: $(ls screenshots/ 2>/dev/null | wc -l)"
 ```
 
 ### Continuous Monitoring

@@ -63,6 +63,61 @@ python3 monitor_changes.py urls.txt
 # Add to crontab: 0 */6 * * * /path/to/monitor_changes.py /path/to/urls.txt
 ```
 
+### 🚨 incident_response.sh
+**Purpose:** Rapid discovery of a domain's exposed services during an incident  
+**Download:** [incident_response.sh](/scripts/incident_response.sh)  
+**Usage:** `./incident_response.sh example.com [incident-id]`
+
+**What it does:**
+1. Finds subdomains (subfinder, crt.sh, and Amass when installed)
+2. Flags web services that look like admin panels, logins or APIs
+3. Port scans for exposed databases and remote access, and lists high-risk hosts
+4. Checks for readable `.git`, `.env`, AWS credential and SQL backup files
+5. Takes screenshots (GoWitness, when installed) and writes an incident summary
+
+**Requirements:**
+- subfinder, httpx, dnsx, nmap
+- jq, curl
+- amass and gowitness (optional)
+
+See the [Incident Response scenario](/scenarios/incident-response) for step-by-step use.
+
+### 💼 ma_due_diligence.sh
+**Purpose:** External security assessment of an acquisition target  
+**Download:** [ma_due_diligence.sh](/scripts/ma_due_diligence.sh)  
+**Usage:** `./ma_due_diligence.sh "Company" domains.txt`
+
+**What it does:**
+1. Inventories subdomains from passive sources across all of the target's domains
+2. Profiles each web service's technology and flags end-of-life versions
+3. Looks for S3 buckets and Azure storage named after the company
+4. Scores the findings and writes a report for the deal team
+
+**Requirements:**
+- subfinder, httpx
+- jq, curl
+- Optional: amass, the GitHub CLI, a SecurityTrails API key, dnsx for brute forcing
+
+See the [M&A Due Diligence scenario](/scenarios/ma-due-diligence) for step-by-step use.
+
+### 🐛 bug_bounty_recon.sh
+**Purpose:** Scope-aware target mapping for a bug bounty program  
+**Download:** [bug_bounty_recon.sh](/scripts/bug_bounty_recon.sh)  
+**Usage:** `./bug_bounty_recon.sh program scope.txt`
+
+**What it does:**
+1. Reads in-scope and `!`-prefixed out-of-scope entries from the scope file
+2. Finds in-scope subdomains and drops out-of-scope ones
+3. Flags high-value hosts (APIs, admin, staging, auth, …) and groups live ones by technology
+4. Writes a test plan with nuclei commands, all rate limited
+
+**Requirements:**
+- subfinder, httpx
+- jq, curl
+- amass (optional), nuclei (for the test plan)
+
+See the [Bug Bounty scenario](/scenarios/bug-bounty) for step-by-step use.
+
 ### 🔒 compliance_audit.sh
 **Purpose:** External evidence collection for SOC 2, PCI DSS and similar audits  
 **Download:** [compliance_audit.sh](/scripts/compliance_audit.sh)  
@@ -145,7 +200,7 @@ python3 monitor_changes.py monitor_urls.txt
 ```bash
 # Use with existing subdomain lists
 httpx -l existing_subdomains.txt -o live_hosts.txt
-gowitness file -f live_hosts.txt
+gowitness scan file -f live_hosts.txt --write-db
 
 # Monitor specific endpoints
 echo "https://target.com/admin" > critical_urls.txt
@@ -162,9 +217,9 @@ asm_results_20250601_223000/
 ├── hosts_for_nmap.txt      # Cleaned hostnames for nmap
 ├── nmap_scan.nmap          # Port scan results
 ├── nmap_scan.xml           # XML format results
+├── gowitness.sqlite3       # Screenshot results (browse with: gowitness report server)
 └── screenshots/            # Website screenshots
-    ├── gowitness.db
-    └── *.png
+    └── *.jpeg
 ```
 
 ### monitor_changes.py Output
