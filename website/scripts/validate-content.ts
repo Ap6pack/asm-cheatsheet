@@ -17,6 +17,10 @@ import {
   getAllReferencePages,
   getSearchEntries,
 } from '../src/lib/content/loader';
+import {
+  measureQuizTells,
+  describeQuizTells,
+} from '../src/lib/content/quiz-quality';
 
 let errors = 0;
 
@@ -64,6 +68,21 @@ async function main() {
     }
   }
   ok(`${quizzes.length} quizzes validated`);
+
+  // A quiz you can pass by always choosing the same slot, or the longest
+  // option, isn't testing anything. Checked across all quizzes, so a few
+  // new questions won't trip it but systematic drift will.
+  const tells = measureQuizTells(quizzes);
+  const tellProblems = describeQuizTells(tells);
+  for (const problem of tellProblems) check(false, problem);
+  if (tellProblems.length === 0) {
+    ok(
+      `${tells.questionCount} quiz questions: no answer-key tells ` +
+        `(top position ${Math.round(tells.topPositionRate * 100)}%, ` +
+        `longest ${Math.round(tells.longestRate * 100)}%, ` +
+        `shortest ${Math.round(tells.shortestRate * 100)}%)`
+    );
+  }
 
   const commands = await getAllCommands();
   check(commands.length > 0, 'No commands extracted from command_cheatsheet.md');

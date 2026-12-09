@@ -6,61 +6,97 @@
       "id": "m6-q1",
       "question": "What are CloudEnum and Scout Suite used for?",
       "options": [
-        "Cracking cloud account passwords",
-        "Enumerating cloud assets and scanning for cloud misconfigurations across AWS, Azure, and GCP",
-        "Hosting your ASM scan results",
-        "Encrypting traffic between cloud regions"
+        "Cracking cloud account passwords to test the strength of IAM policies",
+        "Hosting and sharing ASM scan results across a team in the cloud",
+        "Finding cloud assets and auditing cloud configuration across providers",
+        "Encrypting traffic between cloud regions to protect data in transit"
       ],
-      "correctIndex": 1,
+      "correctIndex": 2,
       "explanation": "CloudEnum discovers cloud assets (storage buckets, apps) across providers, while Scout Suite audits cloud configurations for security issues — both are multi-cloud."
     },
     {
       "id": "m6-q2",
       "question": "Why are publicly accessible S3 buckets a classic ASM finding?",
       "options": [
-        "They slow down the website that uses them",
-        "They can expose sensitive data to anyone on the internet, often without the owner realizing",
-        "They cost more than private buckets",
-        "They cannot be deleted once created"
+        "They can expose sensitive data to anyone, often without the owner knowing",
+        "They slow down any website that serves its images or files from them",
+        "They cost significantly more than private buckets, inflating cloud bills",
+        "They cannot be deleted once created, so they accumulate over the years"
       ],
-      "correctIndex": 1,
+      "correctIndex": 0,
       "explanation": "Misconfigured storage buckets are a recurring source of breaches: data meant to be internal is silently world-readable. Discovering them before attackers do is core ASM value."
     },
     {
       "id": "m6-q3",
       "question": "What does 'chaining tools with pipes' look like in an ASM workflow?",
       "options": [
-        "Running each tool on a separate machine",
-        "Feeding the output of one tool directly into the next, e.g. subdomain discovery into httpx",
-        "Running the same tool twice for verification",
-        "Using a GUI to schedule tools"
+        "Running each tool on a separate machine so they can't interfere with each other",
+        "Using a graphical scheduler to run tools one after another at set times",
+        "Running the same tool twice and piping both outputs together for verification",
+        "Feeding one tool's output straight into the next, e.g. subdomains into httpx"
       ],
-      "correctIndex": 1,
+      "correctIndex": 3,
       "explanation": "Unix pipes and intermediate files let you compose tools: discovery output feeds probing, probing output feeds screenshots — turning individual tools into a pipeline."
     },
     {
       "id": "m6-q4",
       "question": "What is the benefit of Amass's database operations for ongoing assessments?",
       "options": [
-        "They make a single scan run faster",
-        "They track enumeration results over time, enabling comparisons and visualizations across runs",
-        "They automatically patch discovered vulnerabilities",
-        "They are required for passive mode to work"
+        "They make each individual scan run faster by caching DNS answers locally",
+        "They are required for passive mode to query any third-party data sources",
+        "They automatically patch the vulnerabilities that were found on discovered hosts",
+        "They keep results across runs, so you can compare and visualize changes"
       ],
-      "correctIndex": 1,
+      "correctIndex": 3,
       "explanation": "Amass can persist findings to a database, letting you compare enumerations over time, visualize relationships, and detect newly appeared assets — key for continuous monitoring."
     },
     {
       "id": "m6-q5",
       "question": "When integrating multiple tools, why is data format conversion often necessary?",
       "options": [
-        "Because tools output results in different formats (text lists, JSON, XML) that downstream tools must be able to consume",
-        "Because raw output is always encrypted",
-        "To reduce the file size of results",
-        "Because lawyers require standardized formats"
+        "Tools emit different formats (text, JSON, XML) that the next tool must read",
+        "Raw tool output is encrypted and must be converted before you can read it",
+        "Converting formats compresses results, which reduces the size of each file",
+        "Legal teams require all findings to be stored in a single approved format"
       ],
       "correctIndex": 0,
       "explanation": "Each tool speaks its own format. Converting and normalizing outputs (e.g., extracting hostnames from JSON into plain lists) is what makes correlation and chaining possible."
+    },
+    {
+      "id": "m6-q6",
+      "question": "What does `--no-sign-request` do in `aws s3 ls s3://bucket-name --no-sign-request`?",
+      "options": [
+        "Lists the bucket using the AWS credentials saved in your local profile",
+        "Sends an anonymous request, testing whether the bucket is public",
+        "Skips TLS certificate verification when connecting to the S3 endpoint",
+        "Deletes any objects in the bucket that are missing a valid signature"
+      ],
+      "correctIndex": 1,
+      "explanation": "Without signing, the request carries no credentials, so it succeeds only if the bucket allows public access. That anonymous view is exactly what an attacker sees."
+    },
+    {
+      "id": "m6-q7",
+      "question": "How does Pacu differ from CloudEnum and Scout Suite?",
+      "options": [
+        "It is a passive search tool for certificate transparency logs",
+        "It is an AWS exploitation framework for penetration testing",
+        "It only takes screenshots of cloud consoles for visual review",
+        "It is a DNS resolver tuned for resolving cloud-hosted domains"
+      ],
+      "correctIndex": 1,
+      "explanation": "CloudEnum discovers assets and Scout Suite audits configuration, while Pacu actively exploits AWS environments. That moves well beyond discovery and needs explicit penetration-testing authorization."
+    },
+    {
+      "id": "m6-q8",
+      "question": "How does the certificate transparency cloud-discovery script find cloud-related assets?",
+      "options": [
+        "It logs into each cloud provider's console and lists the resources in the account",
+        "It brute-forces every possible S3 bucket name derived from the company's name",
+        "It searches crt.sh for the domain's certificates and keeps cloud-related names",
+        "It port-scans every IP range owned by the major cloud providers for open services"
+      ],
+      "correctIndex": 2,
+      "explanation": "Certificate logs already name the hostnames an organization uses. Filtering them for cloud keywords surfaces cloud-hosted assets passively, without touching any infrastructure."
     }
   ]
 }

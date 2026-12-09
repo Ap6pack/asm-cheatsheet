@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { getAllModules, getAllTools } from "@/lib/content/loader";
 
 // Generated at build time into a static asset, so it works with `output: export`.
 export const dynamic = "force-static";
@@ -7,7 +8,16 @@ export const contentType = "image/png";
 export const alt =
   "ASM Cheatsheet — Attack Surface Management reference, learning path, and interactive labs";
 
-export default function OpenGraphImage() {
+export default async function OpenGraphImage() {
+  // Counted from content at build time, so the image can't drift out of date
+  const [tools, modules] = await Promise.all([getAllTools(), getAllModules()]);
+  const chips = [
+    `${tools.length} tools`,
+    `${modules.length} modules`,
+    "Interactive labs",
+    "Open source",
+  ];
+
   return new ImageResponse(
     (
       <div
@@ -67,12 +77,12 @@ export default function OpenGraphImage() {
               lineHeight: 1.35,
             }}
           >
-            Tools, commands, a 12-module learning path, and interactive incident-replay labs.
+            {`Tools, commands, a ${modules.length}-module learning path, and interactive incident-replay labs.`}
           </div>
         </div>
 
         <div style={{ display: "flex", gap: "16px" }}>
-          {["26 tools", "12 modules", "Interactive labs", "Open source"].map(
+          {chips.map(
             (chip) => (
               <div
                 key={chip}

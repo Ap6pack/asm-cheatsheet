@@ -27,7 +27,7 @@ describe('Content Loader', () => {
 
   it('should load all workflows', async () => {
     const workflows = await getAllWorkflows();
-    expect(workflows).toHaveLength(6);
+    expect(workflows).toHaveLength(7);
   });
 
   it('should load all scenarios', async () => {

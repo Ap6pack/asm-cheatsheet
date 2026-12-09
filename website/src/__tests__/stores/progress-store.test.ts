@@ -240,6 +240,26 @@ describe("useProgressStore", () => {
       expect(result.passedAt).toBeTruthy();
     });
 
+    it("keeps the best attempt with its own total when a quiz gains questions", () => {
+      const store = useProgressStore.getState();
+      // Perfect score on the original 5-question quiz
+      store.recordQuizAttempt("module-3", 5, 5);
+      // The quiz grows to 8 questions; a weaker attempt must not relabel
+      // the earlier 5/5 as 5/8
+      store.recordQuizAttempt("module-3", 4, 8);
+      let result = useProgressStore.getState().quizResults["module-3"];
+      expect(result.bestScore).toBe(5);
+      expect(result.totalQuestions).toBe(5);
+      expect(result.attempts).toBe(2);
+      expect(result.passedAt).toBeTruthy();
+
+      // A better percentage on the new quiz replaces it
+      store.recordQuizAttempt("module-3", 8, 8);
+      result = useProgressStore.getState().quizResults["module-3"];
+      expect(result.bestScore).toBe(8);
+      expect(result.totalQuestions).toBe(8);
+    });
+
     it("marks the quiz as passed at exactly the threshold", () => {
       const store = useProgressStore.getState();
       // 7/10 = 70%, the pass threshold

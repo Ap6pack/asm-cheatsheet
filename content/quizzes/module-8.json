@@ -6,46 +6,46 @@
       "id": "m8-q1",
       "question": "Why correlate findings across multiple tools instead of reporting each tool's output separately?",
       "options": [
-        "It makes reports longer and more impressive",
-        "Correlation deduplicates findings and builds a higher-confidence picture than any single tool provides",
-        "Most tools refuse to run alone",
-        "Correlation is required by compliance frameworks"
+        "It makes reports longer, which signals a more thorough assessment",
+        "Most tools refuse to run unless another tool has validated their input",
+        "It removes duplicates and gives higher confidence than any one tool",
+        "Compliance frameworks require at least two tools to confirm each finding"
       ],
-      "correctIndex": 1,
+      "correctIndex": 2,
       "explanation": "Each tool sees part of the picture. Correlating subdomains, services, screenshots, and metadata across tools removes duplicates, confirms findings, and reveals patterns and anomalies."
     },
     {
       "id": "m8-q2",
       "question": "Who is the audience for an executive summary in an ASM report?",
       "options": [
-        "Other security engineers who want command output",
-        "Non-technical stakeholders who need risk and business impact, not tool details",
-        "The tools' developers",
-        "External auditors only"
+        "Non-technical stakeholders who need risk and impact, not tool details",
+        "Security engineers who want the raw command output to reproduce findings",
+        "The developers of the tools used, so they can improve detection accuracy",
+        "External auditors, who need evidence for each control that was tested"
       ],
-      "correctIndex": 1,
+      "correctIndex": 0,
       "explanation": "Executive summaries translate technical findings into business risk: what's exposed, what it could cost, and what to do about it — without raw scan output."
     },
     {
       "id": "m8-q3",
       "question": "What makes an ASM finding 'actionable'?",
       "options": [
-        "It includes a screenshot",
-        "It pairs the finding with context and a concrete recommended remediation",
-        "It was found by more than one tool",
-        "It is rated critical severity"
+        "It includes a screenshot that proves the issue exists on the live host",
+        "It is rated critical, so the owner is obliged to fix it immediately",
+        "It was confirmed by more than one tool, so it can't be a false positive",
+        "It pairs the finding with context and a concrete recommended fix"
       ],
-      "correctIndex": 1,
+      "correctIndex": 3,
       "explanation": "A list of exposed services isn't actionable by itself. Actionable insights say what was found, why it matters in your environment, and specifically what to do next."
     },
     {
       "id": "m8-q4",
       "question": "What role does data visualization play in ASM analysis?",
       "options": [
-        "It is purely decorative for reports",
-        "It helps spot patterns, trends, and anomalies in large datasets that are hard to see in raw text",
-        "It replaces the need for data analysis",
-        "It is only useful for executive audiences"
+        "It is purely decorative, making reports more appealing to busy readers",
+        "It reveals patterns, trends, and anomalies that raw text hides",
+        "It replaces data analysis, since charts show the answer directly",
+        "It is only useful for executives, who won't read the detailed findings"
       ],
       "correctIndex": 1,
       "explanation": "Charts of asset growth, port distributions, or change frequency expose patterns and outliers — like a sudden spike in new subdomains — that scrolling through text output would miss."
@@ -54,13 +54,49 @@
       "id": "m8-q5",
       "question": "How should findings be ordered in a professional ASM report?",
       "options": [
-        "Alphabetically by hostname",
-        "In the order the tools produced them",
         "Prioritized by risk and business impact",
-        "Grouped by which tool found them"
+        "In the order the tools produced them",
+        "Alphabetically, so readers can find hosts",
+        "Grouped by which tool found each one"
+      ],
+      "correctIndex": 0,
+      "explanation": "Reports should lead with what matters most: highest-risk, highest-impact exposures first, so limited remediation time goes where it counts."
+    },
+    {
+      "id": "m8-q6",
+      "question": "Why should every tool in an ASM pipeline produce structured output such as JSON or CSV?",
+      "options": [
+        "So reports look consistent and professional across different tools",
+        "Because structured output makes the scanning step itself run faster",
+        "Because plain-text output can leak data that JSON or CSV would protect",
+        "So results can be parsed, correlated, and stored for history and reporting"
+      ],
+      "correctIndex": 3,
+      "explanation": "Structured output is what makes correlation across tools, historical tracking in a database, and automated reporting possible. Free-text output has to be scraped first."
+    },
+    {
+      "id": "m8-q7",
+      "question": "Why route alerts by priority instead of alerting on everything at the same level?",
+      "options": [
+        "Most alerting tools can only deliver a handful of alerts per day",
+        "When everything alerts at the same level, people learn to ignore it",
+        "Low-priority findings don't need to be recorded anywhere at all",
+        "Executives only read the first alert they receive on any given day"
+      ],
+      "correctIndex": 1,
+      "explanation": "Top-tier findings should page someone, mid-tier ones open tickets, and low-tier ones go in a digest. Uniform alerting causes alert fatigue, and real findings get missed in the noise."
+    },
+    {
+      "id": "m8-q8",
+      "question": "Which of these is worth tracking over time in an ASM data store?",
+      "options": [
+        "The scanner's CPU, memory, and disk usage during each scan run",
+        "How many tools are installed on the scanner and their versions",
+        "Asset additions and removals, port changes, and page hash diffs",
+        "When each analyst logged in and which reports they opened"
       ],
       "correctIndex": 2,
-      "explanation": "Reports should lead with what matters most: highest-risk, highest-impact exposures first, so limited remediation time goes where it counts."
+      "explanation": "Asset deltas, port changes, page diffs, and vulnerability matches describe how your attack surface is changing — the signal ASM exists to surface. Scanner telemetry doesn't."
     }
   ]
 }
