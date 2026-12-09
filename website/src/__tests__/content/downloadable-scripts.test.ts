@@ -18,16 +18,33 @@ function markdownFiles(dir: string): string[] {
 }
 
 describe('downloadable scripts', () => {
-  it('the Compliance Audit download matches the script shown on the page', () => {
-    const scenario = extractScenarios().find((s) => s.slug === 'compliance-audit');
-    const code = scenario?.phases
-      .flatMap((phase) => phase.blocks)
-      .filter((block) => block.type === 'code');
-    expect(code).toHaveLength(1);
+  // Each scenario's phases are one script, split into steps on the page.
+  const SCENARIO_SCRIPTS: Record<string, string> = {
+    'incident-response': 'incident_response.sh',
+    'ma-due-diligence': 'ma_due_diligence.sh',
+    'bug-bounty': 'bug_bounty_recon.sh',
+    'compliance-audit': 'compliance_audit.sh',
+  };
 
-    const download = readFileSync(path.join(SCRIPTS, 'compliance_audit.sh'), 'utf8');
-    expect(code![0].type === 'code' && code![0].code.trimEnd()).toBe(download.trimEnd());
+  it('offers a download for every scenario', () => {
+    expect(extractScenarios().map((s) => s.slug).sort()).toEqual(
+      Object.keys(SCENARIO_SCRIPTS).sort()
+    );
   });
+
+  it.each(Object.entries(SCENARIO_SCRIPTS))(
+    'the %s download is its phases’ code, in order',
+    (slug, script) => {
+      const scenario = extractScenarios().find((s) => s.slug === slug)!;
+      const code = scenario.phases
+        .flatMap((phase) => phase.blocks)
+        .flatMap((block) => (block.type === 'code' ? [block.code.trimEnd()] : []));
+      expect(code.length).toBeGreaterThan(0);
+
+      const download = readFileSync(path.join(SCRIPTS, script), 'utf8');
+      expect(code.join('\n\n')).toBe(download.trimEnd());
+    }
+  );
 
   it('every /scripts/ link in the content names a script that exists', () => {
     const links = markdownFiles(CONTENT).flatMap((file) =>

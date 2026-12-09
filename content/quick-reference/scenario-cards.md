@@ -8,15 +8,39 @@
 **Time Critical: Complete assessment in under 30 minutes**
 
 ### Phase 1: Immediate Discovery (5 minutes)
+
+The three phases below are one script, run top to bottom: find the domain's subdomains, check which expose risky services, then collect evidence and write a summary for the incident record.
+
+**You need:** [subfinder](/tools/subfinder), [httpx](/tools/httpx), [dnsx](/tools/dnsx), `nmap`, `jq` and `curl`. [Amass](/tools/amass) adds more subdomains and [GoWitness](/reference/screenshot-tools) adds screenshots; the script skips either one if it is not installed.
+
+**How to use it:**
+
+1. [Download incident_response.sh](/scripts/incident_response.sh) (or copy the code from all three phases, in order), then make it executable: `chmod +x incident_response.sh`
+2. Run it with the domain and, optionally, your incident ID. For example: `./incident_response.sh example.com INC-2024-001`
+3. Open `INCIDENT_SUMMARY.md` in the `incident_<id>` folder. `HIGH_RISK.txt` lists hosts with database or remote-access ports open, and `exposed_files.txt` lists files such as `.git/HEAD` or `.env` that were readable.
+
+Run it as root for a faster SYN port scan; otherwise nmap uses a full TCP connect scan.
+
 ```bash
 #!/bin/bash
-# INCIDENT RESPONSE RAPID DISCOVERY SCRIPT
-DOMAIN="${1:-example.com}"
+# INCIDENT RESPONSE RAPID DISCOVERY
+# ⚠️ Only scan domains you own or are authorized to assess
+DOMAIN="$1"
 INCIDENT_ID="${2:-INC-$(date +%Y%m%d-%H%M%S)}"
 OUTPUT_DIR="incident_${INCIDENT_ID}"
 
-# Create incident workspace with error handling
-mkdir -p "${OUTPUT_DIR}" || { echo "❌ Failed to create directory"; exit 1; }
+if [ -z "$DOMAIN" ]; then
+    echo "Usage: $0 <domain> [incident-id]" >&2
+    exit 1
+fi
+
+# Stop now rather than halfway through if a required tool is missing
+for tool in subfinder httpx dnsx nmap jq curl; do
+    command -v "$tool" &>/dev/null || { echo "❌ Missing required tool: $tool" >&2; exit 1; }
+done
+
+# Create incident workspace
+mkdir -p "${OUTPUT_DIR}" || { echo "❌ Failed to create directory" >&2; exit 1; }
 cd "${OUTPUT_DIR}" || exit 1
 
 # Log incident details
@@ -27,63 +51,93 @@ Started: $(date)
 Analyst: $(whoami)
 EOF
 
-# Parallel subdomain discovery with timeout
-echo "[$(date +%T)] Starting rapid discovery..." | tee -a incident.log
-(
-    timeout 120 subfinder -d "${DOMAIN}" -all -silent &
-    timeout 120 amass enum -passive -d "${DOMAIN}" -timeout 2 &
-    timeout 120 curl -s "https://crt.sh/?q=%.${DOMAIN}&output=json" | jq -r '.[].name_value' &
-    wait
-) | sort -u > subdomains.txt 2>/dev/null
+log() { echo "[$(date +%T)] $*" | tee -a incident.log; }
 
-echo "[$(date +%T)] Found $(wc -l < subdomains.txt) subdomains" | tee -a incident.log
+# Parallel subdomain discovery, two minutes per source
+log "Starting rapid discovery..."
+DOMAIN_RE="${DOMAIN//./\\.}"
+{
+    timeout 120 subfinder -d "${DOMAIN}" -all -silent < /dev/null &
+    if command -v amass &>/dev/null; then
+        timeout 120 amass enum -passive -d "${DOMAIN}" -timeout 2 < /dev/null &
+    fi
+    # crt.sh is often slow or down; a failed lookup must not stop the others
+    timeout 120 curl -s "https://crt.sh/?q=%25.${DOMAIN}&output=json" | \
+        jq -r '.[].name_value' 2>/dev/null &
+    wait
+} | tr 'A-Z' 'a-z' | tr -s ' \t' '\n' | sed 's/^\*\.//' | \
+    grep -E "^([a-z0-9_-]+\.)*${DOMAIN_RE}$" | sort -u > subdomains.txt
+# Every source's output is split into words and only names under ${DOMAIN}
+# are kept, which also copes with Amass printing graph lines, not plain names
+
+log "Found $(wc -l < subdomains.txt) subdomains"
 ```
 
 ### Phase 2: Critical Service Identification (10 minutes)
 ```bash
-# Identify live critical services with parallel processing
-echo "[$(date +%T)] Identifying critical services..." | tee -a incident.log
-
-# Check for exposed admin panels, databases, and APIs
-cat subdomains.txt | \
-httpx -silent -threads 50 -timeout 3 -status-code -title -tech-detect \
-    -match-regex '(admin|login|dashboard|api|graphql|phpmyadmin|jenkins|gitlab)' \
-    -o critical_services.txt
+# Identify live critical services: pages that look like admin panels, logins or APIs
+log "Identifying critical services..."
+httpx -l subdomains.txt -silent -no-color -threads 50 -timeout 5 \
+    -status-code -title -tech-detect \
+    -match-regex '(?i)(admin|login|dashboard|api|graphql|phpmyadmin|jenkins|gitlab)' \
+    -o critical_services.txt < /dev/null > /dev/null
 
 # Quick port scan for database and remote access services
-CRITICAL_PORTS="22,23,443,1433,3306,3389,5432,5900,6379,9200,27017"
-cat subdomains.txt | dnsx -silent -a -resp | cut -d' ' -f2 | \
-    nmap -iL - -p ${CRITICAL_PORTS} -sS -Pn -T4 --open \
-    --max-retries 1 --host-timeout 30s -oG - | \
-    grep -E "Host:.*Ports:" > critical_ports.txt
+CRITICAL_PORTS="22,23,445,1433,3306,3389,5432,5900,6379,9200,27017"
+dnsx -l subdomains.txt -silent -a -resp-only < /dev/null | sort -u > ips.txt
 
-# Extract high-risk findings
-grep -E "(mongodb|redis|elasticsearch|mysql|postgres|rdp|vnc|telnet)" critical_ports.txt > HIGH_RISK.txt
+# A SYN scan (-sS) needs root; without it, use a full connect scan
+SCAN_TYPE="-sT"
+[ "$(id -u)" -eq 0 ] && SCAN_TYPE="-sS"
+
+: > critical_ports.txt
+if [ -s ips.txt ]; then
+    nmap -iL ips.txt -p "${CRITICAL_PORTS}" ${SCAN_TYPE} -Pn -T4 --open \
+        --max-retries 1 --host-timeout 30s -oG - | \
+        grep -E "Host:.*Ports:" > critical_ports.txt
+fi
+
+# High risk: telnet, SMB, databases, RDP, VNC, Redis, Elasticsearch and MongoDB.
+# Matched by port number: nmap's names for these vary (MongoDB is "mongod",
+# RDP "ms-wbt-server", Elasticsearch "wap-wsp")
+grep -E "[ ,](23|445|1433|3306|3389|5432|5900|6379|9200|27017)/open" \
+    critical_ports.txt > HIGH_RISK.txt
 
 if [ -s HIGH_RISK.txt ]; then
     echo "⚠️ HIGH RISK SERVICES EXPOSED:" | tee -a incident.log
-    cat HIGH_RISK.txt | tee -a incident.log
+    tee -a incident.log < HIGH_RISK.txt
 fi
 ```
 
 ### Phase 3: Evidence Collection (10 minutes)
 ```bash
 # Collect evidence for incident report
-echo "[$(date +%T)] Collecting evidence..." | tee -a incident.log
+log "Collecting evidence..."
+cut -d' ' -f1 critical_services.txt > critical_urls.txt
 
-# Take screenshots of critical services
-cat critical_services.txt | cut -d' ' -f1 | \
-    gowitness file -f - --disable-logging --timeout 10 --delay 1
+# Take screenshots of critical services (GoWitness 3)
+if command -v gowitness &>/dev/null && [ -s critical_urls.txt ]; then
+    gowitness scan file -f critical_urls.txt -s screenshots \
+        --timeout 10 --delay 1 --write-db --quiet
+fi
 
-# Check for exposed sensitive files
-SENSITIVE_PATTERNS="(.git/|.env|.aws/|.ssh/|backup|dump|config\.php|wp-config)"
-cat critical_services.txt | cut -d' ' -f1 | \
+# Check for exposed sensitive files. A file counts only if it returns 200 and
+# its content looks like the real thing: many sites answer 200 to every path.
+: > exposed_files.txt
 while read -r url; do
-    for path in ".git/HEAD" ".env" "backup.sql" ".aws/credentials"; do
-        response=$(curl -s -o /dev/null -w "%{http_code}" "${url}/${path}" --max-time 3)
-        [ "$response" != "404" ] && echo "[EXPOSED] ${url}/${path} - HTTP ${response}" >> exposed_files.txt
-    done
-done
+    while read -r path signature; do
+        body=$(curl -s --max-time 5 -w '\n%{http_code}' "${url}/${path}")
+        code="${body##*$'\n'}"
+        if [ "$code" = "200" ] && grep -qE "$signature" <<< "${body%$'\n'*}"; then
+            echo "[EXPOSED] ${url}/${path}" >> exposed_files.txt
+        fi
+    done << 'EOF'
+.git/HEAD ^ref: refs/
+.env ^[A-Z_]+=
+.aws/credentials aws_access_key_id
+backup.sql (CREATE TABLE|INSERT INTO)
+EOF
+done < critical_urls.txt
 
 # Generate incident summary
 cat > INCIDENT_SUMMARY.md << EOF
@@ -94,12 +148,12 @@ cat > INCIDENT_SUMMARY.md << EOF
 
 ## Statistics
 - Total Subdomains: $(wc -l < subdomains.txt)
-- Live Services: $(wc -l < critical_services.txt)
-- High Risk Ports: $(wc -l < HIGH_RISK.txt 2>/dev/null || echo 0)
-- Exposed Files: $(wc -l < exposed_files.txt 2>/dev/null || echo 0)
+- Critical Services: $(wc -l < critical_services.txt)
+- Hosts With High Risk Ports: $(wc -l < HIGH_RISK.txt)
+- Exposed Files: $(wc -l < exposed_files.txt)
 
 ## Critical Findings
-$(cat HIGH_RISK.txt 2>/dev/null || echo "None detected")
+$(cat HIGH_RISK.txt exposed_files.txt | grep . || echo "None detected")
 
 ## Immediate Actions Required
 1. Isolate exposed database services
@@ -108,52 +162,7 @@ $(cat HIGH_RISK.txt 2>/dev/null || echo "None detected")
 4. Enable network segmentation
 EOF
 
-echo "[$(date +%T)] Assessment complete. See INCIDENT_SUMMARY.md" | tee -a incident.log
-```
-
-### Error Handling & Recovery
-```bash
-# Robust error handling for production use
-set -euo pipefail
-trap 'echo "Error on line $LINENO. Exit code: $?" | tee -a error.log' ERR
-
-# Network connectivity check
-check_connectivity() {
-    if ! ping -c 1 8.8.8.8 &>/dev/null; then
-        echo "❌ No internet connectivity" >&2
-        exit 1
-    fi
-}
-
-# Tool availability check
-check_tools() {
-    local missing_tools=()
-    for tool in subfinder amass httpx nmap gowitness dnsx; do
-        if ! command -v "$tool" &>/dev/null; then
-            missing_tools+=("$tool")
-        fi
-    done
-    
-    if [ ${#missing_tools[@]} -gt 0 ]; then
-        echo "❌ Missing tools: ${missing_tools[*]}"
-        echo "Install with: go install -v github.com/projectdiscovery/[tool]@latest"
-        exit 1
-    fi
-}
-
-# Rate limiting protection
-rate_limit_check() {
-    local last_request_file="/tmp/.asm_last_request"
-    if [ -f "$last_request_file" ]; then
-        local last_time=$(cat "$last_request_file")
-        local current_time=$(date +%s)
-        local diff=$((current_time - last_time))
-        if [ $diff -lt 2 ]; then
-            sleep $((2 - diff))
-        fi
-    fi
-    date +%s > "$last_request_file"
-}
+log "Assessment complete. See ${OUTPUT_DIR}/INCIDENT_SUMMARY.md"
 ```
 
 ---
@@ -162,38 +171,47 @@ rate_limit_check() {
 **Thorough analysis for acquisition targets**
 
 ### Phase 1: Asset Inventory (2 hours)
+
+The three phases below are one script, run top to bottom: inventory every domain the target owns, profile what runs on it, then score the findings in a report for the deal team.
+
+**You need:** [subfinder](/tools/subfinder), [httpx](/tools/httpx), `jq` and `curl`. Optional sources are used when available and skipped otherwise: [Amass](/tools/amass), a SecurityTrails API key in `SECURITYTRAILS_API`, the GitHub CLI (`gh`, signed in), and, for DNS brute forcing, [dnsx](/tools/dnsx) with `ACTIVE_SCAN=true` and a wordlist in `WORDLIST`.
+
+**How to use it:**
+
+1. [Download ma_due_diligence.sh](/scripts/ma_due_diligence.sh) (or copy the code from all three phases, in order), then make it executable: `chmod +x ma_due_diligence.sh`
+2. List the target's root domains in a text file, one per line. Only include domains the acquisition gives you written authorization to assess.
+3. Run it with the company name and the domains file. For example: `./ma_due_diligence.sh "Target Corp" domains.txt`
+4. Open `reports/security_findings.md` in the `MA_<company>_<timestamp>` folder. The evidence behind it is in `analysis/` (`technology_profile.json`, `risks.txt`, `cloud_exposure.txt`) and `discovery/`.
+
+Version-based findings only appear where a server discloses its version, and storage buckets are matched by name, so confirm with the target that a bucket is really theirs before reporting it.
+
 ```bash
 #!/bin/bash
 # M&A COMPREHENSIVE ASSET DISCOVERY
+# ⚠️ Only assess a target you have written authorization for
 TARGET_COMPANY="$1"
-DOMAINS_FILE="$2"  # File containing all known domains
+DOMAINS_FILE="$2"  # File containing all known domains, one per line
 
-# Setup comprehensive logging
-setup_ma_assessment() {
-    local timestamp=$(date +%Y%m%d_%H%M%S)
-    export MA_DIR="MA_${TARGET_COMPANY}_${timestamp}"
-    mkdir -p "${MA_DIR}"/{discovery,analysis,evidence,reports}
-    
-    # Initialize assessment database
-    cat > "${MA_DIR}/assessment.json" << EOF
-{
-    "company": "${TARGET_COMPANY}",
-    "start_time": "$(date -Iseconds)",
-    "domains": [],
-    "findings": {
-        "critical": [],
-        "high": [],
-        "medium": [],
-        "low": []
-    }
-}
-EOF
-}
+if [ -z "$TARGET_COMPANY" ] || [ ! -s "$DOMAINS_FILE" ]; then
+    echo "Usage: $0 <company> <domains-file>" >&2
+    exit 1
+fi
+for tool in subfinder httpx jq curl; do
+    command -v "$tool" &>/dev/null || { echo "❌ Missing required tool: $tool" >&2; exit 1; }
+done
 
-# Comprehensive subdomain enumeration with validation
+# Assessment workspace and record
+MA_DIR="MA_${TARGET_COMPANY// /_}_$(date +%Y%m%d_%H%M%S)"
+mkdir -p "${MA_DIR}"/{discovery,analysis,evidence,reports}
+jq -n --arg company "$TARGET_COMPANY" --arg start "$(date -Iseconds)" \
+    '{company: $company, start_time: $start, domains: $ARGS.positional}' \
+    --args $(grep -v '^\s*$' "$DOMAINS_FILE") > "${MA_DIR}/assessment.json"
+
+# Comprehensive subdomain enumeration
 deep_subdomain_discovery() {
     local domain="$1"
     local output_dir="${MA_DIR}/discovery/${domain}"
+    local domain_re="${domain//./\\.}"
     mkdir -p "${output_dir}"
     
     echo "[+] Deep discovery for ${domain}"
@@ -202,40 +220,44 @@ deep_subdomain_discovery() {
     {
         # Passive sources
         echo "[1/8] Subfinder..." >&2
-        timeout 300 subfinder -d "${domain}" -all -silent -o "${output_dir}/subfinder.txt"
+        timeout 300 subfinder -d "${domain}" -all -silent -o "${output_dir}/subfinder.txt" < /dev/null > /dev/null
         
         echo "[2/8] Amass passive..." >&2
-        timeout 600 amass enum -passive -d "${domain}" -o "${output_dir}/amass_passive.txt"
+        command -v amass &>/dev/null && \
+            timeout 600 amass enum -passive -d "${domain}" -o "${output_dir}/amass_passive.txt" < /dev/null > /dev/null
         
         echo "[3/8] Certificate Transparency..." >&2
-        curl -s "https://crt.sh/?q=%.${domain}&output=json" | \
-            jq -r '.[].name_value' | sort -u > "${output_dir}/crt.txt"
+        # crt.sh is often slow or down; a failed lookup leaves an empty file
+        curl -s --max-time 120 "https://crt.sh/?q=%25.${domain}&output=json" | \
+            jq -r '.[].name_value' 2>/dev/null > "${output_dir}/crt.txt"
         
         echo "[4/8] SecurityTrails..." >&2
-        [ -n "${SECURITYTRAILS_API}" ] && \
+        [ -n "${SECURITYTRAILS_API:-}" ] && \
             curl -s "https://api.securitytrails.com/v1/domain/${domain}/subdomains" \
                 -H "apikey: ${SECURITYTRAILS_API}" | \
-                jq -r '.subdomains[]' | sed "s/$/\.${domain}/" > "${output_dir}/securitytrails.txt"
+                jq -r '.subdomains[]?' 2>/dev/null | sed "s/$/.${domain}/" > "${output_dir}/securitytrails.txt"
         
         echo "[5/8] Wayback Machine..." >&2
-        curl -s "http://web.archive.org/cdx/search/cdx?url=*.${domain}/*&output=text&fl=original&collapse=urlkey" | \
-            sed -e 's_https*://__' -e "s/\/.*//" | sort -u > "${output_dir}/wayback.txt"
+        curl -s --max-time 120 "https://web.archive.org/cdx/search/cdx?url=*.${domain}/*&output=text&fl=original&collapse=urlkey" | \
+            sed -e 's_^https*://__' -e 's_[/:?].*__' | sort -u > "${output_dir}/wayback.txt"
         
-        echo "[6/8] GitHub search..." >&2
-        [ -n "${GITHUB_TOKEN}" ] && \
-            gh api search/code -q "${domain}" --jq '.items[].html_url' | \
-            grep -oP '(?<=\/\/)[^\/]*\.'"${domain}" | sort -u > "${output_dir}/github.txt"
+        echo "[6/8] GitHub code search..." >&2
+        # Hostnames mentioned in public code, from the matching snippets
+        command -v gh &>/dev/null && gh auth status &>/dev/null && \
+            gh api -X GET search/code -f q="\"${domain}\"" -f per_page=100 \
+                -H "Accept: application/vnd.github.text-match+json" \
+                --jq '.items[].text_matches[]?.fragment' 2>/dev/null > "${output_dir}/github.txt"
         
         echo "[7/8] DNS brute force..." >&2
-        # Only if explicitly authorized
-        [ "${ACTIVE_SCAN:-false}" == "true" ] && \
-            dnsrecon -d "${domain}" -D /usr/share/wordlists/subdomains-top1mil-20000.txt \
-                -t brt --threads 50 -o "${output_dir}/dnsrecon.txt"
+        # Only if explicitly authorized: this sends traffic to the target's DNS
+        [ "${ACTIVE_SCAN:-false}" == "true" ] && [ -s "${WORDLIST:-}" ] && \
+            dnsx -silent -d "${domain}" -w "${WORDLIST}" -o "${output_dir}/bruteforce.txt" < /dev/null > /dev/null
         
         echo "[8/8] Consolidating results..." >&2
-        cat "${output_dir}"/*.txt 2>/dev/null | \
-            grep -E "^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$" | \
-            sort -u > "${output_dir}/all_subdomains.txt"
+        # Split every source into words and keep only names under the domain
+        echo "${domain}" | cat - "${output_dir}"/{subfinder,amass_passive,crt,securitytrails,wayback,github,bruteforce}.txt 2>/dev/null | \
+            tr 'A-Z' 'a-z' | tr -s ' \t"'"'"'<>()[]{},;=/:@' '\n' | sed 's/^\*\.//' | \
+            grep -E "^([a-z0-9_-]+\.)*${domain_re}$" | sort -u > "${output_dir}/all_subdomains.txt"
         
     } 2>&1 | tee "${output_dir}/discovery.log"
     
@@ -244,6 +266,7 @@ deep_subdomain_discovery() {
 
 # Parallel processing for multiple domains
 while IFS= read -r domain; do
+    [ -z "$domain" ] && continue
     deep_subdomain_discovery "${domain}" &
     # Limit parallel jobs to prevent resource exhaustion
     [ $(jobs -r | wc -l) -ge 5 ] && wait -n
@@ -255,92 +278,96 @@ wait
 ```bash
 # Technology stack profiling with vulnerability correlation
 technology_risk_assessment() {
-    local all_hosts="${MA_DIR}/discovery/all_live_hosts.txt"
+    local all_hosts="${MA_DIR}/discovery/all_hosts.txt"
+    local profile="${MA_DIR}/analysis/technology_profile.json"
+    local risks="${MA_DIR}/analysis/risks.txt"
     
     # Aggregate all discovered hosts
-    find "${MA_DIR}/discovery" -name "all_subdomains.txt" -exec cat {} \; | sort -u > "${all_hosts}.tmp"
+    cat "${MA_DIR}"/discovery/*/all_subdomains.txt | sort -u > "${all_hosts}"
     
-    # Identify live hosts with detailed information
     echo "[+] Analyzing technology stack and vulnerabilities..."
-    
-    httpx -l "${all_hosts}.tmp" \
+    httpx -l "${all_hosts}" -silent \
         -status-code -title -tech-detect -server -content-type \
         -response-time -content-length -cdn -tls-grab \
-        -threads 50 -timeout 10 -o "${all_hosts}" -json | \
-    jq -r 'select(.status_code != null) | 
-        {
-            url: .url,
-            status: .status_code,
-            title: .title,
-            tech: .tech,
-            server: .server,
-            tls: .tls,
-            cdn: .cdn,
-            response_time: .response_time
-        }' > "${MA_DIR}/analysis/technology_profile.json"
+        -threads 50 -timeout 10 -json -o "${MA_DIR}/discovery/httpx.json" < /dev/null > /dev/null
     
-    # Identify outdated and vulnerable technologies
-    cat "${MA_DIR}/analysis/technology_profile.json" | \
-    jq -r '.tech[]?' | sort | uniq -c | sort -rn > "${MA_DIR}/analysis/tech_summary.txt"
+    jq -c 'select(.status_code != null) | {
+            url, status: .status_code, title, tech, server: .webserver,
+            tls: (.tls // {} | {version: .tls_version, expires: .not_after, issuer: .issuer_cn}),
+            cdn: .cdn_name, response_time: .time
+        }' "${MA_DIR}/discovery/httpx.json" > "${profile}"
     
-    # Check for known vulnerable versions
-    while IFS= read -r tech; do
+    # Technology summary
+    jq -r '.tech[]?' "${profile}" | sort | uniq -c | sort -rn > "${MA_DIR}/analysis/tech_summary.txt"
+    
+    # Flag outdated versions. httpx reports technologies as "Name:version"
+    # (for example "PHP:7.2.0"), and only when the server discloses the version.
+    : > "${risks}"
+    jq -r '.url as $url | .tech[]? | "\($url)\t\(.)"' "${profile}" | \
+    while IFS=$'\t' read -r url tech; do
         case "$tech" in
-            *"WordPress"*|*"wordpress"*)
-                echo "RISK: WordPress detected - check for outdated plugins" >> "${MA_DIR}/analysis/risks.txt"
-                ;;
-            *"PHP/5"*|*"PHP/7.0"*|*"PHP/7.1"*|*"PHP/7.2"*)
-                echo "CRITICAL: Outdated PHP version detected: $tech" >> "${MA_DIR}/analysis/risks.txt"
-                ;;
-            *"Apache/2.2"*|*"Apache/2.0"*)
-                echo "HIGH: Outdated Apache version: $tech" >> "${MA_DIR}/analysis/risks.txt"
-                ;;
-            *"OpenSSL/1.0"*)
-                echo "HIGH: Outdated OpenSSL version: $tech" >> "${MA_DIR}/analysis/risks.txt"
-                ;;
-            *"IIS/6"*|*"IIS/7"*)
-                echo "CRITICAL: Severely outdated IIS version: $tech" >> "${MA_DIR}/analysis/risks.txt"
-                ;;
+            WordPress*)
+                echo "INFO: ${url} runs WordPress - check for outdated plugins" ;;
+            "PHP:5."*|"PHP:7."*)
+                echo "CRITICAL: ${url} runs end-of-life PHP ${tech#*:}" ;;
+            "PHP:8.0."*|"PHP:8.1."*)
+                echo "HIGH: ${url} runs end-of-life PHP ${tech#*:}" ;;
+            "Apache HTTP Server:2.0."*|"Apache HTTP Server:2.2."*)
+                echo "HIGH: ${url} runs end-of-life Apache ${tech#*:}" ;;
+            "OpenSSL:0."*|"OpenSSL:1.0."*)
+                echo "HIGH: ${url} runs end-of-life OpenSSL ${tech#*:}" ;;
+            "IIS:5"*|"IIS:6"*|"IIS:7"*)
+                echo "CRITICAL: ${url} runs end-of-life IIS ${tech#*:}" ;;
         esac
-    done < <(cat "${MA_DIR}/analysis/tech_summary.txt" | awk '{$1=""; print $0}')
+    done >> "${risks}"
 }
 
-# Cloud infrastructure assessment
+# Cloud storage named after the company. A name match is not proof of
+# ownership: confirm a bucket belongs to the target before reporting it.
 cloud_infrastructure_discovery() {
     echo "[+] Discovering cloud infrastructure..."
+    local exposure="${MA_DIR}/analysis/cloud_exposure.txt"
+    local listing="${MA_DIR}/evidence/listing.xml"
+    : > "${exposure}"
     
-    # AWS S3 buckets
     for domain in $(cat "${DOMAINS_FILE}"); do
-        local company_name=$(echo "$domain" | cut -d'.' -f1)
+        local company_name
+        company_name=$(echo "$domain" | cut -d'.' -f1 | tr 'A-Z' 'a-z')
         
-        # Common S3 bucket patterns
+        # AWS S3: 404 = no bucket, 403 = exists but private, 200 = anyone can list it
         for pattern in "" "-backup" "-dev" "-prod" "-staging" "-uploads" "-public" "-private" "-logs" "-data"; do
             local bucket="${company_name}${pattern}"
-            
-            # Check if bucket exists
-            if aws s3 ls "s3://${bucket}" --no-sign-request &>/dev/null; then
-                echo "EXPOSED: S3 bucket found: ${bucket}" >> "${MA_DIR}/analysis/cloud_exposure.txt"
-                
-                # Try to list contents
-                aws s3 ls "s3://${bucket}" --no-sign-request --recursive | head -20 >> "${MA_DIR}/analysis/s3_contents.txt" 2>/dev/null
-            fi
+            case $(curl -s -o "${listing}" -w '%{http_code}' --max-time 10 "https://${bucket}.s3.amazonaws.com/") in
+                200)
+                    echo "EXPOSED: S3 bucket ${bucket} can be listed by anyone" >> "${exposure}"
+                    grep -o '<Key>[^<]*' "${listing}" | sed 's/<Key>//' | head -20 | \
+                        sed "s|^|${bucket}/|" >> "${MA_DIR}/evidence/s3_contents.txt" ;;
+                403)
+                    echo "INFO: S3 bucket ${bucket} exists (private)" >> "${exposure}" ;;
+            esac
         done
-    done
-    
-    # Azure blob storage
-    for domain in $(cat "${DOMAINS_FILE}"); do
-        local company_name=$(echo "$domain" | cut -d'.' -f1)
         
+        # Azure Blob Storage: account names are lowercase letters and digits only.
+        # An account that exists has a DNS record; a container anyone can list
+        # answers 200 to a list request.
         for pattern in "" "backup" "dev" "prod" "staging"; do
-            local storage="${company_name}${pattern}"
-            
-            # Check Azure storage
-            if curl -s "https://${storage}.blob.core.windows.net/?comp=list" | grep -q "ContainerName"; then
-                echo "EXPOSED: Azure storage found: ${storage}" >> "${MA_DIR}/analysis/cloud_exposure.txt"
-            fi
+            local account
+            account=$(echo "${company_name}${pattern}" | tr -cd 'a-z0-9' | cut -c1-24)
+            getent hosts "${account}.blob.core.windows.net" > /dev/null || continue
+            echo "INFO: Azure storage account ${account} exists" >> "${exposure}"
+            for container in public files uploads backup images data; do
+                if [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
+                    "https://${account}.blob.core.windows.net/${container}?restype=container&comp=list")" = "200" ]; then
+                    echo "EXPOSED: Azure container ${account}/${container} can be listed by anyone" >> "${exposure}"
+                fi
+            done
         done
     done
+    rm -f "${listing}"
 }
+
+technology_risk_assessment
+cloud_infrastructure_discovery
 ```
 
 ### Phase 3: Comprehensive Security Assessment
@@ -349,6 +376,18 @@ cloud_infrastructure_discovery() {
 security_scoring() {
     local score=100
     local findings="${MA_DIR}/reports/security_findings.md"
+    local risks="${MA_DIR}/analysis/risks.txt"
+    local exposure="${MA_DIR}/analysis/cloud_exposure.txt"
+    
+    # Count findings (grep -c prints 0 for none; the :-0 covers a missing file)
+    local critical_count high_count exposed_count
+    critical_count=$(grep -c "^CRITICAL:" "${risks}" 2>/dev/null); critical_count=${critical_count:-0}
+    high_count=$(grep -c "^HIGH:" "${risks}" 2>/dev/null); high_count=${high_count:-0}
+    exposed_count=$(grep -c "^EXPOSED:" "${exposure}" 2>/dev/null); exposed_count=${exposed_count:-0}
+    
+    # Critical -20, high -10, exposed storage -5 each, never below 0
+    score=$((score - critical_count * 20 - high_count * 10 - exposed_count * 5))
+    [ $score -lt 0 ] && score=0
     
     cat > "${findings}" << EOF
 # Security Assessment Report
@@ -357,28 +396,12 @@ security_scoring() {
 **Assessor:** $(whoami)
 
 ## Executive Summary
-EOF
-    
-    # Calculate security score based on findings
-    
-    # Critical findings (-20 points each)
-    local critical_count=$(grep -c "CRITICAL:" "${MA_DIR}/analysis/risks.txt" 2>/dev/null || echo 0)
-    score=$((score - critical_count * 20))
-    
-    # High findings (-10 points each)
-    local high_count=$(grep -c "HIGH:" "${MA_DIR}/analysis/risks.txt" 2>/dev/null || echo 0)
-    score=$((score - high_count * 10))
-    
-    # Exposed services (-5 points each)
-    local exposed_count=$(grep -c "EXPOSED:" "${MA_DIR}/analysis/cloud_exposure.txt" 2>/dev/null || echo 0)
-    score=$((score - exposed_count * 5))
-    
-    # Ensure score doesn't go below 0
-    [ $score -lt 0 ] && score=0
-    
-    cat >> "${findings}" << EOF
 
 **Security Score: ${score}/100**
+
+- Domains assessed: $(grep -cv '^\s*$' "${DOMAINS_FILE}")
+- Hosts discovered: $(wc -l < "${MA_DIR}/discovery/all_hosts.txt")
+- Web services profiled: $(wc -l < "${MA_DIR}/analysis/technology_profile.json")
 
 ### Risk Distribution
 - Critical Issues: ${critical_count}
@@ -388,15 +411,16 @@ EOF
 ## Detailed Findings
 
 ### Critical Issues Requiring Immediate Attention
-$(grep "CRITICAL:" "${MA_DIR}/analysis/risks.txt" 2>/dev/null || echo "None identified")
+$(grep "^CRITICAL:" "${risks}" 2>/dev/null || echo "None identified")
 
 ### High Risk Issues
-$(grep "HIGH:" "${MA_DIR}/analysis/risks.txt" 2>/dev/null || echo "None identified")
+$(grep "^HIGH:" "${risks}" 2>/dev/null || echo "None identified")
 
 ### Cloud Exposure
-$(cat "${MA_DIR}/analysis/cloud_exposure.txt" 2>/dev/null || echo "No exposed cloud resources found")
+$(grep . "${exposure}" 2>/dev/null || echo "No cloud storage found")
 
 ## Financial Impact Assessment
+Planning ranges only: replace them with your own estimates before the report leaves the team.
 
 ### Immediate Remediation Costs
 - Critical issue remediation: \$$(( critical_count * 50000 )) - \$$(( critical_count * 100000 ))
@@ -429,7 +453,10 @@ $(cat "${MA_DIR}/analysis/cloud_exposure.txt" 2>/dev/null || echo "No exposed cl
 EOF
     
     echo "[✓] Security assessment complete. Score: ${score}/100"
+    echo "    Report: ${findings}"
 }
+
+security_scoring
 ```
 
 ---
@@ -438,11 +465,39 @@ EOF
 **Maximize coverage while respecting scope**
 
 ### Intelligent Target Discovery
+
+Maps a bug bounty program's in-scope attack surface, drops anything out of scope, flags the hosts most worth testing first, and writes a test plan with ready-to-run nuclei commands.
+
+**You need:** [subfinder](/tools/subfinder), [httpx](/tools/httpx), `jq` and `curl`. [Amass](/tools/amass) adds more subdomains when installed. The test plan's commands use [nuclei](/tools/nuclei).
+
+**How to use it:**
+
+1. [Download bug_bounty_recon.sh](/scripts/bug_bounty_recon.sh) (or copy it from the code block below), then make it executable: `chmod +x bug_bounty_recon.sh`
+2. Copy the program's scope into a text file, one entry per line:
+   - `*.example.com` or `example.com`: in scope, with its subdomains
+   - `!admin.example.com`: one host out of scope
+   - `!*.internal.example.com`: a host and its subdomains out of scope
+   - IP ranges and other entries are ignored, so test those by hand
+3. Run it with the program name and the scope file. For example: `./bug_bounty_recon.sh acme scope.txt`
+4. Open `TEST_PLAN.md` in the `bugbounty_<program>_<timestamp>` folder. In-scope hosts are in `recon/`, and `targets/` groups the live ones by technology.
+
+Probing is limited to 10 requests per second by default. Set `RATE_LIMIT` to match the program's rules, for example `RATE_LIMIT=5 ./bug_bounty_recon.sh acme scope.txt`.
+
 ```bash
 #!/bin/bash
 # BUG BOUNTY INTELLIGENT RECON
+# ⚠️ Stay inside the program's scope and follow its rules, including rate limits
 PROGRAM="$1"
-SCOPE_FILE="$2"  # File with in-scope domains/IPs
+SCOPE_FILE="$2"  # In-scope domains, plus !-prefixed out-of-scope hosts
+RATE_LIMIT="${RATE_LIMIT:-10}"  # Requests per second for httpx and nuclei
+
+if [ -z "$PROGRAM" ] || [ ! -s "$SCOPE_FILE" ]; then
+    echo "Usage: $0 <program> <scope-file>" >&2
+    exit 1
+fi
+for tool in subfinder httpx jq curl; do
+    command -v "$tool" &>/dev/null || { echo "❌ Missing required tool: $tool" >&2; exit 1; }
+done
 
 # Smart subdomain enumeration with scope validation
 bug_bounty_recon() {
@@ -453,47 +508,40 @@ bug_bounty_recon() {
     parse_scope() {
         echo "[+] Parsing scope rules..."
         
-        # Extract in-scope patterns
-        grep -E "^\*\.|^[a-zA-Z0-9]" "${SCOPE_FILE}" | \
-            sed 's/^\*\.//' > "${BB_DIR}/in_scope.txt"
+        # In scope: domain names, with any "*." removed (IPs and CIDRs skipped)
+        grep -E '^(\*\.)?[A-Za-z0-9.-]+\.[A-Za-z]{2,}$' "${SCOPE_FILE}" | \
+            sed 's/^\*\.//' | tr 'A-Z' 'a-z' | sort -u > "${BB_DIR}/in_scope.txt"
         
-        # Extract out-of-scope patterns
-        grep "^!" "${SCOPE_FILE}" | sed 's/^!//' > "${BB_DIR}/out_scope.txt"
+        # Out of scope: each !-entry becomes an exact-match regex, and a
+        # "!*.name" entry also matches every subdomain of name
+        grep '^!' "${SCOPE_FILE}" | sed 's/^!//' | tr 'A-Z' 'a-z' | \
+            sed -e 's/\./\\./g' -e 's/^\*\\\./(.*\\.)?/' -e 's/^/^/' -e 's/$/$/' \
+            > "${BB_DIR}/out_scope.txt"
     }
     
-    # Intelligent subdomain discovery with automatic filtering
+    # Subdomain discovery, filtered to the domain and to the program's scope
     smart_enumeration() {
         local domain="$1"
+        local domain_re="${domain//./\\.}"
         
         echo "[+] Smart enumeration for ${domain}"
         
-        # Use multiple sources but filter aggressively
         {
-            subfinder -d "${domain}" -all -silent
-            amass enum -passive -d "${domain}" -silent
-            curl -s "https://crt.sh/?q=%.${domain}&output=json" | jq -r '.[].name_value'
-        } | sort -u | while read -r subdomain; do
-            # Check if subdomain is in scope
-            local in_scope=true
-            
-            # Check against out-of-scope patterns
-            while IFS= read -r pattern; do
-                if echo "$subdomain" | grep -qE "$pattern"; then
-                    in_scope=false
-                    break
-                fi
-            done < "${BB_DIR}/out_scope.txt"
-            
-            # Only include if in scope
-            [ "$in_scope" = true ] && echo "$subdomain"
-        done > "${BB_DIR}/recon/${domain}_subdomains.txt"
+            subfinder -d "${domain}" -all -silent < /dev/null
+            command -v amass &>/dev/null && amass enum -passive -d "${domain}" -silent < /dev/null
+            # crt.sh is often slow or down; a failed lookup must not stop the others
+            curl -s --max-time 120 "https://crt.sh/?q=%25.${domain}&output=json" | \
+                jq -r '.[].name_value' 2>/dev/null
+        } | tr 'A-Z' 'a-z' | tr -s ' \t' '\n' | sed 's/^\*\.//' | \
+            grep -E "^([a-z0-9_-]+\.)*${domain_re}$" | \
+            grep -vEf "${BB_DIR}/out_scope.txt" | sort -u > "${BB_DIR}/recon/${domain}_subdomains.txt"
     }
     
     # Identify high-value targets
     find_interesting_targets() {
         echo "[+] Identifying high-value targets..."
         
-        # Patterns that often have vulnerabilities
+        # Name parts that often lead to vulnerabilities
         local interesting_patterns=(
             "api" "admin" "dashboard" "portal" "upload" "dev" "test" "staging"
             "uat" "beta" "demo" "internal" "secure" "private" "auth" "oauth"
@@ -503,14 +551,18 @@ bug_bounty_recon() {
             "mysql" "postgres" "mongo" "redis" "elastic" "graphql" "rest"
             "v1" "v2" "v3" "mobile" "ios" "android" "cdn" "static" "media"
         )
+        local patterns
+        patterns=$(IFS='|'; echo "${interesting_patterns[*]}")
         
-        # Find and prioritize interesting subdomains
-        for pattern in "${interesting_patterns[@]}"; do
-            grep -E "(^|\.)?${pattern}(\.|$)" "${BB_DIR}/recon/"*_subdomains.txt 2>/dev/null | \
-                cut -d':' -f2 >> "${BB_DIR}/targets/high_value.txt"
-        done
-        
-        sort -u "${BB_DIR}/targets/high_value.txt" -o "${BB_DIR}/targets/high_value.txt"
+        # A pattern must be a whole part of the name ("api.", "dev-api.", "api2.")
+        # that comes before the program's domain, so "api" does not match "rapid",
+        # "v1" does not match "dev1", and a domain such as shop.example does not
+        # make every one of its hosts match "shop"
+        for file in "${BB_DIR}/recon/"*_subdomains.txt; do
+            local domain_re
+            domain_re=$(basename "$file" _subdomains.txt | sed 's/\./\\./g')
+            grep -E "(^|[.-])(${patterns})[0-9]*([.-].*)?\.${domain_re}$" "$file"
+        done | sort -u > "${BB_DIR}/targets/high_value.txt"
     }
     
     # Technology-based targeting
@@ -518,15 +570,22 @@ bug_bounty_recon() {
         echo "[+] Profiling technology for targeted testing..."
         
         cat "${BB_DIR}/recon/"*_subdomains.txt | sort -u | \
-        httpx -silent -tech-detect -status-code -json | \
-        jq -r 'select(.tech != null) | "\(.url) TECH:\(.tech | join(","))"' > "${BB_DIR}/targets/tech_profile.txt"
+            httpx -silent -tech-detect -status-code -rate-limit "${RATE_LIMIT}" -json \
+            > "${BB_DIR}/targets/httpx.json"
+        jq -r 'select(.tech != null) | "\(.url) TECH:\(.tech | join(","))"' \
+            "${BB_DIR}/targets/httpx.json" > "${BB_DIR}/targets/tech_profile.txt"
         
-        # Group by technology for specialized testing
-        grep -i wordpress "${BB_DIR}/targets/tech_profile.txt" | cut -d' ' -f1 > "${BB_DIR}/targets/wordpress.txt"
-        grep -i "php" "${BB_DIR}/targets/tech_profile.txt" | cut -d' ' -f1 > "${BB_DIR}/targets/php.txt"
-        grep -i "asp" "${BB_DIR}/targets/tech_profile.txt" | cut -d' ' -f1 > "${BB_DIR}/targets/aspnet.txt"
-        grep -i "java" "${BB_DIR}/targets/tech_profile.txt" | cut -d' ' -f1 > "${BB_DIR}/targets/java.txt"
-        grep -i "node\|express" "${BB_DIR}/targets/tech_profile.txt" | cut -d' ' -f1 > "${BB_DIR}/targets/nodejs.txt"
+        # Group by technology for specialized testing. httpx reports technologies
+        # as "Name" or "Name:version", so match on the name
+        group() {
+            jq -r --arg re "$1" 'select(any(.tech[]?; test($re))) | .url' \
+                "${BB_DIR}/targets/httpx.json" > "${BB_DIR}/targets/$2.txt"
+        }
+        group '^WordPress(:|$)' wordpress
+        group '^PHP(:|$)' php
+        group '^(Microsoft ASP\.NET|IIS)(:|$)' aspnet
+        group '^(Java|Apache Tomcat|Jetty|Spring|JBoss Application Server)(:|$)' java
+        group '^(Node\.js|Express|Next\.js|Nuxt\.js)(:|$)' nodejs
     }
     
     # Generate testing strategy
@@ -537,33 +596,36 @@ bug_bounty_recon() {
 **Generated:** $(date)
 
 ## Target Statistics
-- Total in-scope subdomains: $(cat "${BB_DIR}/recon/"*_subdomains.txt | wc -l)
+- Total in-scope subdomains: $(cat "${BB_DIR}/recon/"*_subdomains.txt | sort -u | wc -l)
+- Live web services: $(wc -l < "${BB_DIR}/targets/httpx.json")
 - High-value targets: $(wc -l < "${BB_DIR}/targets/high_value.txt")
-- WordPress sites: $(wc -l < "${BB_DIR}/targets/wordpress.txt" 2>/dev/null || echo 0)
-- PHP applications: $(wc -l < "${BB_DIR}/targets/php.txt" 2>/dev/null || echo 0)
+- WordPress sites: $(wc -l < "${BB_DIR}/targets/wordpress.txt")
+- PHP applications: $(wc -l < "${BB_DIR}/targets/php.txt")
 
 ## Testing Priority
+Run these from the \`${BB_DIR}\` folder. Template paths follow the current
+nuclei-templates layout, where web templates live under \`http/\`.
 
 ### Phase 1: High-Value Targets (First 2 hours)
 Focus on authentication, authorization, and API endpoints
 \`\`\`bash
-cat ${BB_DIR}/targets/high_value.txt | nuclei -t exposures/apis/ -t vulnerabilities/
+nuclei -l targets/high_value.txt -t http/exposures/apis/ -t http/vulnerabilities/ -rl ${RATE_LIMIT}
 \`\`\`
 
 ### Phase 2: Technology-Specific (Next 2 hours)
 Target known vulnerabilities in identified technologies
 \`\`\`bash
 # WordPress specific
-cat ${BB_DIR}/targets/wordpress.txt | nuclei -t vulnerabilities/wordpress/
+nuclei -l targets/wordpress.txt -t http/vulnerabilities/wordpress/ -rl ${RATE_LIMIT}
 
 # Generic web vulnerabilities
-cat ${BB_DIR}/targets/tech_profile.txt | cut -d' ' -f1 | nuclei -t cves/ -t vulnerabilities/
+cut -d' ' -f1 targets/tech_profile.txt | nuclei -t http/cves/ -t http/vulnerabilities/ -rl ${RATE_LIMIT}
 \`\`\`
 
 ### Phase 3: Comprehensive Testing (Remaining time)
-Systematic testing of all endpoints
+Systematic testing of all endpoints with the default templates
 \`\`\`bash
-cat ${BB_DIR}/recon/*_subdomains.txt | httpx -silent | nuclei -t nuclei-templates/
+jq -r .url targets/httpx.json | nuclei -rl ${RATE_LIMIT}
 \`\`\`
 
 ## Payload Suggestions
@@ -601,7 +663,7 @@ EOF
     echo "[✓] Bug bounty recon complete. See ${BB_DIR}/TEST_PLAN.md"
 }
 
-bug_bounty_recon "$PROGRAM" "$SCOPE_FILE"
+bug_bounty_recon
 ```
 
 ---

@@ -71,9 +71,8 @@ fi
 # Step 4: Screenshots
 echo "[+] Step 4: Taking screenshots..."
 if command -v gowitness &> /dev/null && [ -f "$OUTPUT_DIR/live_hosts.txt" ]; then
-    cd "$OUTPUT_DIR"
-    gowitness file -f live_hosts.txt
-    cd ..
+    gowitness scan file -f "$OUTPUT_DIR/live_hosts.txt" -s "$OUTPUT_DIR/screenshots" \
+        --write-db --write-db-uri "sqlite://$OUTPUT_DIR/gowitness.sqlite3" --quiet
     echo "    Screenshots saved to $OUTPUT_DIR"
 else
     echo "    [!] gowitness not found. Install with: go install github.com/sensepost/gowitness@latest"
