@@ -242,17 +242,24 @@ describe('workflow and scenario content', () => {
     }
   });
 
-  it('gives the Takeover Sweep its intro note, and no other workflow one', () => {
+  it('gives the verified workflows their intro notes, and no other workflow one', () => {
     const intros = Object.fromEntries(
       extractWorkflows().map((w) => [w.slug, w.intro])
     );
-    expect(intros['subdomain-takeover-sweep']).toHaveLength(1);
-    expect(intros['subdomain-takeover-sweep'][0]).toMatchObject({
-      type: 'prose',
-      markdown: expect.stringContaining('Every command here was run end to end'),
-    });
+    const notes: Record<string, string> = {
+      'subdomain-takeover-sweep': 'Every command here was run end to end',
+      'cloud-migration-assessment': 'Every command was run end to end',
+    };
     for (const [slug, intro] of Object.entries(intros)) {
-      if (slug !== 'subdomain-takeover-sweep') expect(intro).toEqual([]);
+      if (slug in notes) {
+        expect(intro).toHaveLength(1);
+        expect(intro[0]).toMatchObject({
+          type: 'prose',
+          markdown: expect.stringContaining(notes[slug]),
+        });
+      } else {
+        expect(intro).toEqual([]);
+      }
     }
   });
 

@@ -211,12 +211,16 @@ describe('extractWorkflows', () => {
     }
   });
 
-  it('closes the truncated Cloud Migration code block', () => {
-    // It was cut off mid-command inside an unclosed fence, which would have
-    // swallowed any workflow added after it
+  it('parses every step of the finished Cloud Migration Assessment', () => {
+    // It was truncated after Step 1 inside an unclosed fence until completed
     const cloud = workflows.find((w) => w.title === 'Cloud Migration Assessment');
+    expect(cloud?.steps.map((s) => s.stepNumber)).toEqual([1, 2, 3, 4, 5, 6]);
+    for (const step of cloud?.steps ?? []) {
+      expect(step.codeBlocks.length).toBeGreaterThan(0);
+    }
+    // The last step writes the report and shows it
     const lastCode = cloud?.steps.at(-1)?.codeBlocks.at(-1)?.code ?? '';
-    expect(lastCode.trimEnd().endsWith('EOF')).toBe(true);
+    expect(lastCode.trimEnd().endsWith('cat reports/migration_assessment.md')).toBe(true);
   });
 
   it('should parse workflow titles correctly', () => {
