@@ -336,9 +336,8 @@ describe('extractCaseStudies', () => {
     caseStudies = extractCaseStudies();
   });
 
-  it('should extract at least 5 case studies', () => {
-    // Case study 6 is listed in index but not present in the content
-    expect(caseStudies.length).toBeGreaterThanOrEqual(5);
+  it('should extract all 5 case studies', () => {
+    expect(caseStudies).toHaveLength(5);
   });
 
   it('should parse case study titles', () => {
