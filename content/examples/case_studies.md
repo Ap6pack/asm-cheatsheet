@@ -916,3 +916,8 @@ cat > compliance/fedramp_assessment.md << EOF
 2. **Medium:** Secure administrative access controls  
 3. **Low:** Update legacy technology stack
 EOF
+```
+
+> **This case study is incomplete.** It ends partway through the migration strategy;
+> the outcomes and lessons learned were never written. Contributions are welcome — see
+> [CONTRIBUTING.md](../../CONTRIBUTING.md#2-real-world-case-studies).
