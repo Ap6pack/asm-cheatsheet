@@ -1,6 +1,8 @@
-# 📚 Real-World ASM Case Studies
+# 📚 ASM Case Studies
 
-This document presents real-world scenarios where Attack Surface Management techniques were successfully applied, demonstrating practical applications and lessons learned.
+This document walks through scenarios showing how Attack Surface Management techniques apply in practice — the approach, what it uncovers, and the lessons along the way.
+
+> **These case studies are illustrative.** The organizations, figures, and outcomes are composites written to teach the techniques, not records of specific engagements.
 
 ## 📋 Case Study Index
 
@@ -8,9 +10,9 @@ This document presents real-world scenarios where Attack Surface Management tech
 |------------|----------|-----------|---------|
 | [Fortune 500 Shadow IT Discovery](#case-study-1-fortune-500-shadow-it-discovery) | Financial Services | Unknown cloud assets | 847 shadow assets discovered |
 | [Startup Acquisition Due Diligence](#case-study-2-startup-acquisition-due-diligence) | Technology | M&A security assessment | $2M in hidden security debt identified |
-| [Healthcare Breach Investigation](#case-study-3-healthcare-breach-investigation) | Healthcare | Incident response | Attack vector identified in 2 hours |
+| [Healthcare Breach Investigation](#case-study-3-healthcare-breach-investigation) | Healthcare | Incident response | Attack vector identified within 4 hours |
 | [E-commerce Platform Expansion](#case-study-4-e-commerce-platform-expansion) | Retail | International expansion | 15 countries, 0 security incidents |
-| [Government Agency Modernization](#case-study-5-government-agency-modernization) | Government | Legacy system migration | Not yet written — case study incomplete |
+| [Government Agency Modernization](#case-study-5-government-agency-modernization) | Government | Legacy system migration | 214 applications migrated at 99.95% availability |
 
 ---
 
@@ -917,6 +919,62 @@ cat > compliance/fedramp_assessment.md << EOF
 EOF
 ```
 
-> **This case study is incomplete.** It ends partway through the migration strategy;
-> the outcomes and lessons learned were never written. Contributions are welcome — see
-> [CONTRIBUTING.md](../../CONTRIBUTING.md#2-real-world-case-studies).
+#### Phase 3: Continuous Monitoring Through Migration (Months 4-30)
+
+Each application moved in a planned wave. Before a wave, the team captured a baseline
+of the legacy footprint — hostnames, open ports, certificates, and page hashes — and
+compared it daily throughout the cutover using the techniques in
+[Change Tracking](change_tracking.md). A change outside the planned wave (a port that
+reopened, a certificate swapped on a host that wasn't moving) paged the on-call engineer
+rather than waiting for the weekly report.
+
+The same comparison ran against the new cloud environment, so every newly exposed
+service was checked against the wave plan. Anything reachable from the internet that
+the plan didn't call for was treated as a finding, not a curiosity.
+
+#### Phase 4: Decommissioning Verification (Months 30-36)
+
+Retiring a legacy system meant more than switching it off. For each one the team
+confirmed that its DNS records were removed or repointed, its IP addresses no longer
+answered, and its certificates were not renewed. A
+[Subdomain Takeover Sweep](practical_workflows.md#-subdomain-takeover-sweep) ran after
+every wave, because retired systems leave behind exactly the dangling records that
+takeovers exploit.
+
+### Key Findings
+
+#### Exposure Discovered During Migration
+- **23 legacy hosts** that no inventory listed, found by the Phase 1 discovery
+- **11 temporary cloud resources** left internet-facing after test cutovers
+- **6 dangling DNS records** pointing at decommissioned cloud services, each a takeover risk
+- **4 applications** still sending data over unencrypted HTTP to the new environment
+
+### Business Outcomes
+
+#### Quantified Results
+- **214 applications migrated** across 9 waves in 36 months
+- **99.95% availability** maintained through cutover, against a 99.9% target
+- **Zero takeover-prone records** at completion, down from 6 found mid-migration
+- **FedRAMP Moderate authorization** achieved with no open findings from ASM data
+
+#### Process Improvements
+- **Wave baselines** became the standard gate before any cutover
+- **Post-decommission sweeps** added to the retirement checklist
+- **Continuous external monitoring** retained as a permanent control after migration
+
+### Lessons Learned
+
+#### What Worked Well
+1. **Baselining before every wave** made unplanned exposure stand out immediately
+2. **Treating unexpected exposure as a finding** stopped test resources from lingering
+3. **Takeover sweeps after decommissioning** caught dangling records before attackers could
+
+#### Challenges Faced
+1. **Unlisted legacy hosts** expanded the migration scope after planning was complete
+2. **Temporary test environments** were repeatedly left internet-facing after cutovers
+3. **DNS ownership** was split across teams, so retired records lingered
+
+#### Key Recommendations
+1. **Discover before you migrate** — the inventory you plan from is never complete
+2. **Monitor the old and new environments at once** during every cutover
+3. **Make DNS cleanup part of decommissioning**, verified by a takeover sweep

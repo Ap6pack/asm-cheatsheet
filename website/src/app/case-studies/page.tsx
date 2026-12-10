@@ -4,7 +4,7 @@ import { CaseStudyExplorer } from "@/components/case-studies/case-study-explorer
 export const metadata = {
   title: "Case Studies",
   description:
-    "Real-world ASM implementations with outcomes and lessons learned.",
+    "Illustrative ASM scenarios with outcomes and lessons learned.",
 };
 
 export default async function CaseStudiesPage() {
@@ -26,8 +26,9 @@ export default async function CaseStudiesPage() {
       <div>
         <h1 className="text-3xl font-bold">Case Studies</h1>
         <p className="mt-2 text-[var(--muted-foreground)]">
-          {caseStudies.length} real-world ASM implementations demonstrating
-          practical applications and lessons learned.
+          {caseStudies.length} illustrative scenarios showing how ASM techniques
+          apply in practice, with outcomes and lessons learned. Organizations and
+          figures are composites written to teach the techniques.
         </p>
       </div>
       <CaseStudyExplorer caseStudies={data} />

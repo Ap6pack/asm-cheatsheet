@@ -60,7 +60,7 @@ This directory contains additional reference materials, cheat sheets, and extern
 
 ### 🔄 Practical Implementation
 - **[Practical Workflows](../examples/practical_workflows.md)** - Step-by-step procedures for common ASM scenarios
-- **[Real-World Case Studies](../examples/case_studies.md)** - Detailed examples of successful ASM implementations
+- **[Case Studies](../examples/case_studies.md)** - Illustrative scenarios showing ASM techniques applied end to end
 - **[Change Tracking Techniques](../examples/change_tracking.md)** - Monitor changes in your attack surface
 - **[GitHub Leak Queries](../examples/github_leak_queries.md)** - Find exposed credentials and sensitive data
 
@@ -267,7 +267,7 @@ To add new resources:
 ### Priority Contribution Areas
 
 1. **Tool Documentation** - Comprehensive guides for popular ASM tools
-2. **Real-World Case Studies** - Anonymized stories of successful implementations
+2. **Case Studies** - Illustrative scenarios showing ASM techniques applied end to end
 3. **Automation Scripts** - Practical automation for common ASM tasks
 4. **Learning Materials** - Tutorials, exercises, and educational content
 5. **Translations** - Making ASM accessible globally

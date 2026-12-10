@@ -283,7 +283,7 @@ For enterprise use, consider:
 3. **CI/CD Integration** - Automate with GitHub Actions or Jenkins
 4. **Monitoring** - Integrate with SIEM and alerting systems
 
-See our [Case Studies](../examples/case_studies.md) for real-world enterprise implementations.
+See the [Case Studies](../examples/case_studies.md) for illustrative enterprise scenarios.
 
 ### Security Best Practices
 

@@ -951,20 +951,30 @@ echo "🎯 Target prioritization completed: targets/priority_targets.md"
 **Scenario:** Your organization is migrating to the cloud and needs to assess the security implications of the current and future attack surface.
 
 **Time Required:** 3-6 hours  
-**Prerequisites:** Cloud environment access, advanced skills  
-**Output:** Pre and post-migration security assessment
+**Prerequisites:** The AWS CLI configured with read-only credentials for the target account (the `SecurityAudit` or `ReadOnlyAccess` managed policy is enough), plus `jq` and [cdncheck](../tools/modern_tools.md#cdncheck)  
+**Output:** An inventory of the cloud estate, the exposure it creates, and the DNS that no longer matches it
 
-### Step 1: Current State Assessment (1-2 hours)
+> These steps are for AWS. Every command was run end to end before publishing against
+> [LocalStack](https://github.com/localstack/localstack) 4.0 (community edition), an AWS
+> emulator, seeded with a post-migration account: instances in two regions, a security
+> group open to SSH, a public bucket, and DNS pointing at a deleted bucket and at an IP the
+> account no longer holds. The workflow found each of those. An emulator can't prove
+> everything — real IAM permission boundaries and AWS Organizations (multi-account) setups
+> weren't tested — so check results against the AWS console the first time you run it.
+
+### Step 1: Set Up and Confirm Scope (15 minutes)
 
 ```bash
-# Set up cloud migration assessment
+# ⚠️ Only assess accounts and domains you own or are explicitly authorized to test
 MIGRATION_PROJECT="CloudMigration2025"
-CURRENT_DOMAINS="legacy.company.com,internal.company.com"
-CLOUD_DOMAINS="company-prod.azurewebsites.net,company-api.amazonaws.com"
+CURRENT_DOMAINS="legacy.example.com,portal.example.com,api.example.com"   # names being migrated
 
 MIGRATION_DIR="cloud_migration_assessment_$(date +%Y%m%d)"
 mkdir -p "$MIGRATION_DIR"/{current,cloud,analysis,reports}
-cd "$MIGRATION_DIR"
+cd "$MIGRATION_DIR" || exit 1
+
+# Confirm which AWS account these credentials reach -- it must be the one in scope
+aws sts get-caller-identity --query '[Account,Arn]' --output text | tee cloud/account.txt
 
 # Document migration scope
 cat > migration_scope.md << EOF
@@ -977,7 +987,7 @@ cat > migration_scope.md << EOF
 $CURRENT_DOMAINS
 
 ## Target Cloud Environment
-$CLOUD_DOMAINS
+AWS account $(cut -f1 cloud/account.txt)
 
 ## Migration Timeline
 - Phase 1: Web applications (Month 1-2)
@@ -986,9 +996,143 @@ $CLOUD_DOMAINS
 EOF
 ```
 
-> **This workflow is incomplete.** Only the setup step has been written so far — the
-> assessment steps for the current and target environments are still to come.
-> Contributions are welcome; see [CONTRIBUTING.md](../../CONTRIBUTING.md).
+### Step 2: Inventory Compute in Every Region (45 minutes)
+
+Migrations scatter resources: test instances get launched in whichever region was
+convenient and forgotten there. Inventory every region, not just the main one.
+
+```bash
+REGIONS=$(aws ec2 describe-regions --query 'Regions[].RegionName' --output text)
+
+# Instances: region, ID, public IP, private IP, state, Name tag
+for region in $REGIONS; do
+  aws ec2 describe-instances --region "$region" \
+    --query 'Reservations[].Instances[].[InstanceId,PublicIpAddress,PrivateIpAddress,State.Name,Tags[?Key==`Name`]|[0].Value]' \
+    --output text | sed "s/^/$region\t/"
+done > cloud/ec2_instances.tsv
+
+# Elastic IPs, including any allocated but not attached
+for region in $REGIONS; do
+  aws ec2 describe-addresses --region "$region" --query 'Addresses[].PublicIp' --output text | tr '\t' '\n'
+done | sed '/^$/d' > cloud/elastic_ips.txt
+
+# Every public IP the account holds right now
+{ awk -F'\t' '$3 != "None" {print $3}' cloud/ec2_instances.tsv; cat cloud/elastic_ips.txt; } \
+  | sort -u > cloud/public_ips.txt
+
+cut -f1 cloud/ec2_instances.tsv | sort | uniq -c   # instances per region
+```
+
+### Step 3: Inventory Storage and DNS (30 minutes)
+
+```bash
+aws s3api list-buckets --query 'Buckets[].Name' --output text | tr '\t' '\n' | sort > cloud/s3_buckets.txt
+
+# A and CNAME records in every hosted zone: name, type, value
+for zone in $(aws route53 list-hosted-zones --query 'HostedZones[].Id' --output text); do
+  aws route53 list-resource-record-sets --hosted-zone-id "$zone" \
+    --query "ResourceRecordSets[?Type=='A' || Type=='CNAME'].[Name,Type,ResourceRecords[0].Value]" \
+    --output text
+done | sed 's/\.\t/\t/' > cloud/dns_records.tsv
+```
+
+### Step 4: Find What the Cloud Exposes (45 minutes)
+
+```bash
+# Security group rules that accept traffic from anywhere: region, group, name, ports
+for region in $REGIONS; do
+  aws ec2 describe-security-groups --region "$region" --output json | jq -r --arg r "$region" '
+    .SecurityGroups[] | . as $g | .IpPermissions[]
+    | select(any(.IpRanges[]?; .CidrIp == "0.0.0.0/0"))
+    | [$r, $g.GroupId, $g.GroupName, (.FromPort // "all"), (.ToPort // "all")] | @tsv'
+done > analysis/open_security_groups.tsv
+
+# Buckets whose policy allows everyone ("*")
+while read -r bucket; do
+  aws s3api get-bucket-policy --bucket "$bucket" --query Policy --output text 2>/dev/null \
+    | jq -e '.Statement[] | select(.Effect == "Allow" and (.Principal == "*" or .Principal.AWS == "*"))' \
+      > /dev/null 2>&1 && echo "$bucket"
+done < cloud/s3_buckets.txt > analysis/public_policy_buckets.txt
+
+# Buckets where any public-access-block setting is off (or none is configured).
+# New buckets block public access by default; someone turned this off.
+while read -r bucket; do
+  settings=$(aws s3api get-public-access-block --bucket "$bucket" --output text \
+    --query 'PublicAccessBlockConfiguration.[BlockPublicAcls,IgnorePublicAcls,BlockPublicPolicy,RestrictPublicBuckets]' 2>/dev/null) \
+    && ! grep -q False <<< "$settings" || echo "$bucket"
+done < cloud/s3_buckets.txt > analysis/buckets_not_blocking_public_access.txt
+
+cat analysis/open_security_groups.tsv analysis/public_policy_buckets.txt
+```
+
+The policy check looks for an `Allow` to everyone; it doesn't evaluate conditions. On AWS,
+`aws s3api get-bucket-policy-status` gives AWS's own verdict on whether a bucket is public
+and is worth running too — it isn't implemented in the emulator this was tested on.
+
+### Step 5: Reconcile DNS With What the Account Holds (45 minutes)
+
+This is where migrations leave risk behind: DNS keeps pointing at things that moved or
+were deleted.
+
+```bash
+# A records pointing at IPs this account doesn't hold
+awk -F'\t' '$2 == "A" {print $1 "\t" $3}' cloud/dns_records.tsv \
+  | while IFS=$'\t' read -r name ip; do
+      grep -qxF "$ip" cloud/public_ips.txt || printf '%s\t%s\n' "$name" "$ip"
+    done > analysis/a_records_outside_account.tsv
+
+# Which of those IPs belong to a cloud provider? A released cloud IP can be
+# re-allocated to someone else, who then receives your traffic.
+cut -f2 analysis/a_records_outside_account.tsv | cdncheck -resp -silent > analysis/outside_ips_by_provider.txt
+
+# CNAMEs to S3 website endpoints whose bucket no longer exists: a takeover risk
+awk -F'\t' '$2 == "CNAME" && $3 ~ /\.s3-website[.-]/ {print $1 "\t" $3}' cloud/dns_records.tsv \
+  | while IFS=$'\t' read -r name target; do
+      grep -qxF "${target%%.s3-website*}" cloud/s3_buckets.txt || printf '%s\t%s\n' "$name" "$target"
+    done > analysis/dangling_s3_cnames.tsv
+
+# Legacy names with no record in the cloud zones yet (not migrated, or forgotten)
+tr ',' '\n' <<< "$CURRENT_DOMAINS" | sort -u > current/legacy_names.txt
+cut -f1 cloud/dns_records.tsv | sort -u > cloud/dns_names.txt
+comm -23 current/legacy_names.txt cloud/dns_names.txt > analysis/not_in_cloud_dns.txt
+```
+
+Triage `a_records_outside_account.tsv` by provider: an IP in your on-premises ranges is a
+system that hasn't migrated yet; one that `cdncheck` places in a cloud provider's range is
+most likely a released address and should be removed or reclaimed now. Run the
+[Subdomain Takeover Sweep](#-subdomain-takeover-sweep) against the names in
+`dangling_s3_cnames.tsv` before you delete them, to confirm the exposure.
+
+### Step 6: Report (30 minutes)
+
+```bash
+cat > reports/migration_assessment.md << EOF
+# Cloud Migration Assessment: $MIGRATION_PROJECT
+
+**Account:** $(cut -f1 cloud/account.txt)  
+**Date:** $(date)
+
+## Inventory
+- Instances: $(wc -l < cloud/ec2_instances.tsv) across $(cut -f1 cloud/ec2_instances.tsv | sort -u | wc -l) region(s)
+- Public IPs held: $(wc -l < cloud/public_ips.txt)
+- Buckets: $(wc -l < cloud/s3_buckets.txt)
+- DNS records (A/CNAME): $(wc -l < cloud/dns_records.tsv)
+
+## Exposure
+- Security group rules open to the internet: $(wc -l < analysis/open_security_groups.tsv)
+- Buckets with a policy allowing everyone: $(wc -l < analysis/public_policy_buckets.txt)
+- Buckets with public access blocking turned off: $(wc -l < analysis/buckets_not_blocking_public_access.txt)
+
+## DNS That No Longer Matches the Account
+- A records pointing outside the account: $(wc -l < analysis/a_records_outside_account.tsv)
+- CNAMEs to deleted buckets (takeover risk): $(wc -l < analysis/dangling_s3_cnames.tsv)
+- Legacy names not yet in cloud DNS: $(wc -l < analysis/not_in_cloud_dns.txt)
+EOF
+cat reports/migration_assessment.md
+```
+
+Re-run Steps 2–6 after each migration wave: the comparison is most useful as the estate
+changes, not just once at the end.
 
 ---
 

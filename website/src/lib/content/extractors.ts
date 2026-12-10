@@ -600,10 +600,58 @@ export function extractScenarios(): Scenario[] {
 
 // ---- extractCaseStudies() ----
 
+/**
+ * Outcomes from the case study index table, keyed by case study number.
+ *
+ * Each row links to its case study (`[Title](#case-study-3-...)`) and its last
+ * column is a one-line, human-written outcome. That authored summary is the
+ * source of truth: scraping the first bold item under "Results" picked up
+ * labels such as "Total Digital Assets:" instead of results.
+ */
+export function parseCaseStudyIndexOutcomes(content: string): Map<number, string> {
+  const outcomes = new Map<number, string>();
+  const rowRegex = /^\|\s*\[[^\]]+\]\(#case-study-(\d+)-[^)]*\)\s*\|(.*)\|\s*$/;
+  for (const line of content.split('\n')) {
+    const m = line.match(rowRegex);
+    if (!m) continue;
+    const cells = m[2].split('|').map((c) => c.trim());
+    const outcome = cells[cells.length - 1];
+    if (outcome) outcomes.set(parseInt(m[1]), outcome);
+  }
+  return outcomes;
+}
+
+/**
+ * Mismatches between the case study index table and the case studies
+ * themselves: a row for a case study that doesn't exist, or a case study with
+ * no row (and so no outcome on the site).
+ */
+export function findCaseStudyIndexProblems(
+  content: string = readContentFile('examples/case_studies.md')
+): string[] {
+  const rows = parseCaseStudyIndexOutcomes(content);
+  const ids = new Set(
+    [...content.matchAll(/^##\s+Case Study\s+(\d+):/gm)].map((m) => parseInt(m[1]))
+  );
+  const problems: string[] = [];
+  for (const n of rows.keys()) {
+    if (!ids.has(n)) {
+      problems.push(`The case study index lists Case Study ${n}, which doesn't exist`);
+    }
+  }
+  for (const n of ids) {
+    if (!rows.has(n)) {
+      problems.push(`Case Study ${n} has no row (or no outcome) in the index table`);
+    }
+  }
+  return problems;
+}
+
 export function extractCaseStudies(): CaseStudy[] {
   const content = readContentFile('examples/case_studies.md');
   const lines = content.split('\n');
   const caseStudies: CaseStudy[] = [];
+  const indexOutcomes = parseCaseStudyIndexOutcomes(content);
 
   let i = 0;
 
@@ -662,20 +710,8 @@ export function extractCaseStudies(): CaseStudy[] {
       );
       const teamSize = teamMatch ? teamMatch[1].trim() : '';
 
-      // Determine outcome from the case study index table or content
-      // Look for key outcome phrases in the content
-      let outcome = '';
-      const outcomePatterns = [
-        // Look for quantified results or key metrics
-        /(?:\*\*)?(?:Quantified )?Results(?:\*\*)?[\s\S]*?- \*\*(.+?)\*\*/,
-      ];
-      for (const pat of outcomePatterns) {
-        const m = csContent.match(pat);
-        if (m) {
-          outcome = m[1].trim();
-          break;
-        }
-      }
+      // The authored one-line outcome from the index table
+      const outcome = indexOutcomes.get(csId) ?? '';
 
       // Parse phases (#### Phase N: Title)
       const phases: { title: string; content: string }[] = [];

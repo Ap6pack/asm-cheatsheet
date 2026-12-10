@@ -21,6 +21,7 @@ import {
   measureQuizTells,
   describeQuizTells,
 } from '../src/lib/content/quiz-quality';
+import { findCaseStudyIndexProblems } from '../src/lib/content/extractors';
 
 let errors = 0;
 
@@ -116,6 +117,9 @@ async function main() {
 
   const caseStudies = await getAllCaseStudies();
   check(caseStudies.length > 0, 'No case studies extracted from case_studies.md');
+  // The site shows each case study's outcome from the index table, so the
+  // table and the case studies must agree
+  for (const problem of findCaseStudyIndexProblems()) check(false, problem);
   ok(`${caseStudies.length} case studies extracted`);
 
   const tools = await getAllTools();

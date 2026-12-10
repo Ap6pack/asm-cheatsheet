@@ -72,6 +72,12 @@ export default async function CaseStudyDetailPage({
             <strong>Challenge:</strong> {cs.challenge}
           </p>
         )}
+
+        <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+          An illustrative scenario: the organization, figures, and outcomes are
+          composites written to teach the techniques, not a record of a specific
+          engagement.
+        </p>
       </div>
 
       <Separator />
