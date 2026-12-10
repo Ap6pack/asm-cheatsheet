@@ -257,7 +257,7 @@ Comprehensive reference materials and cheat sheets:
 - **[🚀 Getting Started Guide](GETTING_STARTED.md)** - Complete 30-minute walkthrough from zero to first scan
 - **[📖 Learning Guide](resources/learning_guide.md)** - Structured learning pathways with difficulty indicators, time estimates, and assessments
 - **[🔄 Practical Workflows](examples/practical_workflows.md)** - Step-by-step procedures for common ASM scenarios
-- **[📚 Real-World Case Studies](examples/case_studies.md)** - Detailed examples of successful ASM implementations
+- **[📚 Case Studies](examples/case_studies.md)** - Illustrative scenarios showing ASM techniques applied end to end
 - **[🛡️ Security Considerations](resources/security_considerations.md)** - Legal, ethical, and technical security guidelines
 - **[🔧 Modern Tools Update 2025](resources/modern_tools_update.md)** - Latest tools and alternatives to legacy software
 - **[📋 Command Cheat Sheet](resources/command_cheatsheet.md)** - Quick reference for common commands

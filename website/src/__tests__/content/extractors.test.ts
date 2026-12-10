@@ -353,7 +353,7 @@ describe('extractCaseStudies', () => {
       '$2M in hidden security debt identified',
       'Attack vector identified within 4 hours',
       '15 countries, 0 security incidents',
-      'Not yet written — case study incomplete',
+      '214 applications migrated at 99.95% availability',
     ]);
   });
 
