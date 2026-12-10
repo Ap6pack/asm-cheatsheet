@@ -10,8 +10,7 @@ This document presents real-world scenarios where Attack Surface Management tech
 | [Startup Acquisition Due Diligence](#case-study-2-startup-acquisition-due-diligence) | Technology | M&A security assessment | $2M in hidden security debt identified |
 | [Healthcare Breach Investigation](#case-study-3-healthcare-breach-investigation) | Healthcare | Incident response | Attack vector identified in 2 hours |
 | [E-commerce Platform Expansion](#case-study-4-e-commerce-platform-expansion) | Retail | International expansion | 15 countries, 0 security incidents |
-| [Government Agency Modernization](#case-study-5-government-agency-modernization) | Government | Legacy system migration | 99.9% uptime during transition |
-| [Bug Bounty Program Success](#case-study-6-bug-bounty-program-success) | Technology | Proactive security | 300% increase in valid findings |
+| [Government Agency Modernization](#case-study-5-government-agency-modernization) | Government | Legacy system migration | Not yet written — case study incomplete |
 
 ---
 

@@ -6,13 +6,13 @@ This document provides step-by-step procedures for common ASM scenarios, from ba
 
 | Workflow | Difficulty | Time | Use Case |
 |----------|------------|------|----------|
-| [New Domain Assessment](#new-domain-assessment) | 🟢 Beginner | 30 min | Initial security review |
-| [Continuous Monitoring Setup](#continuous-monitoring-setup) | 🟡 Intermediate | 2 hours | Ongoing surveillance |
-| [Incident Response Investigation](#incident-response-investigation) | 🟡 Intermediate | 1 hour | Security incident analysis |
-| [Merger & Acquisition Due Diligence](#merger--acquisition-due-diligence) | 🔴 Advanced | 4-8 hours | M&A security assessment |
-| [Bug Bounty Reconnaissance](#bug-bounty-reconnaissance) | 🟡 Intermediate | 1-2 hours | Ethical hacking preparation |
-| [Cloud Migration Assessment](#cloud-migration-assessment) | 🔴 Advanced | 3-6 hours | Pre-migration security review |
-| [Subdomain Takeover Sweep](#subdomain-takeover-sweep) | 🟡 Intermediate | 45 min | Find dangling DNS before attackers do |
+| [New Domain Assessment](#-new-domain-assessment) | 🟢 Beginner | 30 min | Initial security review |
+| [Continuous Monitoring Setup](#-continuous-monitoring-setup) | 🟡 Intermediate | 2 hours | Ongoing surveillance |
+| [Incident Response Investigation](#-incident-response-investigation) | 🟡 Intermediate | 1 hour | Security incident analysis |
+| [Merger & Acquisition Due Diligence](#-merger--acquisition-due-diligence) | 🔴 Advanced | 4-8 hours | M&A security assessment |
+| [Bug Bounty Reconnaissance](#-bug-bounty-reconnaissance) | 🟡 Intermediate | 1-2 hours | Ethical hacking preparation |
+| [Cloud Migration Assessment](#-cloud-migration-assessment) | 🔴 Advanced | 3-6 hours | Pre-migration security review |
+| [Subdomain Takeover Sweep](#-subdomain-takeover-sweep) | 🟡 Intermediate | 45 min | Find dangling DNS before attackers do |
 
 ---
 
