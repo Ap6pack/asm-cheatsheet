@@ -366,14 +366,25 @@ def print_callback(message, context):
 certstream.listen_for_events(print_callback)
 ```
 
-#### CTSubfinder (Enhanced CT Search)
+#### Subfinder (CT-Only Search)
+To search certificate transparency logs on their own, restrict subfinder to its
+crt.sh source (no API key needed):
+
 ```bash
 # Install
-go install github.com/subfinder/ctsubfinder@latest
+go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
 
-# Enhanced CT log searching
-ctsubfinder -d example.com -o ct_results.txt
+# Hostnames from certificates logged for the domain
+subfinder -d example.com -s crtsh -o ct_results.txt
+
+# Check the source actually answered: a failed source still reports "Found 0"
+subfinder -d example.com -s crtsh -v
 ```
+
+> **"Found 0 subdomains" can mean crt.sh failed.** crt.sh is often overloaded and
+> returns errors for domains with large certificate histories. subfinder still
+> reports zero results, and only shows the error (`unexpected status code 502`)
+> with `-v`. Re-run with `-v` before trusting an empty result.
 
 ## 📊 Modern Workflow Integration
 
