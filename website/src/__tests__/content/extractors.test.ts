@@ -6,6 +6,8 @@ import {
   extractScenarios,
   extractCaseStudies,
   extractTools,
+  parseCaseStudyIndexOutcomes,
+  findCaseStudyIndexProblems,
 } from '../../lib/content/extractors';
 import type {
   LearningModule,
@@ -338,6 +340,42 @@ describe('extractCaseStudies', () => {
 
   it('should extract all 5 case studies', () => {
     expect(caseStudies).toHaveLength(5);
+  });
+
+  it('takes each outcome from its index row, not the first bold item', () => {
+    // Previously the outcome was the first **bold** text under Results, which
+    // for several case studies was a label like "Total Digital Assets:"
+    for (const cs of caseStudies) {
+      expect(cs.outcome).not.toMatch(/:$/);
+    }
+    expect(caseStudies.map((c) => c.outcome)).toEqual([
+      '847 shadow assets discovered',
+      '$2M in hidden security debt identified',
+      'Attack vector identified within 4 hours',
+      '15 countries, 0 security incidents',
+      'Not yet written — case study incomplete',
+    ]);
+  });
+
+  it('keeps the index table and the case studies in step', () => {
+    expect(findCaseStudyIndexProblems()).toEqual([]);
+  });
+
+  it('reports phantom index rows and case studies missing from the index', () => {
+    const md = [
+      '| Case Study | Industry | Challenge | Outcome |',
+      '|---|---|---|---|',
+      '| [One](#case-study-1-one) | Tech | X | First outcome |',
+      '| [Six](#case-study-6-six) | Tech | X | Never written up |',
+      '',
+      '## Case Study 1: One',
+      '## Case Study 2: Two',
+    ].join('\n');
+    expect(parseCaseStudyIndexOutcomes(md).get(1)).toBe('First outcome');
+    expect(findCaseStudyIndexProblems(md)).toEqual([
+      "The case study index lists Case Study 6, which doesn't exist",
+      'Case Study 2 has no row (or no outcome) in the index table',
+    ]);
   });
 
   it('should parse case study titles', () => {

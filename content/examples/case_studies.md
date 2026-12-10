@@ -8,7 +8,7 @@ This document presents real-world scenarios where Attack Surface Management tech
 |------------|----------|-----------|---------|
 | [Fortune 500 Shadow IT Discovery](#case-study-1-fortune-500-shadow-it-discovery) | Financial Services | Unknown cloud assets | 847 shadow assets discovered |
 | [Startup Acquisition Due Diligence](#case-study-2-startup-acquisition-due-diligence) | Technology | M&A security assessment | $2M in hidden security debt identified |
-| [Healthcare Breach Investigation](#case-study-3-healthcare-breach-investigation) | Healthcare | Incident response | Attack vector identified in 2 hours |
+| [Healthcare Breach Investigation](#case-study-3-healthcare-breach-investigation) | Healthcare | Incident response | Attack vector identified within 4 hours |
 | [E-commerce Platform Expansion](#case-study-4-e-commerce-platform-expansion) | Retail | International expansion | 15 countries, 0 security incidents |
 | [Government Agency Modernization](#case-study-5-government-agency-modernization) | Government | Legacy system migration | Not yet written — case study incomplete |
 
