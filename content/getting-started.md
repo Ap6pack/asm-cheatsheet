@@ -207,8 +207,12 @@ else
     echo "⚠️ Port scanning can be detected by security systems"
     echo "   Using respectful timing to minimize impact..."
     
+    # httpx wrote URLs (https://host:8443 [200] ...), but nmap -iL needs hostnames:
+    # keep the first field and strip the scheme, port, and path
+    cut -d' ' -f1 live_hosts.txt | sed -E 's#^[a-z]+://##; s#[:/].*$##' | sort -u > live_hostnames.txt
+
     # Use respectful timing (T2 instead of T4)
-    nmap -iL <(cut -d' ' -f1 live_hosts.txt) -oN port_scan.txt --top-ports 100 -T2 --max-rate 50 || {
+    nmap -iL live_hostnames.txt -oN port_scan.txt --top-ports 100 -T2 --max-rate 50 || {
         echo "⚠️ Port scan failed or was interrupted"
         echo "   This might be due to network restrictions or target protection"
         touch port_scan.txt

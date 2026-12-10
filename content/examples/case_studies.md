@@ -400,8 +400,10 @@ grep -iE "(admin|login|portal|dashboard)" analysis/live_hosts.txt > analysis/adm
 # Check for vulnerable applications
 grep -iE "(wordpress|drupal|joomla|jenkins|gitlab)" analysis/live_hosts.txt > analysis/vulnerable_apps.txt
 
-# Scan for exposed databases and services
-nmap -iL <(cut -d' ' -f1 analysis/live_hosts.txt) \
+# Scan for exposed databases and services (nmap -iL needs hostnames, not httpx's
+# URLs: keep the first field and strip the scheme, port, and path)
+cut -d' ' -f1 analysis/live_hosts.txt | sed -E 's#^[a-z]+://##; s#[:/].*$##' | sort -u > analysis/live_hostnames.txt
+nmap -iL analysis/live_hostnames.txt \
     -p 22,23,80,443,3306,5432,1433,3389,5900 -T4 -oN analysis/exposed_services.txt
 
 # Look for development/test environments
@@ -914,3 +916,8 @@ cat > compliance/fedramp_assessment.md << EOF
 2. **Medium:** Secure administrative access controls  
 3. **Low:** Update legacy technology stack
 EOF
+```
+
+> **This case study is incomplete.** It ends partway through the migration strategy;
+> the outcomes and lessons learned were never written. Contributions are welcome — see
+> [CONTRIBUTING.md](../../CONTRIBUTING.md#2-real-world-case-studies).

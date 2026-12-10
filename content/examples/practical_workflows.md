@@ -139,6 +139,10 @@ httpx -l all_subdomains.txt -silent -status-code -title -tech-detect -rate-limit
 LIVE_COUNT=$(wc -l < live_hosts.txt)
 echo "   Found $LIVE_COUNT live hosts" | tee -a assessment_log.txt
 
+# httpx writes URLs (https://host:8443 [200] ...), but nmap -iL needs hostnames:
+# keep the first field and strip the scheme, port, and path
+cut -d' ' -f1 live_hosts.txt | sed -E 's#^[a-z]+://##; s#[:/].*$##' | sort -u > live_hostnames.txt
+
 # Port scanning on live hosts (with safety checks)
 echo "[+] Scanning for open ports (respectful timing)..." | tee -a assessment_log.txt
 
@@ -154,14 +158,14 @@ else
         else
             # Use respectful timing to avoid overwhelming targets
             echo "   Running respectful port scan..." | tee -a assessment_log.txt
-            nmap -iL <(cut -d' ' -f1 live_hosts.txt) --top-ports 100 -T2 --max-rate 50 -oN port_scan.txt || {
+            nmap -iL live_hostnames.txt --top-ports 100 -T2 --max-rate 50 -oN port_scan.txt || {
                 echo "⚠️ Port scan failed or interrupted" | tee -a assessment_log.txt
             }
         fi
     else
         # Smaller scope - proceed with caution
         echo "   Running port scan on $LIVE_COUNT hosts..." | tee -a assessment_log.txt
-        nmap -iL <(cut -d' ' -f1 live_hosts.txt) --top-ports 100 -T2 --max-rate 50 -oN port_scan.txt || {
+        nmap -iL live_hostnames.txt --top-ports 100 -T2 --max-rate 50 -oN port_scan.txt || {
             echo "⚠️ Port scan failed" | tee -a assessment_log.txt
         }
     fi
@@ -169,7 +173,7 @@ else
     # Service fingerprinting (only if port scan succeeded)
     if [[ -f "port_scan.txt" ]] && grep -q "open" port_scan.txt; then
         echo "[+] Fingerprinting services on open ports..." | tee -a assessment_log.txt
-        nmap -iL <(cut -d' ' -f1 live_hosts.txt) -sV --top-ports 50 -T2 --max-rate 25 -oN service_scan.txt || {
+        nmap -iL live_hostnames.txt -sV --top-ports 50 -T2 --max-rate 25 -oN service_scan.txt || {
             echo "⚠️ Service fingerprinting failed" | tee -a assessment_log.txt
         }
     else
@@ -335,8 +339,10 @@ while IFS= read -r domain; do
     # Live host detection
     httpx -l "$BASELINE_DIR/${domain}_subdomains.txt" -silent -status-code -title > "$BASELINE_DIR/${domain}_live_hosts.txt"
     
-    # Port scanning
-    nmap -iL <(cut -d' ' -f1 "$BASELINE_DIR/${domain}_live_hosts.txt") --top-ports 100 -T4 -oN "$BASELINE_DIR/${domain}_ports.txt"
+    # Port scanning (nmap -iL needs hostnames, not httpx's URLs: strip scheme, port, path)
+    cut -d' ' -f1 "$BASELINE_DIR/${domain}_live_hosts.txt" | sed -E 's#^[a-z]+://##; s#[:/].*$##' | sort -u \
+        > "$BASELINE_DIR/${domain}_live_hostnames.txt"
+    nmap -iL "$BASELINE_DIR/${domain}_live_hostnames.txt" --top-ports 100 -T4 -oN "$BASELINE_DIR/${domain}_ports.txt"
     
     # Screenshots
     mkdir -p "$BASELINE_DIR/${domain}_screenshots"
@@ -516,17 +522,21 @@ grep -iE "(jenkins|gitlab|jira|confluence|wordpress|drupal|phpmyadmin)" live_ser
 ### Step 3: Port and Service Analysis (20 minutes)
 
 ```bash
+# httpx wrote URLs (https://host:8443 [200] ...), but nmap -iL needs hostnames:
+# keep the first field and strip the scheme, port, and path
+cut -d' ' -f1 live_services.txt | sed -E 's#^[a-z]+://##; s#[:/].*$##' | sort -u > live_hostnames.txt
+
 # Fast port scan on live hosts
 echo "🔌 Scanning critical ports..."
-nmap -iL <(cut -d' ' -f1 live_services.txt) -p 22,23,80,443,3389,5432,3306,1433,6379,9200 -T4 -oN critical_ports.txt
+nmap -iL live_hostnames.txt -p 22,23,80,443,3389,5432,3306,1433,6379,9200 -T4 -oN critical_ports.txt
 
 # Look for exposed databases and admin services
 echo "🗄️ Checking for exposed databases..."
-nmap -iL <(cut -d' ' -f1 live_services.txt) -p 3306,5432,1433,27017,6379,9200 -sV -T4 -oN database_scan.txt
+nmap -iL live_hostnames.txt -p 3306,5432,1433,27017,6379,9200 -sV -T4 -oN database_scan.txt
 
 # Check for remote access services
 echo "🔐 Checking remote access services..."
-nmap -iL <(cut -d' ' -f1 live_services.txt) -p 22,23,3389,5900 -sV -T4 -oN remote_access.txt
+nmap -iL live_hostnames.txt -p 22,23,3389,5900 -sV -T4 -oN remote_access.txt
 ```
 
 ### Step 4: Threat Correlation (10 minutes)
@@ -642,9 +652,13 @@ grep -iE "(wordpress|drupal|joomla|php|apache|nginx|iis)" analysis/tech_stack.tx
 ### Step 3: Security Posture Assessment (2 hours)
 
 ```bash
+# httpx wrote URLs (https://host:8443 [200] ...), but nmap -iL needs hostnames:
+# keep the first field and strip the scheme, port, and path
+cut -d' ' -f1 analysis/tech_stack.txt | sed -E 's#^[a-z]+://##; s#[:/].*$##' | sort -u > analysis/live_hostnames.txt
+
 # Comprehensive port scanning
 echo "🔌 Comprehensive port analysis..."
-nmap -iL <(cut -d' ' -f1 analysis/tech_stack.txt) -sS -sV -O --top-ports 1000 -T4 -oA analysis/comprehensive_scan
+nmap -iL analysis/live_hostnames.txt -sS -sV -O --top-ports 1000 -T4 -oA analysis/comprehensive_scan
 
 # Look for security misconfigurations
 echo "⚠️ Checking for security issues..."
@@ -656,7 +670,7 @@ grep -iE "(admin|login|dashboard|panel|cpanel|phpmyadmin)" analysis/tech_stack.t
 grep -iE "(dev|test|staging|uat|demo)" discovery/all_assets.txt > analysis/dev_environments.txt
 
 # Check for exposed databases
-nmap -iL <(cut -d' ' -f1 analysis/tech_stack.txt) -p 3306,5432,1433,27017,6379,9200,11211 -sV -T4 -oN analysis/database_exposure.txt
+nmap -iL analysis/live_hostnames.txt -p 3306,5432,1433,27017,6379,9200,11211 -sV -T4 -oN analysis/database_exposure.txt
 
 # Check for cloud storage
 grep -E "(s3|blob|storage)" discovery/all_assets.txt > analysis/cloud_storage.txt
