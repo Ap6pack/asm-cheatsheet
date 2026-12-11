@@ -11,6 +11,10 @@
     "label": "Zeabur — August 2026 security incident report (published 7 September 2026)",
     "url": "https://zeabur.com/blogs/august-2026-security-incident"
   },
+  "additionalSources": [
+    { "label": "Zeabur status page — Unauthorized Access to Project Environment Variable Data (28 August 2026)", "url": "https://status.zeabur.com/incident/1037896" },
+    { "label": "Zeabur — October 2026 security incident (preliminary report)", "url": "https://zeabur.com/blogs/october-2026-security-incident" }
+  ],
   "figure": {
     "value": "3.2M",
     "label": "environment variable records exposed in the October repeat breach",
@@ -18,8 +22,8 @@
     "quote": "3,218,965 records",
     "locator": "October preliminary report, \"What data was involved\" table, row \"Service environment variables stored on Zeabur (names and values)\""
   },
-  "disclaimer": "Educational reconstruction based on Zeabur's published incident report. Timestamps are the report's own (UTC). The report does not time the initial exploit or the read of the routing cache, so those steps are shown at the first activity the report does time. It also does not say how the attacker gained control of the Tokyo shared cluster, so the replay draws that step as its own path from the attacker's foothold rather than guessing at a link. This replay is event-counted: the report supports a sequence of events, not a per-step action tally. The commands shown are representative illustrations, not recovered artifacts, and no exploit for CVE-2026-7644 is reproduced. Indicators of compromise are left out; they are in Zeabur's reports.",
-  "summary": "Zeabur ran a hosting platform where customers deployed apps onto **shared Kubernetes clusters**. On 27 August 2026 an attacker exploited a known vulnerability in one customer's **NextChat** chatbot, and from inside that one container reached the cluster's internal network. A routing cache there held **platform API keys** next to its domain-to-service map. One of them belonged to a team administrator and had no scope and no expiry. From there the chain ran through an internal service whose settings held an **AWS root access key**, a takeover of the Tokyo shared cluster, and a cleanup job whose database credential could read far more than its job needed. The attacker ended up reading **customers' project environment variables** in bulk from a production database that had no public entry point. Nothing alerted. Zeabur learned of it about 24 hours later, from a report of API key abuse.\n\nIt happened again. On 14 October an attacker used admin tokens and AWS keys stored in plain text in a private configuration repository, reached a cluster admin interface that was open to the internet, and exposed more than 3.2 million environment variable records. Zeabur's [October preliminary report](https://zeabur.com/blogs/october-2026-security-incident) says the rotation after August had missed those credentials. Zeabur has since announced it is shutting down.\n\nPress play to watch the August chain, then switch to Defend mode and try to break it.",
+  "disclaimer": "Educational reconstruction based on Zeabur's published incident report, its status page for the incident and its October preliminary report. Timestamps are the report's own (UTC). The report does not time the initial exploit or the read of the routing cache, so those steps are shown at the first activity the report does time. It says the attacker entered the Tokyo shared cluster after obtaining AWS root access, but not how, so the replay draws that step from the AWS root user without naming a method. This replay is event-counted: the report supports a sequence of events, not a per-step action tally. The commands shown are representative illustrations, not recovered artifacts, and no exploit for CVE-2026-7644 is reproduced. Indicators of compromise are left out; they are in Zeabur's reports.",
+  "summary": "Zeabur ran a hosting platform where customers deployed apps onto **shared Kubernetes clusters**. On 27 August 2026 an attacker exploited a known vulnerability in one customer's **NextChat** chatbot, and from inside that one container reached the cluster's internal network. A routing cache there held **platform API keys** next to its domain-to-service map. One of them belonged to a team administrator and had no scope and no expiry. From there the chain ran through an internal service whose settings held an **AWS root access key**, then into the Tokyo shared cluster, and on to a cleanup job whose database credential could read more than its job actually required. The attacker ended up reading **customers' project environment variables** in bulk from a production database that had no public entry point. Nothing alerted. Zeabur learned of it about 24 hours later, from a report of API key abuse.\n\nIt happened again. On 14 October an attacker used admin tokens and AWS keys stored in plain text in a private configuration repository, reached a cluster admin interface that was open to the internet, and exposed more than 3.2 million environment variable records. Zeabur's [October preliminary report](https://zeabur.com/blogs/october-2026-security-incident) says the rotation after August had missed those credentials. Zeabur has since announced it is shutting down.\n\nPress play to watch the August chain, then switch to Defend mode and try to break it.",
   "stages": [
     { "id": "stage-1", "name": "From a customer's app to platform credentials", "note": "a vulnerable tenant container on a shared cluster" },
     { "id": "stage-2", "name": "From the platform into production", "note": "AWS root, cluster admin, and a cleanup job's database access" }
@@ -52,7 +56,7 @@
     { "from": "routing-cache", "to": "platform-api", "label": "stolen key" },
     { "from": "platform-api", "to": "internal-service", "label": "list internal projects" },
     { "from": "internal-service", "to": "aws-root", "label": "keys in settings" },
-    { "from": "nextchat", "to": "cluster-admin", "label": "cluster takeover · method not published" },
+    { "from": "aws-root", "to": "cluster-admin", "label": "enter the shared cluster · method not published" },
     { "from": "cluster-admin", "to": "maintenance-job", "label": "assume its identity" },
     { "from": "maintenance-job", "to": "prod-db", "label": "private network" },
     { "from": "prod-db", "to": "env-vars", "label": "bulk read" }
@@ -120,7 +124,7 @@
     {
       "id": "e09", "t": "2026-08-27T06:08:56Z", "phaseId": "lateral", "stageId": "stage-2",
       "title": "One-off jobs in the Tokyo shared cluster", "blastRadius": "Tokyo shared cluster",
-      "detail": "The earliest confirmed unusual one-off job is created in the Tokyo shared cluster. The report does not say which credential created it or what it ran.",
+      "detail": "The earliest confirmed unusual one-off job is created in the Tokyo shared cluster. The report places it after the attacker, holding AWS root access, enumerated cloud resources and entered the cluster. It does not say which credential created the job or what it ran.",
       "commands": ["kubectl run <name> --restart=Never --image=<image> -- <command>   # representative"]
     },
     {
@@ -132,7 +136,7 @@
     {
       "id": "e11", "t": "2026-08-27T07:54:00Z", "phaseId": "lateral", "stageId": "stage-2",
       "title": "Into production through a cleanup job", "blastRadius": "core production", "ignites": ["maintenance-job", "prod-db"],
-      "detail": "A scheduled job that cleaned up services in the shared cluster had two things it did not need: a private network path back to core systems, and a database credential that could read far more than its task. The production database had no public entry point; the attacker assumed the job's identity instead. The first confirmed intrusion record in the database is at 07:54.",
+      "detail": "A scheduled job that cleaned up services in the shared cluster had two things it did not need: a private network path back to core systems, and a database credential that could read more than what the job actually required. The production database had no public entry point; the attacker assumed the job's identity instead. The first confirmed intrusion record in the database is at 07:54.",
       "commands": [
         "# read the cleanup job's database credential from the cluster",
         "# connect over the private network as that service identity"
@@ -169,8 +173,8 @@
     "Keep credentials out of systems built for something else. A routing cache exists to map domains to services; once it also held API keys, reading it became credential theft.",
     "Every key needs a scope and an expiry. The stolen Legacy API Key had neither, so a team administrator's key could list the operator's own internal projects. Retiring a legacy auth method only counts once it is switched off.",
     "Never keep an AWS root access key, and never in a service's environment variables. Two reads of internal service settings were all it took to sign in to AWS as root.",
-    "A maintenance job is an identity, and attackers will borrow it. This cleanup job had a private path to core production and a database credential that could read far more than its task. 'No public entry point' did not protect the database once that job was taken over.",
-    "Alert on the moves that only an attacker makes. A root sign-in, a service account granted cluster-admin, and bulk reads of secrets all happened in the first 10 hours, and none of them alerted. Zeabur added exactly these alerts afterwards.",
+    "A maintenance job is an identity, and attackers will borrow it. This cleanup job had a private path to core production and a database credential that could read more than what the job actually required. 'No public entry point' did not protect the database once that job was taken over.",
+    "Alert on the moves that only an attacker makes. A root sign-in, a service account granted cluster-admin, and bulk reads of secrets all happened in the first 10 hours, and none of them alerted. Zeabur afterwards added alerts for privileged changes, unusual cloud account usage, and suspicious database queries.",
     "After an incident, rotate everything the attacker could have reached, not just what you saw them use. Zeabur's October report says its August rotation missed admin tokens and AWS keys stored in plain text in a configuration repository. Those credentials opened the second breach."
   ],
   "defenderBudget": 2,
@@ -184,7 +188,7 @@
     {
       "id": "tenant-network-isolation",
       "label": "Deny tenant-to-internal network traffic",
-      "detail": "Network policies stop customer containers connecting to the cluster's internal endpoints. The routing cache, and the keys in it, are out of reach. The report does not say how the cluster itself was taken over, so this lab does not assume this control stops that path.",
+      "detail": "Network policies stop customer containers connecting to the cluster's internal endpoints. The routing cache, and the keys in it, are out of reach, and with them every later step: the AWS root key, the shared cluster and the production database.",
       "breaksAtNode": "routing-cache"
     },
     {
@@ -207,8 +211,8 @@
     },
     {
       "id": "privileged-change-alerts",
-      "label": "Alerts on root sign-in, cluster-admin grants and bulk secret reads",
-      "detail": "The alerts Zeabur added after the incident. They do not sever the chain, but they turn a 24-hour discovery by an outside report into an alert within minutes of the root sign-in at 05:45.",
+      "label": "Alerts on privileged changes, unusual cloud account use and suspicious queries",
+      "detail": "The alerts Zeabur added after the incident, which would have covered the root sign-in, the cluster-admin grant and the bulk database reads. They do not sever the chain, but they turn a 24-hour discovery by an outside report into an alert within minutes of the root sign-in at 05:45.",
       "detection": true
     }
   ]

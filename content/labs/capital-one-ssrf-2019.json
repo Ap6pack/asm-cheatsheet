@@ -11,6 +11,28 @@
     "label": "U.S. Department of Justice — United States v. Paige Thompson (W.D. Wash.)",
     "url": "https://www.justice.gov/usao-wdwa/united-states-v-paige-thompson"
   },
+  "additionalSources": [
+    {
+      "label": "Capital One — Information on the 2019 Capital One cyber incident",
+      "url": "https://www.capitalone.com/digital/facts2019/"
+    },
+    {
+      "label": "Capital One — Capital One Announces Data Security Incident (29 July 2019)",
+      "url": "https://www.capitalone.com/about/newsroom/capital-one-announces-data-security-incident/"
+    },
+    {
+      "label": "Amazon Web Services — letter to Senator Ron Wyden (13 August 2019)",
+      "url": "https://www.wyden.senate.gov/download/081319-amazon-letter-to-sen-wyden-re-consumer-data"
+    },
+    {
+      "label": "U.S. Court of Appeals for the Ninth Circuit — United States v. Thompson, No. 22-30179 (17 March 2025)",
+      "url": "https://cdn.ca9.uscourts.gov/datastore/opinions/2025/03/17/22-30179.pdf"
+    },
+    {
+      "label": "OCC — OCC Assesses $80 Million Civil Money Penalty Against Capital One (6 August 2020)",
+      "url": "https://www.occ.gov/news-issuances/news-releases/2020/nr-occ-2020-101.html"
+    }
+  ],
   "figure": {
     "value": "106M",
     "label": "people affected in the US and Canada",
@@ -18,135 +40,129 @@
     "quote": "this event affected approximately 100 million individuals in the United States and approximately 6 million in Canada",
     "locator": "\"What's the impact\" section. 106M is the two stated figures added together"
   },
-  "disclaimer": "Educational reconstruction based on public court records and Capital One's disclosure. This replay is event-counted rather than action-counted: unlike incidents where responders published action telemetry, the public record supports a sequence of events, not a per-step action tally. Dates come from the public record; the commands shown are representative illustrations of the documented techniques, not recovered artifacts.",
-  "summary": "In 2019 a single **server-side request forgery** against a misconfigured web application firewall turned into the theft of data on [**106 million**](https://www.capitalone.com/digital/facts2019/) people, most of it from their credit card applications. The chain is short and every link is an ordinary cloud misconfiguration: an internet-facing WAF that could be coerced into making requests on the attacker's behalf, an EC2 metadata service that handed out credentials to anyone who asked, an IAM role with far more S3 access than it needed, and no alerting on bulk data egress. The intrusion began in March 2019 and was not discovered until July — and then only because someone emailed Capital One's responsible-disclosure address after the attacker posted about it publicly. Press play, then switch to Defend mode and try to break the chain.",
+  "disclaimer": "Educational reconstruction based on the DOJ case record (the criminal complaint and superseding indictment), Capital One's disclosure and announcement, Amazon's letter to Senator Wyden, the Ninth Circuit's 2025 opinion and the OCC's penalty announcement. This replay is event-counted rather than action-counted: the public record supports a sequence of events, not a per-step action tally. Dates come from the public record; the times within a day, and the commands shown, are illustrations, not recovered artifacts. No public source says how the firewall role's credentials were obtained: the step through the instance metadata service is the usual route on AWS, drawn here as an assumption. The cryptomining charged in the same case is left out, because the record does not tie it to Capital One.",
+  "summary": "In 2019 an attacker got through a misconfigured web application firewall at Capital One and took data on [**106 million**](https://www.capitalone.com/digital/facts2019/) people, most of it from their credit card applications. [Amazon says](https://www.wyden.senate.gov/download/081319-amazon-letter-to-sen-wyden-re-consumer-data) it believes a **server-side request forgery** was used once the attacker got through the firewall, and that Capital One had set permissions that were likely broader than intended. The [court record](https://www.justice.gov/usao-wdwa/united-states-v-paige-thompson) says commands sent through the firewall obtained credentials for the firewall's own role, which listed more than 700 folders or buckets and copied data out of some of them. No public source says where those credentials came from; this replay draws the usual route on AWS, the instance metadata service. The data was taken in March 2019, and the theft was not discovered until July, when someone emailed Capital One's responsible-disclosure address about data posted on GitHub. Press play, then switch to Defend mode and try to break the chain.",
   "stages": [
-    { "id": "stage-1", "name": "From the internet to credentials", "note": "SSRF against a misconfigured WAF" },
-    { "id": "stage-2", "name": "Data discovery and exfiltration", "note": "over-permissioned role, 700+ buckets" }
+    { "id": "stage-1", "name": "From the internet to credentials", "note": "a misconfigured firewall gives up its role's credentials" },
+    { "id": "stage-2", "name": "Data discovery and exfiltration", "note": "a broad role lists 700+ folders or buckets" }
   ],
   "phases": [
-    { "id": "recon", "label": "recon", "note": "finding the exposed, misconfigured proxy" },
-    { "id": "ssrf", "label": "ssrf", "note": "coercing the WAF into internal requests" },
-    { "id": "cred-access", "label": "cred-access", "note": "harvesting instance role credentials" },
-    { "id": "discovery", "label": "discovery", "note": "enumerating what the role can reach" },
-    { "id": "exfil", "label": "exfil", "note": "bulk copy of S3 objects" },
-    { "id": "impact", "label": "impact", "note": "cryptomining on stolen compute" },
+    { "id": "recon", "label": "recon", "note": "reaching the misconfigured firewall" },
+    { "id": "ssrf", "label": "ssrf", "note": "forged requests through the firewall" },
+    { "id": "cred-access", "label": "cred-access", "note": "credentials for the firewall's role" },
+    { "id": "discovery", "label": "discovery", "note": "listing folders and buckets" },
+    { "id": "exfil", "label": "exfil", "note": "Sync command copies data" },
+    { "id": "impact", "label": "impact", "note": "commands posted on GitHub" },
     { "id": "detection", "label": "detection", "note": "external tip, months later" }
   ],
   "nodes": [
     { "id": "internet", "stageId": "stage-1", "group": "Public internet", "label": "Internet-facing endpoint", "sub": "attacker's starting position" },
-    { "id": "waf", "stageId": "stage-1", "group": "Capital One AWS · perimeter", "label": "Misconfigured WAF", "sub": "EC2 · coercible into internal requests" },
-    { "id": "imds", "stageId": "stage-1", "group": "Capital One AWS · instance", "label": "Instance metadata service", "sub": "169.254.169.254 · IMDSv1" },
-    { "id": "iam-role", "stageId": "stage-1", "group": "Capital One AWS · instance", "label": "WAF instance role", "sub": "temporary credentials · broad S3 access" },
-    { "id": "s3", "stageId": "stage-2", "group": "Capital One AWS · storage", "label": "S3 buckets", "sub": "700+ buckets readable by the role" },
-    { "id": "customer-data", "stageId": "stage-2", "group": "Capital One AWS · storage", "label": "Customer records", "sub": "credit card applications · SSNs · account numbers" }
+    { "id": "waf", "stageId": "stage-1", "group": "Capital One AWS · perimeter", "label": "Misconfigured firewall", "sub": "web application firewall · misconfigured at the application layer" },
+    { "id": "imds", "stageId": "stage-1", "group": "Capital One AWS · instance", "label": "Instance metadata service", "sub": "assumed route · not named in the record" },
+    { "id": "iam-role", "stageId": "stage-1", "group": "Capital One AWS · instance", "label": "The firewall's role", "sub": "*****-WAF-Role · permissions likely broader than intended" },
+    { "id": "s3", "stageId": "stage-2", "group": "Capital One AWS · storage", "label": "S3 buckets", "sub": "700+ folders or buckets listed" },
+    { "id": "customer-data", "stageId": "stage-2", "group": "Capital One AWS · storage", "label": "Customer records", "sub": "credit card applications · some SSNs and account numbers" }
   ],
   "edges": [
     { "from": "internet", "to": "waf", "label": "reach the proxy" },
-    { "from": "waf", "to": "imds", "label": "SSRF" },
-    { "from": "imds", "to": "iam-role", "label": "request credentials" },
-    { "from": "iam-role", "to": "s3", "label": "list + read" },
+    { "from": "waf", "to": "imds", "label": "SSRF (assumed target)" },
+    { "from": "imds", "to": "iam-role", "label": "credentials" },
+    { "from": "iam-role", "to": "s3", "label": "list buckets" },
     { "from": "s3", "to": "customer-data", "label": "sync" }
   ],
   "events": [
     {
-      "id": "e01", "t": "2019-03-22T00:00:00Z", "phaseId": "recon", "stageId": "stage-1",
-      "title": "Finding an exposed, misconfigured proxy", "blastRadius": "public internet", "ignites": ["internet", "waf"],
-      "detail": "The public record dates the first unauthorized access to on or about 22 March 2019. The entry point is an internet-facing web application firewall running on EC2 whose configuration allows it to be coerced into making requests on a caller's behalf.",
-      "commands": ["# identify internet-facing hosts and the proxy in front of them", "curl -sI https://<target-endpoint>/"]
+      "id": "e01", "t": "2019-03-12T00:00:00Z", "phaseId": "recon", "stageId": "stage-1",
+      "title": "First attempt on Capital One's data", "blastRadius": "public internet", "ignites": ["internet", "waf"],
+      "detail": "Capital One's logs show an attempt to access its data on or about 12 March 2019, from an address belonging to a VPN service. The way in is a web application firewall in front of one of its servers: Amazon says it was misconfigured at the application layer, and the court record says the misconfiguration let commands reach and run on that server.",
+      "commands": ["# illustrative: find the internet-facing firewall and the server behind it", "curl -sI https://<target-endpoint>/"]
     },
     {
       "id": "e02", "t": "2019-03-22T01:00:00Z", "phaseId": "ssrf", "stageId": "stage-1",
-      "title": "SSRF reaches the metadata service", "blastRadius": "EC2 instance", "ignites": ["imds"],
-      "detail": "The WAF is induced to request a URL of the attacker's choosing. Pointed at the link-local metadata address, it returns the instance's own metadata — a resource that is supposed to be reachable only from the instance itself.",
-      "commands": ["# coerce the proxy into fetching the link-local metadata address", "# -> http://169.254.169.254/latest/meta-data/"]
+      "title": "SSRF to the metadata service (assumed)", "blastRadius": "EC2 instance", "ignites": ["imds"],
+      "detail": "Amazon says it believes a server-side request forgery was used once the attacker got through the misconfigured firewall, and also that SSRF was not the primary factor. No public source names what the forged requests reached. The replay shows the usual target on AWS: the instance metadata service, which hands an instance its own role credentials. Amazon's letter says it planned to add another protection for that service.",
+      "commands": ["# assumed: coerce the firewall into fetching the link-local metadata address", "# -> http://169.254.169.254/latest/meta-data/"]
     },
     {
       "id": "e03", "t": "2019-03-22T01:30:00Z", "phaseId": "cred-access", "stageId": "stage-1",
-      "title": "Instance role credentials retrieved", "blastRadius": "AWS account", "ignites": ["iam-role"],
-      "detail": "Metadata exposes the IAM role attached to the instance, and then the temporary credentials issued to it. On IMDSv1 this is a plain GET — no token, no proof the request came from the instance's own workload.",
+      "title": "Credentials for the firewall's role", "blastRadius": "AWS account", "ignites": ["iam-role"],
+      "detail": "According to the court record, the first of the attacker's commands obtained security credentials for an account known as *****-WAF-Role. Amazon says Capital One had set permissions that were likely broader than intended. How the credentials were obtained is not public; the replay shows the metadata route.",
       "commands": [
-        "# role name, then its temporary credentials",
+        "# assumed route: role name, then its temporary credentials",
         "GET /latest/meta-data/iam/security-credentials/",
         "GET /latest/meta-data/iam/security-credentials/<role-name>"
       ]
     },
     {
       "id": "e04", "t": "2019-03-22T02:00:00Z", "phaseId": "discovery", "stageId": "stage-2",
-      "title": "Enumerating what the role can reach", "blastRadius": "AWS account", "ignites": ["s3"],
-      "detail": "The credentials belong to a WAF — a component whose job needs almost no storage access. Instead the role can list and read across the account's S3 estate. Court records describe access to more than 700 buckets.",
-      "commands": ["aws s3 ls", "aws s3 ls s3://<bucket>/ --recursive | head"]
+      "title": "Listing the buckets", "blastRadius": "AWS account", "ignites": ["s3"],
+      "detail": "On or about 22 March 2019 the firewall's role is used, from Tor exit nodes, to run a List Buckets command several times. According to Capital One, the role does not run that command in the ordinary course of business. A file posted later lists more than 700 folders or buckets.",
+      "commands": ["aws s3 ls"]
     },
     {
       "id": "e05", "t": "2019-03-22T03:00:00Z", "phaseId": "exfil", "stageId": "stage-2",
-      "title": "Bulk copy of customer records", "blastRadius": "customer data", "ignites": ["customer-data"],
-      "detail": "Data is synced out in bulk: credit card application data spanning years, together with Social Security numbers and bank account numbers for a subset of applicants. Roughly 106 million individuals across the US and Canada were affected. Nothing in the environment alerted on the volume of egress.",
-      "commands": ["aws s3 sync s3://<bucket> ./local-copy", "# repeated across hundreds of buckets"]
+      "title": "Copying credit card application data", "blastRadius": "customer data", "ignites": ["customer-data"],
+      "detail": "The role is then used to run a Sync command a number of times, copying data from certain of the folders or buckets, including files that contain credit card application data. Capital One says the data was taken on 22 and 23 March and affected about 100 million people in the US and 6 million in Canada. Most of it was from credit card applications made from 2005 through early 2019; about 140,000 Social Security numbers and 80,000 linked bank account numbers of US customers were compromised, and about 1 million Social Insurance Numbers of Canadian customers. Nothing raised an alarm.",
+      "commands": ["aws s3 sync s3://<bucket> ./local-copy", "# repeated for certain of the listed buckets"]
     },
     {
-      "id": "e06", "t": "2019-04-01T00:00:00Z", "phaseId": "impact", "stageId": "stage-2",
-      "title": "Stolen compute used for cryptomining", "blastRadius": "AWS account",
-      "detail": "The same access was also used to mine cryptocurrency on the victim's compute — the DOJ case covers both the data theft and the theft of computing power. A second, noisier objective that still went unnoticed.",
-      "commands": ["# mining workload run on compute belonging to the victim"]
+      "id": "e06", "t": "2019-04-21T00:00:00Z", "phaseId": "impact", "stageId": "stage-2",
+      "title": "Commands and bucket list posted on GitHub", "blastRadius": "public internet",
+      "detail": "A file on GitHub timestamped 21 April 2019 holds the address of the server, the three commands and the list of more than 700 folders or buckets. Capital One's logs show the List Buckets command ran that same day. This post is what eventually ends the incident, not any control inside the environment.",
+      "commands": ["# the commands and bucket list, published in a public GitHub file"]
     },
     {
-      "id": "e07", "t": "2019-04-21T00:00:00Z", "phaseId": "impact", "stageId": "stage-2",
-      "title": "The attacker posts about it publicly", "blastRadius": "public internet",
-      "detail": "Details of the intrusion are posted to a public code-sharing account. This is what ultimately ends the incident — not any control inside the environment.",
-      "commands": ["# intrusion details published to a public repository"]
-    },
-    {
-      "id": "e08", "t": "2019-07-17T00:00:00Z", "phaseId": "detection", "stageId": "stage-2",
+      "id": "e07", "t": "2019-07-17T00:00:00Z", "phaseId": "detection", "stageId": "stage-2",
       "title": "External tip to the disclosure address", "blastRadius": "customer data",
-      "detail": "Someone who saw the public post emails Capital One's responsible-disclosure address on 17 July 2019 — roughly four months after the first access. Detection came from outside the organization entirely.",
+      "detail": "On 17 July 2019 someone emails Capital One's responsible-disclosure address to say that its data appears to have leaked on GitHub, nearly four months after the data was taken. Detection came from outside the organization entirely.",
       "commands": ["# inbound email to the published security contact"]
     },
     {
-      "id": "e09", "t": "2019-07-19T00:00:00Z", "phaseId": "detection", "stageId": "stage-2",
+      "id": "e08", "t": "2019-07-19T00:00:00Z", "phaseId": "detection", "stageId": "stage-2",
       "title": "Confirmed, contained, disclosed", "blastRadius": "customer data",
-      "detail": "Capital One confirms the intrusion on 19 July and discloses publicly on 29 July 2019. The attacker was arrested that month, later convicted in 2022. The company was subsequently fined by the OCC.",
-      "commands": ["# credential rotation, IMDSv2 enforcement, IAM scope reduction"]
+      "detail": "Capital One determines on 19 July that an outside individual gained access, fixes the configuration vulnerability, and announces the incident on 29 July 2019, by which time the FBI has arrested the person responsible. A jury convicted her in June 2022 of wire fraud and six counts of computer fraud and abuse. In August 2020 the OCC fined Capital One $80 million for failing to establish effective risk assessment before moving significant IT operations to the public cloud.",
+      "commands": ["# fix the firewall's configuration vulnerability", "# scan continuously for the same issue"]
     }
   ],
   "lessons": [
-    "Enforce IMDSv2 everywhere. Requiring a session token (PUT, then GET with the token, with a hop limit) is what turns a trivially-exploitable SSRF into a dead end. This is a one-setting change and it breaks the entire chain at step two.",
-    "Scope instance roles to the job. A web application firewall had list-and-read access across hundreds of S3 buckets. If the role had carried only what a WAF needs, stolen credentials would have unlocked nothing worth taking.",
-    "Treat SSRF as a cloud-credential vulnerability, not a web bug. In a cloud environment, any component that can be induced to fetch an attacker-chosen URL is one request away from the credential store.",
-    "Alert on bulk egress. Hundreds of buckets synced out over months produced no alarm. Volume-based detection on data access and egress is the control that shortens dwell time when prevention fails.",
-    "Encrypt or tokenize the sensitive fields. Read access to an object should not automatically mean read access to the SSNs inside it — field-level protection limits what a successful exfiltration is actually worth.",
+    "Protect the metadata service. No public source says the credentials came from it, but it is the usual route from an SSRF on AWS to an instance's credentials. Requiring a session token for metadata requests (IMDSv2, with a low hop limit) blocks the plain GET a forged request can make.",
+    "Scope roles to the job. A web application firewall's role could list more than 700 folders or buckets and copy data out of them; Amazon calls the permissions likely broader than intended. With only what a firewall needs, stolen credentials would have unlocked nothing worth taking.",
+    "Fix the perimeter misconfiguration first. Amazon says the attack occurred because of a misconfiguration at the application layer of the firewall, and that SSRF was not the primary factor. Every later step depends on that one.",
+    "Alert on unusual API calls. The firewall's role ran a List Buckets command it did not run in the ordinary course of business, from Tor exit nodes, and then synced data out. Detection on that kind of call is what shortens dwell time when prevention fails.",
+    "Tokenize every sensitive field. Capital One tokenizes select fields, such as Social Security and account numbers, and says that tokenized data remained protected even though the access also enabled decrypting the data. About 140,000 Social Security numbers and 80,000 bank account numbers were still compromised.",
     "Publish and monitor a responsible-disclosure address. It is genuinely how this incident ended. That channel is a security control; make sure someone reads it.",
-    "The whole chain is four ordinary misconfigurations. No zero-day, no malware, no insider access to production. Attack surface management is largely the discipline of not leaving these four in place at the same time."
+    "The chain is ordinary misconfiguration. Amazon names two factors: a misconfigured firewall and permissions broader than intended. Attack surface management is largely the discipline of not leaving those two in place at the same time."
   ],
   "defenderBudget": 2,
   "controls": [
     {
       "id": "enforce-imdsv2",
       "label": "Enforce IMDSv2 (token-required metadata)",
-      "detail": "Require a session token for metadata requests and set a low hop limit. An SSRF can still be triggered, but it cannot mint the PUT request needed to obtain a token — the highest-leverage single control in this chain.",
+      "detail": "Require a session token for metadata requests and set a low hop limit. If the credentials came from the metadata service, as this replay assumes, a forged request cannot make the PUT request needed to get a token. The public record does not confirm that route.",
       "breaksAtNode": "imds"
     },
     {
       "id": "fix-waf-ssrf",
-      "label": "Remove the SSRF primitive at the perimeter",
-      "detail": "Patch the proxy configuration so user-controlled input cannot drive outbound requests, and deny the link-local range from perimeter workloads. The attacker reaches the WAF but gets no further.",
+      "label": "Fix the firewall misconfiguration",
+      "detail": "Correct the firewall's configuration so that requests from outside cannot reach and run on the server behind it. This is the misconfiguration Amazon says the attack occurred through, and the vulnerability Capital One says it fixed. The attacker reaches the firewall but gets no further.",
       "breaksAtNode": "imds"
     },
     {
       "id": "least-privilege-role",
       "label": "Least-privilege instance role",
-      "detail": "A WAF's role should not list and read the account's S3 estate. Stolen credentials remain valid but grant nothing worth stealing.",
+      "detail": "A firewall's role should not list and copy the account's buckets; Amazon says these permissions were likely broader than intended. Stolen credentials stay valid but reach nothing worth taking.",
       "breaksAtNode": "s3"
     },
     {
       "id": "field-level-encryption",
-      "label": "Encrypt / tokenize sensitive fields",
-      "detail": "Protect SSNs and account numbers at field level so object read access does not equal plaintext access. Exfiltration still happens; its value collapses.",
+      "label": "Tokenize every sensitive field",
+      "detail": "Capital One already tokenized select fields, and that data remained protected. Extend it to every sensitive field so that read access never means plaintext. The data still leaves; its value collapses.",
       "breaksAtNode": "customer-data"
     },
     {
       "id": "egress-anomaly-detection",
-      "label": "Bulk-egress and API anomaly detection",
-      "detail": "Alert on unusual volumes of S3 listing and object retrieval. It does not sever the chain, but it replaces a four-month external-tip discovery with same-day internal detection.",
+      "label": "API and bulk-access anomaly detection",
+      "detail": "Alert when a role runs calls it never runs, such as listing every bucket from Tor exit nodes, or copies unusual volumes of data. It does not cut the chain, but it replaces a four-month external tip with internal detection.",
       "detection": true
     }
   ]

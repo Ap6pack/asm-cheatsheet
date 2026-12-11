@@ -300,6 +300,11 @@ export interface LabBase {
   /** Real incidents cite a public source; fictional training labs omit it. */
   fictional: boolean;
   source?: LabSource;
+  /**
+   * Further sources the lab relies on beyond its main `source`, listed under
+   * it on the lab page. Requires `source`.
+   */
+  additionalSources?: LabSource[];
   /** Real incidents only, and only when a cited source states the number. */
   figure?: LabFigure;
   disclaimer?: string;

@@ -1228,6 +1228,23 @@ export function validateLab(
     }
   }
 
+  if (lab.additionalSources !== undefined) {
+    if (!lab.source) fail('"additionalSources" needs a main "source"');
+    if (!Array.isArray(lab.additionalSources) || lab.additionalSources.length === 0) {
+      fail('"additionalSources", when set, must be a non-empty array');
+    }
+    for (const extra of lab.additionalSources as Record<string, unknown>[]) {
+      if (
+        typeof extra?.label !== 'string' ||
+        extra.label.trim() === '' ||
+        typeof extra.url !== 'string' ||
+        !/^https?:\/\//.test(extra.url)
+      ) {
+        fail('each of "additionalSources" needs a label and an http(s) url');
+      }
+    }
+  }
+
   if (lab.figure !== undefined) {
     if (lab.fictional) {
       fail('"figure" is for real incidents only; a fictional lab has no source to take it from');
@@ -1246,11 +1263,12 @@ export function validateLab(
     }
     const cited = new Set([
       (lab.source as LabSource).url,
+      ...((lab.additionalSources as LabSource[] | undefined) ?? []).map((x) => x.url),
       ...[...(lab.summary as string).matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => m[1]),
     ]);
     if (!cited.has(figure.sourceUrl as string)) {
       fail(
-        `"figure.sourceUrl" must be a source the lab already cites (its "source" url or a link in its summary), not ${figure.sourceUrl}`
+        `"figure.sourceUrl" must be a source the lab already cites (its "source", one of its "additionalSources", or a link in its summary), not ${figure.sourceUrl}`
       );
     }
   }
