@@ -2,7 +2,7 @@
 
 These tools help identify external assets, perform passive enumeration, and uncover shadow IT.
 
-## 🔍 Subdomain Discovery Tools
+## Subdomain Discovery Tools
 
 ### Amass
 **Purpose:** Comprehensive DNS enumeration and network mapping  
@@ -12,66 +12,79 @@ These tools help identify external assets, perform passive enumeration, and unco
 
 **Installation:**
 ```bash
-# Go installation
-go install -v github.com/owasp-amass/amass/v4/...@master
+# Go installation (Amass v5 needs a recent Go toolchain)
+go install -v github.com/owasp-amass/amass/v5/cmd/amass@latest
 
-# Package managers
-sudo apt install amass          # Ubuntu/Debian
+# Package managers (check the packaged version is v5 or later)
 brew install amass              # macOS
 sudo snap install amass         # Snap
+
+# Docker
+docker run --rm -v "$HOME/.config/amass:/.config/amass" owaspamass/amass enum -d example.com
 ```
 
 **Basic Usage:**
 ```bash
-# Passive enumeration (safe, no direct contact)
-amass enum -passive -d example.com
+# Passive enumeration (the default in v5: no direct contact with the target)
+amass enum -d example.com
 
-# Active enumeration with brute force
-amass enum -active -d example.com -brute
+# Results are stored in Amass's asset database; print the names to a file
+amass subs -names -d example.com -o subdomains.txt
 
-# Use specific data sources
-amass enum -passive -d example.com -src crtsh,hackertarget,virustotal
+# Active: zone transfers and certificate grabs, plus DNS brute forcing
+amass enum -active -brute -d example.com
 
-# Output to file with verbose logging
-amass enum -passive -d example.com -o subdomains.txt -v
+# Only query specific data sources (see `amass enum -list`)
+amass enum -d example.com -include crtsh,hackertarget,virustotal
 
-# Multiple domains from file
-amass enum -passive -df domains.txt
+# Multiple domains from a file
+amass enum -df domains.txt
 ```
 
 **Advanced Techniques:**
 ```bash
 # Custom configuration file
-amass enum -passive -d example.com -config /path/to/config.ini
+amass enum -d example.com -config ~/.config/amass/config.yaml
 
 # Specify resolvers
-amass enum -passive -d example.com -rf resolvers.txt
+amass enum -d example.com -rf resolvers.txt
 
-# Include IP addresses in output
-amass enum -passive -d example.com -ip
+# Names with their IP addresses, and an ASN summary
+amass subs -names -ip -d example.com
+amass subs -summary -d example.com
 
-# Database operations
-amass db -names -d example.com          # List discovered names
-amass db -show -d example.com            # Show all data
-amass viz -d3 -d example.com             # Generate D3.js visualization
+# What changed since a date, and a graph of everything found
+amass track -d example.com -since "12/01 00:00:00 2026 UTC"
+amass viz -d3 -d example.com
 ```
 
+**How v5 works:** the first `amass enum` starts the Amass engine in the background, and it keeps running between commands. Findings go into a local asset database under `~/.config/amass/`, which is why `amass subs`, `track` and `viz` read results separately from `enum`. Amass v4's `-o`, `-src`, `-ip` and `-json` flags on `enum` no longer exist.
+
 **Configuration Example:**
-```ini
-# ~/.config/amass/config.ini
-[scope]
-address = 192.168.1.0/24
-cidr = 192.168.1.0/24
-port = 80,443,8080,8443
+```yaml
+# ~/.config/amass/config.yaml (created on first run)
+scope:
+  domains:
+    - example.com
+  ports:
+    - 80
+    - 443
+    - 8443
+options:
+  datasources: "./datasources.yaml"
+```
 
-[data_sources]
-[data_sources.AlienVault]
-[data_sources.AlienVault.Credentials]
-apikey = your_api_key_here
-
-[data_sources.Shodan]
-[data_sources.Shodan.Credentials]
-apikey = your_shodan_api_key
+```yaml
+# ~/.config/amass/datasources.yaml
+datasources:
+  - name: Shodan
+    creds:
+      account:
+        apikey: your_shodan_api_key
+  - name: SecurityTrails
+    creds:
+      account:
+        apikey: your_securitytrails_api_key
 ```
 
 ### Subfinder
@@ -121,7 +134,7 @@ virustotal:
   - VIRUSTOTAL_API_KEY
 ```
 
-## 🌐 Internet-Wide Scanning
+## Internet-Wide Scanning
 
 ### Shodan
 **Purpose:** Internet-connected device search engine  
@@ -228,7 +241,7 @@ for page in h.search("services.service_name: HTTP", per_page=100, pages=5):
         print(f"{host['ip']} - {host.get('location', {}).get('country', 'Unknown')}")
 ```
 
-## 🕵️ OSINT and Information Gathering
+## OSINT and Information Gathering
 
 ### theHarvester
 **Purpose:** Email, subdomain, and host OSINT gathering  
@@ -339,7 +352,7 @@ set FILENAME /tmp/report.html
 run
 ```
 
-## 🔧 Specialized Tools
+## Specialized Tools
 
 ### DNSRecon
 **Purpose:** DNS enumeration and zone transfer testing  
@@ -398,7 +411,7 @@ fierce --domain example.com --dns-servers 8.8.8.8,1.1.1.1
 fierce --domain example.com --wide
 ```
 
-## 🚨 Troubleshooting Common Issues
+## Troubleshooting Common Issues
 
 ### Installation Problems
 
@@ -463,8 +476,9 @@ curl -H "Authorization: Bearer API_KEY" api_endpoint
 
 **Slow subdomain enumeration:**
 ```bash
-# Use faster tools for initial discovery
-subfinder -d example.com -silent | amass enum -passive -stdin
+# Use a faster tool for the first pass, and feed its names to Amass
+subfinder -d example.com -silent -o known.txt
+amass enum -d example.com -nf known.txt
 
 # Parallel processing
 echo "domain1.com domain2.com" | xargs -n1 -P4 subfinder -d
@@ -472,8 +486,8 @@ echo "domain1.com domain2.com" | xargs -n1 -P4 subfinder -d
 
 **Memory usage issues:**
 ```bash
-# Limit concurrent processes
-amass enum -passive -d example.com -max-dns-queries 1000
+# Stop when no progress has been made for 10 minutes
+amass enum -d example.com -timeout 10
 
 # Process results in batches
 split -l 1000 large_subdomain_list.txt batch_

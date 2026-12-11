@@ -1,4 +1,4 @@
-name: Bug Report
+name: Bug report
 description: Something on the site or in the content is broken
 labels: ["bug"]
 body:

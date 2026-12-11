@@ -1,6 +1,6 @@
 #!/bin/bash
 # BUG BOUNTY INTELLIGENT RECON
-# ⚠️ Stay inside the program's scope and follow its rules, including rate limits
+# Stay inside the program's scope and follow its rules, including rate limits
 PROGRAM="$1"
 SCOPE_FILE="$2"  # In-scope domains, plus !-prefixed out-of-scope hosts
 RATE_LIMIT="${RATE_LIMIT:-10}"  # Requests per second for httpx and nuclei
@@ -10,12 +10,13 @@ if [ -z "$PROGRAM" ] || [ ! -s "$SCOPE_FILE" ]; then
     exit 1
 fi
 for tool in subfinder httpx jq curl; do
-    command -v "$tool" &>/dev/null || { echo "❌ Missing required tool: $tool" >&2; exit 1; }
+    command -v "$tool" &>/dev/null || { echo "Error: Missing required tool: $tool" >&2; exit 1; }
 done
 
 # Smart subdomain enumeration with scope validation
 bug_bounty_recon() {
-    local BB_DIR="bugbounty_${PROGRAM}_$(date +%Y%m%d_%H%M%S)"
+    local BB_DIR
+    BB_DIR="bugbounty_${PROGRAM}_$(date +%Y%m%d_%H%M%S)"
     mkdir -p "${BB_DIR}"/{recon,targets,payloads,reports}
     
     # Parse scope rules
@@ -42,7 +43,10 @@ bug_bounty_recon() {
         
         {
             subfinder -d "${domain}" -all -silent < /dev/null
-            command -v amass &>/dev/null && amass enum -passive -d "${domain}" -silent < /dev/null
+            if command -v amass &>/dev/null; then
+                amass enum -d "${domain}" < /dev/null > /dev/null
+                amass subs -names -nocolor -d "${domain}"
+            fi
             # crt.sh is often slow or down; a failed lookup must not stop the others
             curl -s --max-time 120 "https://crt.sh/?q=%25.${domain}&output=json" | \
                 jq -r '.[].name_value' 2>/dev/null
@@ -137,27 +141,21 @@ cut -d' ' -f1 targets/tech_profile.txt | nuclei -t http/cves/ -t http/vulnerabil
 \`\`\`
 
 ### Phase 3: Comprehensive Testing (Remaining time)
-Systematic testing of all endpoints with the default templates
+Systematic testing of all endpoints with the default templates, leaving out
+anything that fuzzes or could disrupt the service
 \`\`\`bash
-jq -r .url targets/httpx.json | nuclei -rl ${RATE_LIMIT}
+jq -r .url targets/httpx.json | nuclei -exclude-tags dos,intrusive,fuzz -rl ${RATE_LIMIT}
 \`\`\`
 
-## Payload Suggestions
-
-### XSS Payloads
-- Reflected: \`<script>alert(document.domain)</script>\`
-- DOM-based: \`#<img src=x onerror=alert(1)>\`
-- Stored: \`<svg onload=alert(1)>\`
-
-### SQL Injection
-- Error-based: \`' OR '1'='1\`
-- Time-based: \`'; WAITFOR DELAY '00:00:05'--\`
-- Union-based: \`' UNION SELECT NULL--\`
-
-### Command Injection
-- Basic: \`; ls -la\`
-- Encoded: \`%3B%20ls%20-la\`
-- Chained: \`|| whoami\`
+## Before Manual Testing
+- Re-read the program's rules: excluded vulnerability classes, banned techniques
+  (often denial of service, social engineering and automated form submission) and any
+  request-rate limit.
+- Use the test accounts the program provides, never real users' data.
+- Prefer payloads that prove impact without side effects: a benign marker string for
+  XSS, a boolean comparison rather than a time delay for SQL injection.
+- Follow the OWASP Web Security Testing Guide for methodology, and stop and report as
+  soon as you can demonstrate a finding.
 EOF
     }
     
@@ -166,7 +164,7 @@ EOF
     
     while IFS= read -r domain; do
         smart_enumeration "$domain" &
-        [ $(jobs -r | wc -l) -ge 10 ] && wait -n
+        [ "$(jobs -r | wc -l)" -ge 10 ] && wait -n
     done < "${BB_DIR}/in_scope.txt"
     wait
     
@@ -174,7 +172,7 @@ EOF
     technology_targeting
     generate_test_plan
     
-    echo "[✓] Bug bounty recon complete. See ${BB_DIR}/TEST_PLAN.md"
+    echo "[+] Bug bounty recon complete. See ${BB_DIR}/TEST_PLAN.md"
 }
 
 bug_bounty_recon

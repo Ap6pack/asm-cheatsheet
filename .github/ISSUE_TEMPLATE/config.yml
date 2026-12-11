@@ -1,5 +1,8 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
-  - name: Questions & Discussion
+  - name: Report a security vulnerability
+    url: https://github.com/Ap6pack/asm-cheatsheet/security/advisories/new
+    about: Please report vulnerabilities privately. Do not open a public issue.
+  - name: Ask a question
     url: https://github.com/Ap6pack/asm-cheatsheet/discussions
-    about: Ask questions and share your ASM workflows with the community
+    about: Questions, ideas and ASM workflows belong in Discussions.

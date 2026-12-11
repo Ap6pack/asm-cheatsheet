@@ -1,367 +1,167 @@
-# GitLab CI ASM Pipeline
-# Enterprise-grade continuous attack surface monitoring for GitLab
+# Scheduled attack surface monitoring with GitLab CI/CD.
+#
+# Discovers subdomains for the domains in scope/domains.txt, finds live web
+# services, runs a limited set of nuclei templates against them, and opens an
+# issue when something new turns up.
+#
+# Setup:
+#   1. Copy this file to .gitlab-ci.yml in a PRIVATE project.
+#   2. Commit scope/domains.txt: one domain per line, only domains you own or
+#      have written permission to test.
+#   3. Create a pipeline schedule (Build > Pipeline schedules). The jobs run
+#      only for scheduled and manually started pipelines.
+#   4. Optional masked CI/CD variables:
+#        SUBFINDER_PROVIDER_CONFIG  (type File) contents of subfinder's
+#                                   provider-config.yaml, for more sources
+#        ASM_GITLAB_TOKEN           project access token with the api scope,
+#                                   to open issues
+#        SLACK_WEBHOOK_URL          Slack incoming webhook
+#
+# The previous run's subdomain list is kept in the job cache, so the next run
+# can report what is new. Use a shared (distributed) cache if jobs run on more
+# than one runner.
 
 stages:
-  - discovery
-  - enumeration
-  - vulnerability-scan
-  - analysis
-  - notify
+  - discover
+  - scan
+  - report
 
 variables:
-  SCAN_OUTPUT_DIR: "asm-results"
-  ARTIFACT_RETENTION: "30 days"
-  MAX_PARALLEL_JOBS: "5"
-  DOCKER_IMAGE: "ghcr.io/asm-toolkit/scanner:latest"
-  TARGET_DOMAIN: "${CI_COMMIT_REF_NAME == 'main' ? 'example.com' : 'staging.example.com'}"
+  # Pin tool versions so a new release can't change results between runs.
+  SUBFINDER_VERSION: v2.17.0
+  DNSX_VERSION: v1.3.1
+  HTTPX_VERSION: v1.13.1
+  NUCLEI_VERSION: v3.11.1
+  RESULTS_DIR: results
 
-# Cache configuration for ASM tools
-cache:
-  key: "${CI_COMMIT_REF_SLUG}-asm"
-  paths:
-    - .cache/nuclei-templates
-    - .cache/amass
-    - ${SCAN_OUTPUT_DIR}/
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
 
-# Default job configuration
 default:
-  image: ${DOCKER_IMAGE}
+  image: golang:1.27
+  interruptible: false
   before_script:
-    - mkdir -p ${SCAN_OUTPUT_DIR}
-    - echo "Starting ASM scan for ${TARGET_DOMAIN}"
-  retry:
-    max: 2
-    when:
-      - runner_system_failure
-      - stuck_or_timeout_failure
+    - apt-get update -qq && apt-get install -y -qq jq > /dev/null
 
-# Job 1: Asset Discovery
-discovery:
-  stage: discovery
+discover:
+  stage: discover
   timeout: 1h
+  cache:
+    key: asm-baseline
+    paths:
+      - baseline/
   script:
-    - mkdir -p ${SCAN_OUTPUT_DIR}/discovery
-    
-    # Parallel subdomain discovery
+    - test -s scope/domains.txt || { echo "scope/domains.txt is missing or empty"; exit 1; }
+    - go install "github.com/projectdiscovery/subfinder/v2/cmd/subfinder@${SUBFINDER_VERSION}"
+    - go install "github.com/projectdiscovery/dnsx/cmd/dnsx@${DNSX_VERSION}"
+    - go install "github.com/projectdiscovery/httpx/cmd/httpx@${HTTPX_VERSION}"
     - |
-      {
-        subfinder -d "${TARGET_DOMAIN}" -all -silent
-        amass enum -passive -d "${TARGET_DOMAIN}" -silent
-        curl -s "https://crt.sh/?q=%.${TARGET_DOMAIN}&output=json" | jq -r ".[].name_value" || true
-      } | sort -u > ${SCAN_OUTPUT_DIR}/discovery/subdomains.txt
-    
-    # Count discovered subdomains
-    - echo "SUBDOMAIN_COUNT=$(wc -l < ${SCAN_OUTPUT_DIR}/discovery/subdomains.txt)" >> discovery.env
-    
-    # Compare with baseline
+      if [ -n "${SUBFINDER_PROVIDER_CONFIG:-}" ]; then
+        mkdir -p ~/.config/subfinder
+        install -m 600 "$SUBFINDER_PROVIDER_CONFIG" ~/.config/subfinder/provider-config.yaml
+      fi
+    - mkdir -p "$RESULTS_DIR"
     - |
-      if [ -f "baseline/subdomains.txt" ]; then
-        NEW_ASSETS=$(comm -13 <(sort baseline/subdomains.txt) <(sort ${SCAN_OUTPUT_DIR}/discovery/subdomains.txt) | wc -l)
-        if [ "$NEW_ASSETS" -gt 0 ]; then
-          echo "HAS_NEW_ASSETS=true" >> discovery.env
-          echo "🆕 Found $NEW_ASSETS new subdomains"
-        else
-          echo "HAS_NEW_ASSETS=false" >> discovery.env
-        fi
+      subfinder -dL scope/domains.txt -all -silent -rl 10 | sort -u > "$RESULTS_DIR/subdomains.txt"
+      dnsx -l "$RESULTS_DIR/subdomains.txt" -silent | sort -u > "$RESULTS_DIR/resolved.txt"
+    - |
+      if [ -f baseline/resolved.txt ]; then
+        comm -13 baseline/resolved.txt "$RESULTS_DIR/resolved.txt" > "$RESULTS_DIR/new.txt"
       else
-        echo "HAS_NEW_ASSETS=true" >> discovery.env
+        cp "$RESULTS_DIR/resolved.txt" "$RESULTS_DIR/new.txt"
       fi
-    
-    # Export results
-    - cat discovery.env
-    
-  artifacts:
-    reports:
-      dotenv: discovery.env
-    paths:
-      - ${SCAN_OUTPUT_DIR}/discovery/
-    expire_in: ${ARTIFACT_RETENTION}
-  
-  only:
-    - main
-    - develop
-    - schedules
-    - web
-
-# Job 2: Service Enumeration (Parallel)
-.enumeration_template:
-  stage: enumeration
-  needs: ["discovery"]
-  timeout: 1h 30m
-  script:
-    - mkdir -p ${SCAN_OUTPUT_DIR}/enumeration
-    
-    # Split workload for parallel processing
     - |
-      TOTAL_LINES=$(wc -l < ${SCAN_OUTPUT_DIR}/discovery/subdomains.txt)
-      BATCH_SIZE=$((TOTAL_LINES / ${MAX_PARALLEL_JOBS} + 1))
-      split -l ${BATCH_SIZE} ${SCAN_OUTPUT_DIR}/discovery/subdomains.txt batch_
-      mv batch_${CI_NODE_INDEX} current_batch.txt || touch current_batch.txt
-    
-    # Check live hosts
+      httpx -l "$RESULTS_DIR/resolved.txt" -silent -rl 50 \
+        -status-code -title -tech-detect -json -o "$RESULTS_DIR/live.jsonl"
+      jq -r '.url' "$RESULTS_DIR/live.jsonl" | sort -u > "$RESULTS_DIR/live-urls.txt"
+    - mkdir -p baseline && cp "$RESULTS_DIR/resolved.txt" baseline/resolved.txt
     - |
-      cat current_batch.txt | \
-        httpx -silent -status-code -title -tech-detect -json \
-        > ${SCAN_OUTPUT_DIR}/enumeration/live_hosts_${CI_NODE_INDEX}.json
-    
-    # Port scanning
-    - |
-      cat current_batch.txt | \
-        dnsx -silent -a -resp | cut -d" " -f2 | \
-        naabu -silent -top-ports 1000 \
-        > ${SCAN_OUTPUT_DIR}/enumeration/ports_${CI_NODE_INDEX}.txt
-    
+      echo "Subdomains: $(wc -l < "$RESULTS_DIR/subdomains.txt")"
+      echo "Resolving:  $(wc -l < "$RESULTS_DIR/resolved.txt")"
+      echo "New:        $(wc -l < "$RESULTS_DIR/new.txt")"
+      echo "Live web:   $(wc -l < "$RESULTS_DIR/live-urls.txt")"
   artifacts:
     paths:
-      - ${SCAN_OUTPUT_DIR}/enumeration/
-    expire_in: ${ARTIFACT_RETENTION}
-  
-  parallel: 5
+      - results/
+    expire_in: 30 days
 
-enumeration:
-  extends: .enumeration_template
-  only:
-    - main
-    - develop
-    - schedules
-    - web
-
-# Job 3: Vulnerability Scanning
-vulnerability_scan:
-  stage: vulnerability-scan
-  needs: ["enumeration"]
-  timeout: 2h
-  image: projectdiscovery/nuclei:latest
+scan:
+  stage: scan
+  timeout: 90m
+  needs: [discover]
   script:
-    - mkdir -p ${SCAN_OUTPUT_DIR}/consolidated
-    
-    # Consolidate enumeration results
+    - touch "$RESULTS_DIR/findings.jsonl"
     - |
-      find ${SCAN_OUTPUT_DIR}/enumeration/ -name "live_hosts_*.json" -exec cat {} \; \
-        > ${SCAN_OUTPUT_DIR}/consolidated/all_live_hosts.json
-      find ${SCAN_OUTPUT_DIR}/enumeration/ -name "ports_*.txt" -exec cat {} \; | sort -u \
-        > ${SCAN_OUTPUT_DIR}/consolidated/all_ports.txt
-    
-    # Extract URLs for scanning
+      if [ ! -s "$RESULTS_DIR/live-urls.txt" ]; then
+        echo "No live web services to scan"
+        exit 0
+      fi
+    - go install "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@${NUCLEI_VERSION}"
+    - nuclei -ut -silent
+    # Detection-only templates; nothing that fuzzes or changes state.
     - |
-      jq -r '.url' ${SCAN_OUTPUT_DIR}/consolidated/all_live_hosts.json \
-        > ${SCAN_OUTPUT_DIR}/consolidated/urls.txt
-    
-    # Run Nuclei vulnerability scan
+      nuclei -l "$RESULTS_DIR/live-urls.txt" \
+        -tags cve,kev,exposure,misconfig,takeover \
+        -exclude-tags dos,intrusive,fuzz \
+        -severity critical,high \
+        -rl 50 -c 25 -timeout 10 \
+        -jsonl -o "$RESULTS_DIR/findings.jsonl" -silent
     - |
-      nuclei -l ${SCAN_OUTPUT_DIR}/consolidated/urls.txt \
-        -t cves/ -t vulnerabilities/ -t exposures/ \
-        -severity critical,high,medium \
-        -o ${SCAN_OUTPUT_DIR}/vulnerabilities.txt \
-        -json-export ${SCAN_OUTPUT_DIR}/vulnerabilities.json \
-        -rate-limit 10 \
-        -bulk-size 25 \
-        -concurrency 10
-    
-    # Check for critical vulnerabilities
+      echo "Critical and high findings: $(wc -l < "$RESULTS_DIR/findings.jsonl")"
+  artifacts:
+    paths:
+      - results/findings.jsonl
+    expire_in: 90 days
+
+report:
+  stage: report
+  timeout: 10m
+  needs: [discover, scan]
+  script:
     - |
-      if [ -f "${SCAN_OUTPUT_DIR}/vulnerabilities.json" ]; then
-        CRITICAL_COUNT=$(jq '[.[] | select(.severity == "critical")] | length' ${SCAN_OUTPUT_DIR}/vulnerabilities.json)
-        HIGH_COUNT=$(jq '[.[] | select(.severity == "high")] | length' ${SCAN_OUTPUT_DIR}/vulnerabilities.json)
-        
-        echo "CRITICAL_VULNS=${CRITICAL_COUNT}" >> vuln.env
-        echo "HIGH_VULNS=${HIGH_COUNT}" >> vuln.env
-        
-        if [ "$CRITICAL_COUNT" -gt 0 ]; then
-          echo "❌ Found $CRITICAL_COUNT critical vulnerabilities!"
-          exit 1  # Fail the pipeline for critical vulnerabilities
+      new_count=$(wc -l < "$RESULTS_DIR/new.txt")
+      finding_count=$(wc -l < "$RESULTS_DIR/findings.jsonl")
+      if [ "$new_count" -eq 0 ] && [ "$finding_count" -eq 0 ]; then
+        echo "Nothing new to report"
+        exit 0
+      fi
+      {
+        echo "The scheduled scan on $(date -u +%Y-%m-%d) found:"
+        echo
+        echo "- $new_count new resolving subdomain(s)"
+        echo "- $finding_count critical or high finding(s)"
+        echo
+        if [ -s "$RESULTS_DIR/new.txt" ]; then
+          echo "### New subdomains"
+          echo
+          echo '```'
+          head -n 100 "$RESULTS_DIR/new.txt"
+          echo '```'
         fi
-        
-        if [ "$HIGH_COUNT" -gt 0 ]; then
-          echo "⚠️ Found $HIGH_COUNT high severity vulnerabilities"
+        if [ -s "$RESULTS_DIR/findings.jsonl" ]; then
+          echo "### Findings"
+          echo
+          jq -r '"- **\(.info.severity)** \(.info.name): `\(."matched-at")`"' \
+            "$RESULTS_DIR/findings.jsonl" | head -n 100
         fi
+        echo
+        echo "Full results are in [pipeline $CI_PIPELINE_ID]($CI_PIPELINE_URL)."
+      } > issue.md
+      if [ -n "${ASM_GITLAB_TOKEN:-}" ]; then
+        jq -n --arg title "Attack surface changes: $(date -u +%Y-%m-%d)" \
+              --rawfile description issue.md \
+              '{title: $title, description: $description}' \
+          | curl -fsS -X POST -H "PRIVATE-TOKEN: $ASM_GITLAB_TOKEN" \
+              -H "Content-Type: application/json" --data @- \
+              "$CI_API_V4_URL/projects/$CI_PROJECT_ID/issues" > /dev/null
+        echo "Opened an issue"
+      else
+        cat issue.md
       fi
-  
-  artifacts:
-    reports:
-      dotenv: vuln.env
-    paths:
-      - ${SCAN_OUTPUT_DIR}/vulnerabilities.*
-      - ${SCAN_OUTPUT_DIR}/consolidated/
-    expire_in: ${ARTIFACT_RETENTION}
-  
-  allow_failure: true
-  only:
-    - main
-    - develop
-    - schedules
-    - web
-
-# Job 4: Security Analysis & Reporting
-analysis:
-  stage: analysis
-  needs: 
-    - job: discovery
-      artifacts: true
-    - job: enumeration
-      artifacts: true
-    - job: vulnerability_scan
-      artifacts: true
-  timeout: 30m
-  image: ghcr.io/asm-toolkit/analyzer:latest
-  script:
-    # Generate comprehensive HTML report
-    - |
-      python3 /tools/generate_report.py \
-        --input ${SCAN_OUTPUT_DIR} \
-        --output asm_report.html \
-        --format html \
-        --include-screenshots \
-        --risk-scoring
-    
-    # Generate JSON report for API consumption
-    - |
-      python3 /tools/generate_report.py \
-        --input ${SCAN_OUTPUT_DIR} \
-        --output asm_report.json \
-        --format json
-    
-    # Calculate security score
-    - |
-      SCORE=100
-      
-      if [ -f "${SCAN_OUTPUT_DIR}/vulnerabilities.json" ]; then
-        CRITICAL=$(jq '[.[] | select(.severity == "critical")] | length' ${SCAN_OUTPUT_DIR}/vulnerabilities.json || echo 0)
-        HIGH=$(jq '[.[] | select(.severity == "high")] | length' ${SCAN_OUTPUT_DIR}/vulnerabilities.json || echo 0)
-        MEDIUM=$(jq '[.[] | select(.severity == "medium")] | length' ${SCAN_OUTPUT_DIR}/vulnerabilities.json || echo 0)
-        
-        SCORE=$((SCORE - CRITICAL * 20 - HIGH * 10 - MEDIUM * 5))
+      if [ -n "${SLACK_WEBHOOK_URL:-}" ]; then
+        jq -n --arg text "ASM scan: $new_count new subdomain(s), $finding_count critical/high finding(s). $CI_PIPELINE_URL" \
+          '{text: $text}' \
+          | curl -fsS -X POST -H "Content-Type: application/json" --data @- "$SLACK_WEBHOOK_URL"
       fi
-      
-      [ $SCORE -lt 0 ] && SCORE=0
-      
-      echo "SECURITY_SCORE=${SCORE}" >> analysis.env
-      echo "🔒 Security Score: ${SCORE}/100"
-    
-    # Generate markdown summary
-    - |
-      cat > summary.md << EOF
-      ## ASM Security Report
-      
-      **Domain:** ${TARGET_DOMAIN}
-      **Date:** $(date -u +"%Y-%m-%d %H:%M:%S UTC")
-      **Security Score:** ${SCORE}/100
-      
-      ### Findings Summary
-      - Subdomains discovered: ${SUBDOMAIN_COUNT:-0}
-      - New assets found: ${HAS_NEW_ASSETS:-false}
-      - Critical vulnerabilities: ${CRITICAL_VULNS:-0}
-      - High vulnerabilities: ${HIGH_VULNS:-0}
-      
-      ### Report Files
-      - [HTML Report](asm_report.html)
-      - [JSON Report](asm_report.json)
-      - [Vulnerability Details](${SCAN_OUTPUT_DIR}/vulnerabilities.json)
-      EOF
-  
-  artifacts:
-    reports:
-      dotenv: analysis.env
-    paths:
-      - asm_report.*
-      - summary.md
-      - ${SCAN_OUTPUT_DIR}/
-    expire_in: ${ARTIFACT_RETENTION}
-  
-  when: always
-  only:
-    - main
-    - develop
-    - schedules
-    - web
-
-# Job 5: Notifications
-notify:
-  stage: notify
-  needs: 
-    - job: analysis
-      artifacts: true
-  image: alpine:latest
-  before_script:
-    - apk add --no-cache curl jq
-  script:
-    # Slack notification
-    - |
-      if [ -n "${SLACK_WEBHOOK}" ]; then
-        SCORE="${SECURITY_SCORE:-0}"
-        COLOR="good"
-        [ $SCORE -lt 80 ] && COLOR="warning"
-        [ $SCORE -lt 60 ] && COLOR="danger"
-        
-        curl -X POST ${SLACK_WEBHOOK} \
-          -H 'Content-Type: application/json' \
-          -d "{
-            \"attachments\": [{
-              \"color\": \"${COLOR}\",
-              \"title\": \"ASM Security Scan Complete\",
-              \"text\": \"Security Score: ${SCORE}/100\",
-              \"fields\": [
-                {
-                  \"title\": \"Domain\",
-                  \"value\": \"${TARGET_DOMAIN}\",
-                  \"short\": true
-                },
-                {
-                  \"title\": \"Pipeline\",
-                  \"value\": \"${CI_PIPELINE_URL}\",
-                  \"short\": true
-                }
-              ],
-              \"footer\": \"GitLab ASM Pipeline\",
-              \"ts\": $(date +%s)
-            }]
-          }"
-      fi
-    
-    # Email notification for critical findings
-    - |
-      if [ "${CRITICAL_VULNS:-0}" -gt 0 ]; then
-        echo "Critical vulnerabilities found! Sending alert email..."
-        # GitLab will send email notifications based on pipeline status
-      fi
-    
-    # Update metrics dashboard
-    - |
-      if [ -n "${METRICS_API_KEY}" ]; then
-        curl -X POST https://metrics.example.com/api/v1/metrics \
-          -H "Authorization: Bearer ${METRICS_API_KEY}" \
-          -H "Content-Type: application/json" \
-          -d "{
-            \"metric\": \"asm.security_score\",
-            \"value\": ${SECURITY_SCORE:-0},
-            \"tags\": {
-              \"domain\": \"${TARGET_DOMAIN}\",
-              \"pipeline_id\": \"${CI_PIPELINE_ID}\"
-            }
-          }"
-      fi
-  
-  when: always
-  only:
-    - main
-    - develop
-    - schedules
-    - web
-
-# Scheduled scan configuration
-scheduled_scan:
-  extends: discovery
-  only:
-    - schedules
-  variables:
-    TARGET_DOMAIN: "${SCHEDULED_DOMAIN}"
-    SCAN_TYPE: "full"
-
-# Manual trigger for specific domain
-manual_scan:
-  extends: discovery
-  when: manual
-  only:
-    - web
-  variables:
-    TARGET_DOMAIN: "${MANUAL_DOMAIN}"

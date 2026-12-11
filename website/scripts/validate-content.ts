@@ -2,7 +2,7 @@
  * Validate that the content/ directory parses into the structures the site
  * expects. Run in CI so content contributions fail loudly with a useful
  * message instead of silently dropping modules, quizzes, or search entries.
- * Run with: npx tsx scripts/validate-content.ts
+ * Run with: pnpm validate:content
  */
 import {
   getAllModules,

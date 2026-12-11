@@ -8,10 +8,8 @@ import os
 import sys
 import json
 import time
-import hashlib
 import argparse
 import requests
-from datetime import datetime
 
 class VirusTotalASM:
     def __init__(self, api_key=None):
@@ -20,12 +18,12 @@ class VirusTotalASM:
             raise ValueError("VirusTotal API key required. Set VIRUSTOTAL_API_KEY environment variable.")
         self.base_url = "https://www.virustotal.com/api/v3"
         self.headers = {"x-apikey": self.api_key}
-    
+
     def check_domain(self, domain):
         """Check domain reputation and details"""
         url = f"{self.base_url}/domains/{domain}"
         response = requests.get(url, headers=self.headers)
-        
+
         if response.status_code == 200:
             data = response.json()['data']
             return {
@@ -39,12 +37,12 @@ class VirusTotalASM:
                 'communicating_files': self._get_communicating_files(domain)
             }
         return None
-    
+
     def check_ip(self, ip_address):
         """Check IP reputation and details"""
         url = f"{self.base_url}/ip_addresses/{ip_address}"
         response = requests.get(url, headers=self.headers)
-        
+
         if response.status_code == 200:
             data = response.json()['data']
             return {
@@ -57,23 +55,23 @@ class VirusTotalASM:
                 'resolutions': self._get_resolutions(ip_address)
             }
         return None
-    
+
     def check_url(self, url):
         """Submit URL for scanning"""
         scan_url = f"{self.base_url}/urls"
         data = {"url": url}
         response = requests.post(scan_url, headers=self.headers, data=data)
-        
+
         if response.status_code == 200:
             scan_id = response.json()['data']['id']
             return self._get_url_report(scan_id)
         return None
-    
+
     def check_file_hash(self, file_hash):
         """Check file hash reputation"""
         url = f"{self.base_url}/files/{file_hash}"
         response = requests.get(url, headers=self.headers)
-        
+
         if response.status_code == 200:
             data = response.json()['data']
             return {
@@ -87,22 +85,22 @@ class VirusTotalASM:
                 'last_seen': data['attributes'].get('last_submission_date')
             }
         return None
-    
+
     def search_domain_in_files(self, domain):
         """Search for domain in malware samples"""
         url = f"{self.base_url}/intelligence/search"
         params = {"query": f"domain:{domain}", "limit": 20}
         response = requests.get(url, headers=self.headers, params=params)
-        
+
         if response.status_code == 200:
             return response.json()['data']
         return []
-    
+
     def _get_dns_records(self, domain):
         """Get DNS records for domain"""
         url = f"{self.base_url}/domains/{domain}/dns_records"
         response = requests.get(url, headers=self.headers)
-        
+
         if response.status_code == 200:
             records = []
             for record in response.json()['data']:
@@ -112,25 +110,25 @@ class VirusTotalASM:
                 })
             return records
         return []
-    
+
     def _get_subdomains(self, domain):
         """Get subdomains"""
         url = f"{self.base_url}/domains/{domain}/subdomains"
         response = requests.get(url, headers=self.headers)
-        
+
         if response.status_code == 200:
             subdomains = []
             for item in response.json()['data']:
                 subdomains.append(item['id'])
             return subdomains
         return []
-    
+
     def _get_communicating_files(self, domain):
         """Get files communicating with domain"""
         url = f"{self.base_url}/domains/{domain}/communicating_files"
         params = {"limit": 10}
         response = requests.get(url, headers=self.headers, params=params)
-        
+
         if response.status_code == 200:
             files = []
             for item in response.json()['data']:
@@ -141,13 +139,13 @@ class VirusTotalASM:
                 })
             return files
         return []
-    
+
     def _get_resolutions(self, ip_address):
         """Get domain resolutions for IP"""
         url = f"{self.base_url}/ip_addresses/{ip_address}/resolutions"
         params = {"limit": 10}
         response = requests.get(url, headers=self.headers, params=params)
-        
+
         if response.status_code == 200:
             resolutions = []
             for item in response.json()['data']:
@@ -157,11 +155,11 @@ class VirusTotalASM:
                 })
             return resolutions
         return []
-    
+
     def _get_url_report(self, scan_id):
         """Get URL scan report"""
         url = f"{self.base_url}/analyses/{scan_id}"
-        
+
         # Wait for scan to complete
         for _ in range(30):
             response = requests.get(url, headers=self.headers)
@@ -176,7 +174,7 @@ class VirusTotalASM:
                     }
             time.sleep(2)
         return None
-    
+
     def bulk_check_domains(self, domains):
         """Check multiple domains"""
         results = []
@@ -186,7 +184,7 @@ class VirusTotalASM:
                 results.append(result)
             time.sleep(15)  # Rate limiting for free API
         return results
-    
+
     def export_results(self, data, filename):
         """Export results to JSON file"""
         with open(filename, 'w') as f:
@@ -202,12 +200,12 @@ def main():
     parser.add_argument('--domain-list', help='File with list of domains')
     parser.add_argument('--search', help='Search domain in malware')
     parser.add_argument('--output', default='virustotal_results.json', help='Output file')
-    
+
     args = parser.parse_args()
-    
+
     try:
         vt = VirusTotalASM()
-        
+
         if args.domain:
             results = vt.check_domain(args.domain)
         elif args.ip:
@@ -225,13 +223,13 @@ def main():
         else:
             parser.print_help()
             sys.exit(1)
-        
+
         if results:
             vt.export_results(results, args.output)
             print(f"Analysis complete. Results saved to {args.output}")
         else:
             print("No results found")
-            
+
     except Exception as e:
         print(f"Error: {e}")
         sys.exit(1)

@@ -1,12 +1,13 @@
 #!/bin/bash
 # COMPLIANCE EVIDENCE COLLECTION
-# ⚠️ Only collect evidence for domains you own or are authorized to assess
+# Only collect evidence for domains you own or are authorized to assess
 COMPANY="$1"
 DOMAINS_FILE="$2"              # In-scope root domains, one per line
 COMPLIANCE_TYPE="${3:-SOC2}"   # SOC2, PCI-DSS, HIPAA, etc.
 
 compliance_audit() {
-    local AUDIT_DIR="compliance_${COMPLIANCE_TYPE}_$(date +%Y%m%d)"
+    local AUDIT_DIR
+    AUDIT_DIR="compliance_${COMPLIANCE_TYPE}_$(date +%Y%m%d)"
     mkdir -p "${AUDIT_DIR}"/{evidence/tls,reports}
     
     # Asset inventory: the in-scope domains, their subdomains, and what serves HTTP(S)
@@ -46,9 +47,9 @@ compliance_audit() {
             for header in strict-transport-security content-security-policy \
                           x-frame-options x-content-type-options; do
                 if grep -qi "^${header}:" <<< "$headers"; then
-                    row+=",✓"; ((score+=25))
+                    row+=",yes"; ((score+=25))
                 else
-                    row+=",✗"
+                    row+=",no"
                 fi
             done
             echo "${row},${score}/100" >> "$report"
@@ -176,7 +177,7 @@ EOF
     access_control_audit
     generate_report
     
-    echo "[✓] Evidence collected. See ${AUDIT_DIR}/reports/${COMPLIANCE_TYPE}_evidence_summary.md"
+    echo "[+] Evidence collected. See ${AUDIT_DIR}/reports/${COMPLIANCE_TYPE}_evidence_summary.md"
 }
 
 if [ -z "$COMPANY" ] || [ ! -s "$DOMAINS_FILE" ]; then

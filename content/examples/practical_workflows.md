@@ -1,25 +1,26 @@
-# 🔄 Practical ASM Workflows
+# Practical ASM Workflows
 
 This document provides step-by-step procedures for common ASM scenarios, from basic discovery to advanced enterprise implementations.
 
-## 📋 Workflow Index
+## Workflow Index
 
 | Workflow | Difficulty | Time | Use Case |
 |----------|------------|------|----------|
-| [New Domain Assessment](#-new-domain-assessment) | 🟢 Beginner | 30 min | Initial security review |
-| [Continuous Monitoring Setup](#-continuous-monitoring-setup) | 🟡 Intermediate | 2 hours | Ongoing surveillance |
-| [Incident Response Investigation](#-incident-response-investigation) | 🟡 Intermediate | 1 hour | Security incident analysis |
-| [Merger & Acquisition Due Diligence](#-merger--acquisition-due-diligence) | 🔴 Advanced | 4-8 hours | M&A security assessment |
-| [Bug Bounty Reconnaissance](#-bug-bounty-reconnaissance) | 🟡 Intermediate | 1-2 hours | Ethical hacking preparation |
-| [Cloud Migration Assessment](#-cloud-migration-assessment) | 🔴 Advanced | 3-6 hours | Pre-migration security review |
-| [Subdomain Takeover Sweep](#-subdomain-takeover-sweep) | 🟡 Intermediate | 45 min | Find dangling DNS before attackers do |
+| [New Domain Assessment](#new-domain-assessment) | Beginner | 30 min | Initial security review |
+| [Continuous Monitoring Setup](#continuous-monitoring-setup) | Intermediate | 2 hours | Ongoing surveillance |
+| [Incident Response Investigation](#incident-response-investigation) | Intermediate | 1 hour | Security incident analysis |
+| [Merger & Acquisition Due Diligence](#merger--acquisition-due-diligence) | Advanced | 4-8 hours | M&A security assessment |
+| [Bug Bounty Reconnaissance](#bug-bounty-reconnaissance) | Intermediate | 1-2 hours | Ethical hacking preparation |
+| [Cloud Migration Assessment](#cloud-migration-assessment) | Advanced | 3-6 hours | Pre-migration security review |
+| [Subdomain Takeover Sweep](#subdomain-takeover-sweep) | Intermediate | 45 min | Find dangling DNS before attackers do |
 
 ---
 
-## 🟢 New Domain Assessment
+## New Domain Assessment
 
 **Scenario:** Your organization has acquired a new domain or you need to assess a domain's security posture.
 
+**Difficulty:** Beginner  
 **Time Required:** 30 minutes  
 **Prerequisites:** Basic ASM tools installed  
 **Output:** Comprehensive security assessment report
@@ -27,12 +28,12 @@ This document provides step-by-step procedures for common ASM scenarios, from ba
 ### Step 1: Initial Information Gathering (5 minutes)
 
 ```bash
-# ⚠️ CRITICAL: Verify authorization before proceeding
-echo "🚨 AUTHORIZATION VERIFICATION 🚨"
+# CRITICAL: Verify authorization before proceeding
+echo "AUTHORIZATION VERIFICATION"
 echo "Do you own or have written permission to assess this domain? (y/N)"
 read -r auth_response
 if [[ ! "$auth_response" =~ ^[Yy]$ ]]; then
-    echo "❌ Assessment aborted - Authorization required"
+    echo "Error: Assessment aborted - Authorization required"
     exit 1
 fi
 
@@ -43,12 +44,12 @@ WORKDIR="domain_assessment_${DOMAIN}_${SCAN_DATE}"
 
 # Validate domain format
 if [[ ! "$DOMAIN" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{1,61}[a-zA-Z0-9]\.[a-zA-Z]{2,}$ ]]; then
-    echo "❌ Invalid domain format: $DOMAIN"
+    echo "Error: Invalid domain format: $DOMAIN"
     exit 1
 fi
 
-mkdir -p "$WORKDIR" || { echo "❌ Failed to create working directory"; exit 1; }
-cd "$WORKDIR" || { echo "❌ Failed to change to working directory"; exit 1; }
+mkdir -p "$WORKDIR" || { echo "Error: Failed to create working directory"; exit 1; }
+cd "$WORKDIR" || { echo "Error: Failed to change to working directory"; exit 1; }
 
 # Document the assessment
 cat > assessment_log.txt << EOF
@@ -59,7 +60,7 @@ Purpose: Initial security assessment
 Authorization: Verified $(date)
 EOF
 
-echo "✅ Assessment setup completed for: $DOMAIN"
+echo "Assessment setup completed for: $DOMAIN"
 ```
 
 ### Step 2: Passive Reconnaissance (10 minutes)
@@ -72,18 +73,19 @@ echo "[+] Discovering subdomains (passive reconnaissance)..." | tee -a assessmen
 
 # Check if tools are available
 if ! command -v subfinder &> /dev/null; then
-    echo "⚠️ Warning: subfinder not found, skipping..." | tee -a assessment_log.txt
+    echo "Warning: subfinder not found, skipping..." | tee -a assessment_log.txt
 else
     echo "   Running subfinder..." | tee -a assessment_log.txt
-    subfinder -d "$DOMAIN" -all -silent > subdomains_subfinder.txt || echo "⚠️ subfinder failed" | tee -a assessment_log.txt
+    subfinder -d "$DOMAIN" -all -silent > subdomains_subfinder.txt || echo "Warning: subfinder failed" | tee -a assessment_log.txt
 fi
 
 if ! command -v amass &> /dev/null; then
-    echo "⚠️ Warning: amass not found, skipping..." | tee -a assessment_log.txt
+    echo "Warning: amass not found, skipping..." | tee -a assessment_log.txt
 else
     echo "   Running amass (passive only)..." | tee -a assessment_log.txt
     # Use passive only to avoid triggering security alerts
-    amass enum -passive -d "$DOMAIN" -o subdomains_amass.txt || echo "⚠️ amass failed" | tee -a assessment_log.txt
+    { amass enum -d "$DOMAIN" > /dev/null && \
+        amass subs -names -d "$DOMAIN" -o subdomains_amass.txt; } || echo "Warning: amass failed" | tee -a assessment_log.txt
 fi
 
 # Certificate transparency search
@@ -110,13 +112,13 @@ echo "=== PHASE 2: ACTIVE DISCOVERY ===" | tee -a assessment_log.txt
 echo "[+] Identifying live hosts (with rate limiting)..." | tee -a assessment_log.txt
 
 if [[ ! -f "all_subdomains.txt" ]] || [[ ! -s "all_subdomains.txt" ]]; then
-    echo "❌ No subdomains found to test" | tee -a assessment_log.txt
+    echo "Error: No subdomains found to test" | tee -a assessment_log.txt
     exit 1
 fi
 
 SUBDOMAIN_COUNT=$(wc -l < all_subdomains.txt)
 if [[ $SUBDOMAIN_COUNT -gt 100 ]]; then
-    echo "⚠️ Warning: $SUBDOMAIN_COUNT subdomains found. This may take a while and could trigger rate limiting." | tee -a assessment_log.txt
+    echo "Warning: $SUBDOMAIN_COUNT subdomains found. This may take a while and could trigger rate limiting." | tee -a assessment_log.txt
     echo "Consider reducing scope or using slower rate limiting. Continue? (y/N)"
     read -r continue_response
     if [[ ! "$continue_response" =~ ^[Yy]$ ]]; then
@@ -126,13 +128,13 @@ if [[ $SUBDOMAIN_COUNT -gt 100 ]]; then
 fi
 
 if ! command -v httpx &> /dev/null; then
-    echo "❌ httpx not found - required for live host detection" | tee -a assessment_log.txt
+    echo "Error: httpx not found - required for live host detection" | tee -a assessment_log.txt
     exit 1
 fi
 
 # Use rate limiting to be respectful
 httpx -l all_subdomains.txt -silent -status-code -title -tech-detect -rate-limit 10 > live_hosts.txt || {
-    echo "❌ httpx failed" | tee -a assessment_log.txt
+    echo "Error: httpx failed" | tee -a assessment_log.txt
     exit 1
 }
 
@@ -147,10 +149,10 @@ cut -d' ' -f1 live_hosts.txt | sed -E 's#^[a-z]+://##; s#[:/].*$##' | sort -u > 
 echo "[+] Scanning for open ports (respectful timing)..." | tee -a assessment_log.txt
 
 if [[ $LIVE_COUNT -eq 0 ]]; then
-    echo "⚠️ No live hosts found - skipping port scanning" | tee -a assessment_log.txt
+    echo "Warning: No live hosts found - skipping port scanning" | tee -a assessment_log.txt
 else
     if [[ $LIVE_COUNT -gt 20 ]]; then
-        echo "⚠️ Warning: $LIVE_COUNT live hosts found. Port scanning may take significant time." | tee -a assessment_log.txt
+        echo "Warning: $LIVE_COUNT live hosts found. Port scanning may take significant time." | tee -a assessment_log.txt
         echo "Consider reducing scope. Continue with port scanning? (y/N)"
         read -r port_scan_response
         if [[ ! "$port_scan_response" =~ ^[Yy]$ ]]; then
@@ -159,14 +161,14 @@ else
             # Use respectful timing to avoid overwhelming targets
             echo "   Running respectful port scan..." | tee -a assessment_log.txt
             nmap -iL live_hostnames.txt --top-ports 100 -T2 --max-rate 50 -oN port_scan.txt || {
-                echo "⚠️ Port scan failed or interrupted" | tee -a assessment_log.txt
+                echo "Warning: Port scan failed or interrupted" | tee -a assessment_log.txt
             }
         fi
     else
         # Smaller scope - proceed with caution
         echo "   Running port scan on $LIVE_COUNT hosts..." | tee -a assessment_log.txt
         nmap -iL live_hostnames.txt --top-ports 100 -T2 --max-rate 50 -oN port_scan.txt || {
-            echo "⚠️ Port scan failed" | tee -a assessment_log.txt
+            echo "Warning: Port scan failed" | tee -a assessment_log.txt
         }
     fi
 
@@ -174,10 +176,10 @@ else
     if [[ -f "port_scan.txt" ]] && grep -q "open" port_scan.txt; then
         echo "[+] Fingerprinting services on open ports..." | tee -a assessment_log.txt
         nmap -iL live_hostnames.txt -sV --top-ports 50 -T2 --max-rate 25 -oN service_scan.txt || {
-            echo "⚠️ Service fingerprinting failed" | tee -a assessment_log.txt
+            echo "Warning: Service fingerprinting failed" | tee -a assessment_log.txt
         }
     else
-        echo "⚠️ No open ports found or port scan failed - skipping service fingerprinting" | tee -a assessment_log.txt
+        echo "Warning: No open ports found or port scan failed - skipping service fingerprinting" | tee -a assessment_log.txt
     fi
 fi
 ```
@@ -191,11 +193,11 @@ echo "=== PHASE 3: VISUAL RECONNAISSANCE ===" | tee -a assessment_log.txt
 echo "[+] Capturing screenshots..." | tee -a assessment_log.txt
 
 if [[ $LIVE_COUNT -eq 0 ]]; then
-    echo "⚠️ No live hosts found - skipping screenshots" | tee -a assessment_log.txt
+    echo "Warning: No live hosts found - skipping screenshots" | tee -a assessment_log.txt
     SCREENSHOT_COUNT=0
 else
     if ! command -v gowitness &> /dev/null; then
-        echo "⚠️ gowitness not found - skipping screenshots" | tee -a assessment_log.txt
+        echo "Warning: gowitness not found - skipping screenshots" | tee -a assessment_log.txt
         SCREENSHOT_COUNT=0
     else
         # Create screenshots directory
@@ -203,8 +205,9 @@ else
         
         # Add delay between screenshots to be respectful
         echo "   Taking screenshots with delays (being respectful)..." | tee -a assessment_log.txt
-        gowitness file -f <(cut -d' ' -f1 live_hosts.txt) --disable-logging --delay 2 || {
-            echo "⚠️ Screenshot capture failed or interrupted" | tee -a assessment_log.txt
+        cut -d' ' -f1 live_hosts.txt | gowitness scan file -f - -s screenshots \
+            --screenshot-format png --delay 2 --write-db --quiet || {
+            echo "Warning: Screenshot capture failed or interrupted" | tee -a assessment_log.txt
         }
         
         SCREENSHOT_COUNT=$(ls screenshots/*.png 2>/dev/null | wc -l)
@@ -212,7 +215,7 @@ else
         
         # Generate visual report if screenshots were taken
         if [[ $SCREENSHOT_COUNT -gt 0 ]]; then
-            gowitness report generate || echo "⚠️ Report generation failed" | tee -a assessment_log.txt
+            gowitness report generate --zip-name gowitness-report.zip || echo "Warning: Report generation failed" | tee -a assessment_log.txt
         fi
     fi
 fi
@@ -272,7 +275,7 @@ $(grep "open" port_scan.txt | cut -d'/' -f1 | sort -n | uniq -c | sort -nr | hea
 4. **Responsible disclosure** of any security issues found
 5. **Documentation** of all remediation efforts
 
-## ⚠️ Important Reminders
+## Important Reminders
 
 - All scanning was performed with proper authorization
 - Rate limiting was used to avoid overwhelming target systems
@@ -281,15 +284,16 @@ $(grep "open" port_scan.txt | cut -d'/' -f1 | sort -n | uniq -c | sort -nr | hea
 - Follow-up assessments require renewed authorization
 EOF
 
-echo "✅ Assessment completed! Check assessment_summary.md for results"
+echo "Assessment completed! Check assessment_summary.md for results"
 ```
 
 ---
 
-## 🟡 Continuous Monitoring Setup
+## Continuous Monitoring Setup
 
 **Scenario:** Establish ongoing monitoring for changes in your attack surface.
 
+**Difficulty:** Intermediate  
 **Time Required:** 2 hours  
 **Prerequisites:** Intermediate ASM knowledge  
 **Output:** Automated monitoring system with alerting
@@ -346,7 +350,8 @@ while IFS= read -r domain; do
     
     # Screenshots
     mkdir -p "$BASELINE_DIR/${domain}_screenshots"
-    gowitness file -f <(cut -d' ' -f1 "$BASELINE_DIR/${domain}_live_hosts.txt") --screenshot-path "$BASELINE_DIR/${domain}_screenshots/"
+    cut -d' ' -f1 "$BASELINE_DIR/${domain}_live_hosts.txt" | \
+        gowitness scan file -f - -s "$BASELINE_DIR/${domain}_screenshots" --quiet
     
 done < data/domains.txt
 
@@ -438,7 +443,7 @@ fi
 if [ -n "$SLACK_WEBHOOK" ]; then
     CHANGES=$(cat "$CHANGE_FILE")
     curl -X POST -H 'Content-type: application/json' \
-        --data "{\"text\":\"🚨 ASM Alert: Changes Detected\\n\`\`\`$CHANGES\`\`\`\"}" \
+        --data "{\"text\":\"ASM Alert: Changes Detected\\n\`\`\`$CHANGES\`\`\`\"}" \
         "$SLACK_WEBHOOK"
 fi
 
@@ -467,10 +472,11 @@ chmod +x scripts/setup_cron.sh
 
 ---
 
-## 🟡 Incident Response Investigation
+## Incident Response Investigation
 
 **Scenario:** A security incident has occurred and you need to quickly assess the attack surface for potential entry points.
 
+**Difficulty:** Intermediate  
 **Time Required:** 1 hour  
 **Prerequisites:** Incident details, affected domains  
 **Output:** Rapid attack surface assessment
@@ -495,9 +501,10 @@ Investigator: $(whoami)
 EOF
 
 # Rapid subdomain discovery
-echo "🔍 Rapid asset discovery..."
+echo "Rapid asset discovery..."
 subfinder -d "$AFFECTED_DOMAIN" -all -silent > subdomains.txt
-amass enum -passive -d "$AFFECTED_DOMAIN" -timeout 5 -o subdomains_amass.txt
+amass enum -d "$AFFECTED_DOMAIN" -timeout 5 > /dev/null
+amass subs -names -d "$AFFECTED_DOMAIN" -o subdomains_amass.txt
 
 # Combine results
 cat subdomains*.txt | sort -u > all_assets.txt
@@ -508,11 +515,11 @@ echo "Found $(wc -l < all_assets.txt) total assets"
 
 ```bash
 # Quick live host detection
-echo "🌐 Identifying live services..."
+echo "Identifying live services..."
 httpx -l all_assets.txt -silent -status-code -title -tech-detect -threads 50 > live_services.txt
 
 # Identify high-risk services
-echo "⚠️ Identifying high-risk services..."
+echo "Warning: Identifying high-risk services..."
 grep -E "(admin|login|dashboard|api|dev|test|staging)" live_services.txt > high_risk_services.txt
 
 # Check for common vulnerable applications
@@ -527,15 +534,15 @@ grep -iE "(jenkins|gitlab|jira|confluence|wordpress|drupal|phpmyadmin)" live_ser
 cut -d' ' -f1 live_services.txt | sed -E 's#^[a-z]+://##; s#[:/].*$##' | sort -u > live_hostnames.txt
 
 # Fast port scan on live hosts
-echo "🔌 Scanning critical ports..."
+echo "Scanning critical ports..."
 nmap -iL live_hostnames.txt -p 22,23,80,443,3389,5432,3306,1433,6379,9200 -T4 -oN critical_ports.txt
 
 # Look for exposed databases and admin services
-echo "🗄️ Checking for exposed databases..."
+echo "Checking for exposed databases..."
 nmap -iL live_hostnames.txt -p 3306,5432,1433,27017,6379,9200 -sV -T4 -oN database_scan.txt
 
 # Check for remote access services
-echo "🔐 Checking remote access services..."
+echo "Checking remote access services..."
 nmap -iL live_hostnames.txt -p 22,23,3389,5900 -sV -T4 -oN remote_access.txt
 ```
 
@@ -584,15 +591,16 @@ $(grep "open" remote_access.txt)
 - Review recent changes to exposed services
 EOF
 
-echo "📄 Incident assessment completed: incident_assessment.md"
+echo "Incident assessment completed: incident_assessment.md"
 ```
 
 ---
 
-## 🔴 Merger & Acquisition Due Diligence
+## Merger & Acquisition Due Diligence
 
 **Scenario:** Your organization is acquiring another company and needs a comprehensive security assessment of their digital assets.
 
+**Difficulty:** Advanced  
 **Time Required:** 4-8 hours  
 **Prerequisites:** Target company domains, advanced ASM skills  
 **Output:** Comprehensive security due diligence report
@@ -613,11 +621,12 @@ echo "$DOMAINS" | tr ',' '\n' > discovery/domains.txt
 
 # Comprehensive subdomain discovery
 while IFS= read -r domain; do
-    echo "🔍 Comprehensive discovery for: $domain"
+    echo "Comprehensive discovery for: $domain"
     
     # Multiple subdomain sources
     subfinder -d "$domain" -all -silent > "discovery/${domain}_subfinder.txt"
-    amass enum -active -d "$domain" -brute -o "discovery/${domain}_amass.txt"
+    amass enum -active -brute -d "$domain" > /dev/null
+    amass subs -names -d "$domain" -o "discovery/${domain}_amass.txt"
     
     # Certificate transparency
     curl -s "https://crt.sh/?q=%.${domain}&output=json" | jq -r '.[].name_value' | sort -u > "discovery/${domain}_ct.txt"
@@ -638,11 +647,11 @@ cat discovery/*_all_subdomains.txt | sort -u > discovery/all_assets.txt
 
 ```bash
 # Comprehensive technology detection
-echo "🔧 Analyzing technology stacks..."
+echo "Analyzing technology stacks..."
 httpx -l discovery/all_assets.txt -tech-detect -status-code -title -content-length -response-time > analysis/tech_stack.txt
 
 # Identify technology patterns
-echo "📊 Technology summary:"
+echo "Technology summary:"
 grep -o 'tech:\[[^]]*\]' analysis/tech_stack.txt | sort | uniq -c | sort -nr > analysis/tech_summary.txt
 
 # Look for outdated or vulnerable technologies
@@ -657,11 +666,11 @@ grep -iE "(wordpress|drupal|joomla|php|apache|nginx|iis)" analysis/tech_stack.tx
 cut -d' ' -f1 analysis/tech_stack.txt | sed -E 's#^[a-z]+://##; s#[:/].*$##' | sort -u > analysis/live_hostnames.txt
 
 # Comprehensive port scanning
-echo "🔌 Comprehensive port analysis..."
+echo "Comprehensive port analysis..."
 nmap -iL analysis/live_hostnames.txt -sS -sV -O --top-ports 1000 -T4 -oA analysis/comprehensive_scan
 
 # Look for security misconfigurations
-echo "⚠️ Checking for security issues..."
+echo "Warning: Checking for security issues..."
 
 # Check for exposed admin interfaces
 grep -iE "(admin|login|dashboard|panel|cpanel|phpmyadmin)" analysis/tech_stack.txt > analysis/admin_interfaces.txt
@@ -705,7 +714,7 @@ $(head -20 analysis/tech_summary.txt)
 
 ## Security Findings
 
-### 🔴 Critical Issues
+### Critical Issues
 
 #### Exposed Administrative Interfaces
 $(cat analysis/admin_interfaces.txt | head -10)
@@ -716,10 +725,10 @@ $(grep "open" analysis/database_exposure.txt)
 #### Development Environment Exposure
 $(cat analysis/dev_environments.txt | head -10)
 
-### 🟡 Medium Risk Issues
+### Medium Risk Issues
 
-#### Outdated Technologies
-$(grep -iE "(php/[4-7]|apache/[1-2]|nginx/1\.[0-9])" analysis/tech_stack.txt)
+#### End-of-Life Software
+$(grep -iE '(php[/:]([4-7]|8\.[01])\.|apache( http server)?[/:](1|2\.[0-2])\.|nginx[/:]1\.([0-9]|1[0-9]|2[0-3])\.)' analysis/tech_stack.txt)
 
 #### Cloud Storage Exposure
 $(cat analysis/cloud_storage.txt)
@@ -738,17 +747,10 @@ $(cat analysis/cloud_storage.txt)
 3. Conduct vulnerability assessments
 4. Implement monitoring and logging
 
-## Financial Impact Considerations
+## Remediation Effort
 
-### Immediate Costs
-- Emergency security remediation: \$50,000 - \$200,000
-- Security tool implementation: \$25,000 - \$100,000
-- Compliance gap remediation: \$100,000 - \$500,000
-
-### Ongoing Costs
-- Additional security staff: \$150,000 - \$300,000/year
-- Security tool licensing: \$50,000 - \$150,000/year
-- Compliance maintenance: \$75,000 - \$200,000/year
+Estimate the cost of each high-priority item with the target's engineering team. It
+depends on their stack and staffing, so this report doesn't guess at figures.
 
 ## Recommendations
 
@@ -781,15 +783,16 @@ $(cat analysis/cloud_storage.txt)
 [See evidence/ directory]
 EOF
 
-echo "📄 M&A assessment completed: reports/ma_security_assessment.md"
+echo "M&A assessment completed: reports/ma_security_assessment.md"
 ```
 
 ---
 
-## 🟡 Bug Bounty Reconnaissance
+## Bug Bounty Reconnaissance
 
 **Scenario:** You're participating in a bug bounty program and need to efficiently map the target's attack surface.
 
+**Difficulty:** Intermediate  
 **Time Required:** 1-2 hours  
 **Prerequisites:** Bug bounty program scope, intermediate skills  
 **Output:** Comprehensive target reconnaissance
@@ -833,11 +836,12 @@ echo "$SCOPE_DOMAINS" | tr ',' '\n' | sed 's/\*\.//g' > recon/root_domains.txt
 ```bash
 # Multi-source subdomain enumeration
 while IFS= read -r domain; do
-    echo "🎯 Enumerating: $domain"
+    echo "Enumerating: $domain"
     
     # Passive sources
     subfinder -d "$domain" -all -silent > "recon/${domain}_subfinder.txt"
-    amass enum -passive -d "$domain" -o "recon/${domain}_amass.txt"
+    amass enum -d "$domain" > /dev/null
+    amass subs -names -d "$domain" -o "recon/${domain}_amass.txt"
     
     # Certificate transparency
     curl -s "https://crt.sh/?q=%.${domain}&output=json" | jq -r '.[].name_value' | sort -u > "recon/${domain}_ct.txt"
@@ -859,11 +863,11 @@ echo "Found $(wc -l < recon/all_subdomains.txt) total subdomains"
 
 ```bash
 # Identify live targets with detailed information
-echo "🌐 Identifying live targets..."
+echo "Identifying live targets..."
 httpx -l recon/all_subdomains.txt -tech-detect -status-code -title -content-length -response-time -follow-redirects > analysis/live_targets.txt
 
 # Filter for interesting targets
-echo "🎯 Filtering interesting targets..."
+echo "Filtering interesting targets..."
 
 # Web applications (potential for XSS, SQLi, etc.)
 grep -E "(200|403)" analysis/live_targets.txt | grep -v "404\|301\|302" > targets/web_apps.txt
@@ -882,7 +886,7 @@ grep -iE "(dev|test|staging|uat|beta)" analysis/live_targets.txt > targets/dev_e
 
 ```bash
 # Analyze technology stacks for known vulnerabilities
-echo "🔧 Profiling technologies..."
+echo "Profiling technologies..."
 
 # Extract technology information
 grep -o 'tech:\[[^]]*\]' analysis/live_targets.txt | sort | uniq -c | sort -nr > analysis/tech_profile.txt
@@ -901,7 +905,7 @@ httpx -l <(cut -d' ' -f1 targets/web_apps.txt) -include-response-header -tech-de
 cat > targets/priority_targets.md << EOF
 # Bug Bounty Target Prioritization
 
-## 🔴 High Priority Targets
+## High Priority Targets
 
 ### Admin Interfaces
 $(cat targets/admin_interfaces.txt | head -10)
@@ -912,7 +916,7 @@ $(cat targets/api_endpoints.txt | head -10)
 ### Development Environments
 $(cat targets/dev_environments.txt | head -5)
 
-## 🟡 Medium Priority Targets
+## Medium Priority Targets
 
 ### CMS/Framework Applications
 $(cat targets/cms_frameworks.txt | head -10)
@@ -941,15 +945,16 @@ $(cat targets/web_apps.txt | head -15)
 - Respect rate limits and scope
 EOF
 
-echo "🎯 Target prioritization completed: targets/priority_targets.md"
+echo "Target prioritization completed: targets/priority_targets.md"
 ```
 
 ---
 
-## 🔴 Cloud Migration Assessment
+## Cloud Migration Assessment
 
 **Scenario:** Your organization is migrating to the cloud and needs to assess the security implications of the current and future attack surface.
 
+**Difficulty:** Advanced  
 **Time Required:** 3-6 hours  
 **Prerequisites:** The AWS CLI configured with read-only credentials for the target account (the `SecurityAudit` or `ReadOnlyAccess` managed policy is enough), plus `jq` and [cdncheck](../tools/modern_tools.md#cdncheck)  
 **Output:** An inventory of the cloud estate, the exposure it creates, and the DNS that no longer matches it
@@ -965,7 +970,7 @@ echo "🎯 Target prioritization completed: targets/priority_targets.md"
 ### Step 1: Set Up and Confirm Scope (15 minutes)
 
 ```bash
-# ⚠️ Only assess accounts and domains you own or are explicitly authorized to test
+# Only assess accounts and domains you own or are explicitly authorized to test
 MIGRATION_PROJECT="CloudMigration2025"
 CURRENT_DOMAINS="legacy.example.com,portal.example.com,api.example.com"   # names being migrated
 
@@ -1100,7 +1105,7 @@ comm -23 current/legacy_names.txt cloud/dns_names.txt > analysis/not_in_cloud_dn
 Triage `a_records_outside_account.tsv` by provider: an IP in your on-premises ranges is a
 system that hasn't migrated yet; one that `cdncheck` places in a cloud provider's range is
 most likely a released address and should be removed or reclaimed now. Run the
-[Subdomain Takeover Sweep](#-subdomain-takeover-sweep) against the names in
+[Subdomain Takeover Sweep](#subdomain-takeover-sweep) against the names in
 `dangling_s3_cnames.tsv` before you delete them, to confirm the exposure.
 
 ### Step 6: Report (30 minutes)
@@ -1136,10 +1141,11 @@ changes, not just once at the end.
 
 ---
 
-## 🟡 Subdomain Takeover Sweep
+## Subdomain Takeover Sweep
 
 **Scenario:** A subdomain's DNS still points at a third-party service — a GitHub Pages site, a cloud bucket, a SaaS app — that nobody holds any more. Whoever claims it next can serve content on your domain. You want to find those records first.
 
+**Difficulty:** Intermediate  
 **Time Required:** 45 minutes  
 **Prerequisites:** alterx, puredns (with massdns), dnsx, and subzy installed — see the [Modern ASM Toolchain](../tools/modern_tools.md); a list of your known subdomains  
 **Output:** Takeover-prone subdomains with their DNS targets, a findings record, and alerts for new cases on later runs
@@ -1151,7 +1157,7 @@ changes, not just once at the end.
 ### Step 1: Set Up and Confirm Scope (5 minutes)
 
 ```bash
-# ⚠️ Only sweep domains you own or are explicitly authorized to test
+# Only sweep domains you own or are explicitly authorized to test
 DOMAIN="example.com"
 KNOWN="/path/to/known-subdomains.txt"   # one per line: your asset inventory, or the
                                         # subdomain list from New Domain Assessment

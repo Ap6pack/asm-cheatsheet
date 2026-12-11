@@ -10,7 +10,6 @@ interface CommandData {
   name: string;
   kind: "tool" | "technique";
   category: string;
-  categoryEmoji: string;
   code: string;
   language: string;
   description: string;
@@ -29,13 +28,7 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
 
   // Derive categories and tools
   const categories = React.useMemo(() => {
-    const map = new Map<string, string>();
-    for (const cmd of commands) {
-      if (!map.has(cmd.category)) {
-        map.set(cmd.category, cmd.categoryEmoji);
-      }
-    }
-    return Array.from(map.entries());
+    return Array.from(new Set(commands.map((cmd) => cmd.category)));
   }, [commands]);
 
   const sections = React.useMemo(() => {
@@ -67,14 +60,11 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
   const grouped = React.useMemo(() => {
     const map = new Map<
       string,
-      { emoji: string; tools: Map<string, CommandData[]> }
+      { tools: Map<string, CommandData[]> }
     >();
     for (const cmd of filtered) {
       if (!map.has(cmd.category)) {
-        map.set(cmd.category, {
-          emoji: cmd.categoryEmoji,
-          tools: new Map(),
-        });
+        map.set(cmd.category, { tools: new Map() });
       }
       const cat = map.get(cmd.category)!;
       if (!cat.tools.has(cmd.name)) {
@@ -121,7 +111,7 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
           >
             All Categories
           </button>
-          {categories.map(([cat, emoji]) => (
+          {categories.map((cat) => (
             <button
               key={cat}
               onClick={() =>
@@ -133,7 +123,7 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
                   : "bg-[var(--muted)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
               }`}
             >
-              {emoji} {cat}
+              {cat}
             </button>
           ))}
         </div>
@@ -182,7 +172,7 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
             id={category.toLowerCase().replace(/\s+/g, "-")}
           >
             <h2 className="text-2xl font-semibold mb-4">
-              {data.emoji} {category}
+              {category}
             </h2>
             {Array.from(data.tools.entries()).map(([name, cmds]) => (
               <div

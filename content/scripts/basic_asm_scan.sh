@@ -6,7 +6,7 @@ set -e
 
 # Legal warning
 cat << 'EOF'
-🚨 LEGAL WARNING 🚨
+LEGAL WARNING
 This script performs network reconnaissance that may be detected as malicious activity.
 Only use on domains you own or have explicit written permission to test.
 Unauthorized scanning may violate computer fraud laws in your jurisdiction.
@@ -23,15 +23,15 @@ fi
 
 # Authorization check
 echo ""
-echo "⚠️  AUTHORIZATION CHECK ⚠️"
+echo "AUTHORIZATION CHECK"
 echo "Do you own or have written permission to scan $DOMAIN? (y/N)"
 read -r auth_response
 if [[ ! "$auth_response" =~ ^[Yy]$ ]]; then
-    echo "❌ Scan aborted - Authorization required"
+    echo "Error: Scan aborted - Authorization required"
     echo "Only scan targets you own or have explicit permission to test"
     exit 1
 fi
-echo "✅ Authorization verified"
+echo "Authorization verified"
 
 echo "[+] Starting ASM scan for: $DOMAIN"
 echo "[+] Output directory: $OUTPUT_DIR"
@@ -42,10 +42,11 @@ mkdir -p "$OUTPUT_DIR"
 # Step 1: Subdomain Discovery
 echo "[+] Step 1: Discovering subdomains..."
 if command -v amass &> /dev/null; then
-    amass enum -passive -d "$DOMAIN" -o "$OUTPUT_DIR/subdomains.txt"
+    amass enum -d "$DOMAIN" > /dev/null
+    amass subs -names -d "$DOMAIN" -o "$OUTPUT_DIR/subdomains.txt"
     echo "    Found $(wc -l < "$OUTPUT_DIR/subdomains.txt") subdomains"
 else
-    echo "    [!] Amass not found. Install with: go install github.com/owasp-amass/amass/v4/...@master"
+    echo "    [!] Amass not found. Install with: go install -v github.com/owasp-amass/amass/v5/cmd/amass@latest"
 fi
 
 # Step 2: Find Live Hosts

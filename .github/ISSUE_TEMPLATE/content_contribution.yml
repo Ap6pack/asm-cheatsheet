@@ -1,4 +1,4 @@
-name: Content Suggestion
+name: Content suggestion
 description: Suggest a new tool, technique, quiz question, module, or improvement to existing content
 labels: ["content", "enhancement"]
 body:

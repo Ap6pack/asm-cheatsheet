@@ -2,7 +2,7 @@
 
 Tools for discovering misconfigurations and exposed assets in cloud environments.
 
-## ☁️ Cloud Security Overview
+## Cloud Security Overview
 
 Cloud enumeration is critical for ASM because:
 - Cloud assets are often forgotten or misconfigured
@@ -11,7 +11,7 @@ Cloud enumeration is critical for ASM because:
 - Cloud services expand attack surface rapidly
 - Many organizations lack visibility into cloud assets
 
-## 🔍 CloudEnum
+## CloudEnum
 **Purpose:** Multi-cloud asset enumeration for AWS, Azure, and GCP  
 **Difficulty:** Beginner to Intermediate  
 **Link:** https://github.com/initstring/cloud_enum  
@@ -143,7 +143,7 @@ python3 cloud_enum.py -k company --gcp-only
 {keyword}-notification
 ```
 
-## 🛡️ Scout Suite
+## Scout Suite
 **Purpose:** Multi-cloud security auditing and misconfiguration detection  
 **Difficulty:** Intermediate to Advanced  
 **Link:** https://github.com/nccgroup/ScoutSuite  
@@ -216,7 +216,7 @@ scout aws --ruleset-name custom_rules.json
 scout aws --list-services
 ```
 
-## ⚔️ Pacu
+## Pacu
 **Purpose:** AWS exploitation framework for penetration testing  
 **Difficulty:** Advanced  
 **Link:** https://github.com/RhinoSecurityLabs/pacu  
@@ -224,20 +224,11 @@ scout aws --list-services
 
 **Installation:**
 ```bash
-# Clone repository
-git clone https://github.com/RhinoSecurityLabs/pacu.git
-cd pacu
-pip3 install -r requirements.txt
-
-# Install Pacu
-python3 install.py
+pipx install pacu
 ```
 
-**Basic Usage:**
-```bash
-# Start Pacu
-python3 pacu.py
-
+**Basic Usage:** run `pacu`, then use its console:
+```text
 # Create new session
 Pacu (no session) > new_session session_name
 
@@ -255,7 +246,7 @@ Pacu (session_name) > run module_name
 ```
 
 **Common Modules:**
-```bash
+```text
 # AWS account enumeration
 run iam__enum_users_roles_policies_groups
 
@@ -279,21 +270,21 @@ run iam__privesc_scan
 ```
 
 **Session Management:**
-```bash
+```text
 # List sessions
 list_sessions
 
 # Switch session
 swap_session session_name
 
-# Export session data
-export_keys
+# Import keys from an AWS CLI profile
+import_keys profile_name
 
-# Import session data
-import_keys
+# Export the session's keys to an AWS CLI profile
+export_keys
 ```
 
-## 🪣 S3 Bucket Tools
+## S3 Bucket Tools
 
 ### AWS CLI S3 Commands
 ```bash
@@ -311,33 +302,36 @@ aws s3api get-bucket-policy --bucket bucket-name --no-sign-request
 ```
 
 ### S3Scanner
+
+S3Scanner 3 is a Go rewrite. The Python package on PyPI (`pip install s3scanner`) is
+the old 2.x release from 2021 and takes different arguments.
+
 ```bash
 # Install
-pip install s3scanner
+go install -v github.com/sa7mon/s3scanner@latest
 
-# Scan for open buckets
-s3scanner scan --buckets-file bucket_names.txt
+# Check one bucket: does it exist, and what can anonymous and authenticated users do?
+s3scanner -bucket bucket-name
 
-# Check specific bucket
-s3scanner scan --bucket bucket-name
+# Check every name in a file
+s3scanner -bucket-file bucket_names.txt -threads 8
 
-# Dump bucket contents
-s3scanner dump --bucket bucket-name
+# Also list the objects in readable buckets (slow on large buckets)
+s3scanner -bucket bucket-name -enumerate
+
+# Other S3-compatible providers: gcp, digitalocean, linode, dreamhost, scaleway, wasabi
+# (custom needs a config file)
+s3scanner -provider gcp -bucket-file bucket_names.txt
+
+# JSON lines, for jq
+s3scanner -bucket-file bucket_names.txt -json > s3scanner.jsonl
 ```
 
-### Bucket Stream
-```bash
-# Install
-go install github.com/eth0izzle/bucket-stream@latest
+> Bucket Stream, which watched the CertStream feed for new bucket names, has not been
+> updated since 2020. For names tied to an organisation, generate candidates from its
+> domains and brand names and check them with S3Scanner or cloud_enum instead.
 
-# Monitor for new buckets
-bucket-stream --only-interesting
-
-# Save to file
-bucket-stream --only-interesting > new_buckets.txt
-```
-
-## 🔧 Advanced Cloud Enumeration
+## Advanced Cloud Enumeration
 
 ### Multi-Cloud Asset Discovery Script
 ```bash
@@ -507,7 +501,7 @@ if __name__ == "__main__":
     main()
 ```
 
-## 🚨 Troubleshooting
+## Troubleshooting
 
 ### Common Issues
 
@@ -587,7 +581,7 @@ export -f check_bucket
 cat bucket_names.txt | xargs -n1 -P20 -I {} bash -c 'check_bucket {}'
 ```
 
-## 📊 Integration Examples
+## Integration Examples
 
 ### Complete Cloud ASM Workflow
 ```bash

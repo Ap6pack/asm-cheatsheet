@@ -1,0 +1,11 @@
+# Normalise line endings in the repository; check out with LF everywhere so
+# shell scripts run unchanged on every platform.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+
+# Keep generated lockfiles out of diffs and language statistics.
+website/pnpm-lock.yaml linguist-generated=true -diff

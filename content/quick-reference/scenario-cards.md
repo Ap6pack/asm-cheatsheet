@@ -1,10 +1,10 @@
-# 🎯 ASM Scenario-Based Command Cards
+# ASM Scenario-Based Command Cards
 
 **Professional-grade reference for real-world situations**
 
 ---
 
-## 🚨 SCENARIO 1: Incident Response - Rapid Asset Discovery
+## SCENARIO 1: Incident Response - Rapid Asset Discovery
 **Time Critical: Complete assessment in under 30 minutes**
 
 ### Phase 1: Immediate Discovery (5 minutes)
@@ -24,7 +24,7 @@ Run it as root for a faster SYN port scan; otherwise nmap uses a full TCP connec
 ```bash
 #!/bin/bash
 # INCIDENT RESPONSE RAPID DISCOVERY
-# ⚠️ Only scan domains you own or are authorized to assess
+# Only scan domains you own or are authorized to assess
 DOMAIN="$1"
 INCIDENT_ID="${2:-INC-$(date +%Y%m%d-%H%M%S)}"
 OUTPUT_DIR="incident_${INCIDENT_ID}"
@@ -36,11 +36,11 @@ fi
 
 # Stop now rather than halfway through if a required tool is missing
 for tool in subfinder httpx dnsx nmap jq curl; do
-    command -v "$tool" &>/dev/null || { echo "❌ Missing required tool: $tool" >&2; exit 1; }
+    command -v "$tool" &>/dev/null || { echo "Error: Missing required tool: $tool" >&2; exit 1; }
 done
 
 # Create incident workspace
-mkdir -p "${OUTPUT_DIR}" || { echo "❌ Failed to create directory" >&2; exit 1; }
+mkdir -p "${OUTPUT_DIR}" || { echo "Error: Failed to create directory" >&2; exit 1; }
 cd "${OUTPUT_DIR}" || exit 1
 
 # Log incident details
@@ -59,7 +59,8 @@ DOMAIN_RE="${DOMAIN//./\\.}"
 {
     timeout 120 subfinder -d "${DOMAIN}" -all -silent < /dev/null &
     if command -v amass &>/dev/null; then
-        timeout 120 amass enum -passive -d "${DOMAIN}" -timeout 2 < /dev/null &
+        { timeout 120 amass enum -d "${DOMAIN}" -timeout 2 < /dev/null > /dev/null
+          amass subs -names -nocolor -d "${DOMAIN}"; } &
     fi
     # crt.sh is often slow or down; a failed lookup must not stop the others
     timeout 120 curl -s "https://crt.sh/?q=%25.${DOMAIN}&output=json" | \
@@ -104,7 +105,7 @@ grep -E "[ ,](23|445|1433|3306|3389|5432|5900|6379|9200|27017)/open" \
     critical_ports.txt > HIGH_RISK.txt
 
 if [ -s HIGH_RISK.txt ]; then
-    echo "⚠️ HIGH RISK SERVICES EXPOSED:" | tee -a incident.log
+    echo "Warning: HIGH RISK SERVICES EXPOSED:" | tee -a incident.log
     tee -a incident.log < HIGH_RISK.txt
 fi
 ```
@@ -167,7 +168,7 @@ log "Assessment complete. See ${OUTPUT_DIR}/INCIDENT_SUMMARY.md"
 
 ---
 
-## 💼 SCENARIO 2: M&A Due Diligence - Comprehensive Assessment
+## SCENARIO 2: M&A Due Diligence - Comprehensive Assessment
 **Thorough analysis for acquisition targets**
 
 ### Phase 1: Asset Inventory (2 hours)
@@ -188,7 +189,7 @@ Version-based findings only appear where a server discloses its version, and sto
 ```bash
 #!/bin/bash
 # M&A COMPREHENSIVE ASSET DISCOVERY
-# ⚠️ Only assess a target you have written authorization for
+# Only assess a target you have written authorization for
 TARGET_COMPANY="$1"
 DOMAINS_FILE="$2"  # File containing all known domains, one per line
 
@@ -197,15 +198,16 @@ if [ -z "$TARGET_COMPANY" ] || [ ! -s "$DOMAINS_FILE" ]; then
     exit 1
 fi
 for tool in subfinder httpx jq curl; do
-    command -v "$tool" &>/dev/null || { echo "❌ Missing required tool: $tool" >&2; exit 1; }
+    command -v "$tool" &>/dev/null || { echo "Error: Missing required tool: $tool" >&2; exit 1; }
 done
 
 # Assessment workspace and record
 MA_DIR="MA_${TARGET_COMPANY// /_}_$(date +%Y%m%d_%H%M%S)"
 mkdir -p "${MA_DIR}"/{discovery,analysis,evidence,reports}
+mapfile -t DOMAINS < <(grep -v '^[[:space:]]*$' "$DOMAINS_FILE")
 jq -n --arg company "$TARGET_COMPANY" --arg start "$(date -Iseconds)" \
     '{company: $company, start_time: $start, domains: $ARGS.positional}' \
-    --args $(grep -v '^\s*$' "$DOMAINS_FILE") > "${MA_DIR}/assessment.json"
+    --args "${DOMAINS[@]}" > "${MA_DIR}/assessment.json"
 
 # Comprehensive subdomain enumeration
 deep_subdomain_discovery() {
@@ -223,8 +225,10 @@ deep_subdomain_discovery() {
         timeout 300 subfinder -d "${domain}" -all -silent -o "${output_dir}/subfinder.txt" < /dev/null > /dev/null
         
         echo "[2/8] Amass passive..." >&2
-        command -v amass &>/dev/null && \
-            timeout 600 amass enum -passive -d "${domain}" -o "${output_dir}/amass_passive.txt" < /dev/null > /dev/null
+        if command -v amass &>/dev/null; then
+            timeout 600 amass enum -d "${domain}" < /dev/null > /dev/null
+            amass subs -names -d "${domain}" -o "${output_dir}/amass_passive.txt"
+        fi
         
         echo "[3/8] Certificate Transparency..." >&2
         # crt.sh is often slow or down; a failed lookup leaves an empty file
@@ -261,7 +265,7 @@ deep_subdomain_discovery() {
         
     } 2>&1 | tee "${output_dir}/discovery.log"
     
-    echo "[✓] Found $(wc -l < "${output_dir}/all_subdomains.txt") unique subdomains for ${domain}"
+    echo "[+] Found $(wc -l < "${output_dir}/all_subdomains.txt") unique subdomains for ${domain}"
 }
 
 # Parallel processing for multiple domains
@@ -269,7 +273,7 @@ while IFS= read -r domain; do
     [ -z "$domain" ] && continue
     deep_subdomain_discovery "${domain}" &
     # Limit parallel jobs to prevent resource exhaustion
-    [ $(jobs -r | wc -l) -ge 5 ] && wait -n
+    [ "$(jobs -r | wc -l)" -ge 5 ] && wait -n
 done < "${DOMAINS_FILE}"
 wait
 ```
@@ -419,18 +423,10 @@ $(grep "^HIGH:" "${risks}" 2>/dev/null || echo "None identified")
 ### Cloud Exposure
 $(grep . "${exposure}" 2>/dev/null || echo "No cloud storage found")
 
-## Financial Impact Assessment
-Planning ranges only: replace them with your own estimates before the report leaves the team.
-
-### Immediate Remediation Costs
-- Critical issue remediation: \$$(( critical_count * 50000 )) - \$$(( critical_count * 100000 ))
-- High risk remediation: \$$(( high_count * 25000 )) - \$$(( high_count * 50000 ))
-- Cloud security implementation: \$75,000 - \$150,000
-
-### Ongoing Security Investment
-- Security team augmentation: \$300,000 - \$500,000/year
-- Tool and platform costs: \$100,000 - \$250,000/year
-- Compliance and audit: \$50,000 - \$150,000/year
+## Remediation Effort
+Estimate the cost of fixing the critical and high risk issues above with the target's
+engineering team. It depends on their stack and staffing, so this report doesn't guess
+at figures.
 
 ## Recommendations
 
@@ -452,7 +448,7 @@ Planning ranges only: replace them with your own estimates before the report lea
 4. Achieve compliance certifications
 EOF
     
-    echo "[✓] Security assessment complete. Score: ${score}/100"
+    echo "[+] Security assessment complete. Score: ${score}/100"
     echo "    Report: ${findings}"
 }
 
@@ -461,7 +457,7 @@ security_scoring
 
 ---
 
-## 🐛 SCENARIO 3: Bug Bounty - Efficient Target Mapping
+## SCENARIO 3: Bug Bounty - Efficient Target Mapping
 **Maximize coverage while respecting scope**
 
 ### Intelligent Target Discovery
@@ -486,7 +482,7 @@ Probing is limited to 10 requests per second by default. Set `RATE_LIMIT` to mat
 ```bash
 #!/bin/bash
 # BUG BOUNTY INTELLIGENT RECON
-# ⚠️ Stay inside the program's scope and follow its rules, including rate limits
+# Stay inside the program's scope and follow its rules, including rate limits
 PROGRAM="$1"
 SCOPE_FILE="$2"  # In-scope domains, plus !-prefixed out-of-scope hosts
 RATE_LIMIT="${RATE_LIMIT:-10}"  # Requests per second for httpx and nuclei
@@ -496,12 +492,13 @@ if [ -z "$PROGRAM" ] || [ ! -s "$SCOPE_FILE" ]; then
     exit 1
 fi
 for tool in subfinder httpx jq curl; do
-    command -v "$tool" &>/dev/null || { echo "❌ Missing required tool: $tool" >&2; exit 1; }
+    command -v "$tool" &>/dev/null || { echo "Error: Missing required tool: $tool" >&2; exit 1; }
 done
 
 # Smart subdomain enumeration with scope validation
 bug_bounty_recon() {
-    local BB_DIR="bugbounty_${PROGRAM}_$(date +%Y%m%d_%H%M%S)"
+    local BB_DIR
+    BB_DIR="bugbounty_${PROGRAM}_$(date +%Y%m%d_%H%M%S)"
     mkdir -p "${BB_DIR}"/{recon,targets,payloads,reports}
     
     # Parse scope rules
@@ -528,7 +525,10 @@ bug_bounty_recon() {
         
         {
             subfinder -d "${domain}" -all -silent < /dev/null
-            command -v amass &>/dev/null && amass enum -passive -d "${domain}" -silent < /dev/null
+            if command -v amass &>/dev/null; then
+                amass enum -d "${domain}" < /dev/null > /dev/null
+                amass subs -names -nocolor -d "${domain}"
+            fi
             # crt.sh is often slow or down; a failed lookup must not stop the others
             curl -s --max-time 120 "https://crt.sh/?q=%25.${domain}&output=json" | \
                 jq -r '.[].name_value' 2>/dev/null
@@ -623,27 +623,21 @@ cut -d' ' -f1 targets/tech_profile.txt | nuclei -t http/cves/ -t http/vulnerabil
 \`\`\`
 
 ### Phase 3: Comprehensive Testing (Remaining time)
-Systematic testing of all endpoints with the default templates
+Systematic testing of all endpoints with the default templates, leaving out
+anything that fuzzes or could disrupt the service
 \`\`\`bash
-jq -r .url targets/httpx.json | nuclei -rl ${RATE_LIMIT}
+jq -r .url targets/httpx.json | nuclei -exclude-tags dos,intrusive,fuzz -rl ${RATE_LIMIT}
 \`\`\`
 
-## Payload Suggestions
-
-### XSS Payloads
-- Reflected: \`<script>alert(document.domain)</script>\`
-- DOM-based: \`#<img src=x onerror=alert(1)>\`
-- Stored: \`<svg onload=alert(1)>\`
-
-### SQL Injection
-- Error-based: \`' OR '1'='1\`
-- Time-based: \`'; WAITFOR DELAY '00:00:05'--\`
-- Union-based: \`' UNION SELECT NULL--\`
-
-### Command Injection
-- Basic: \`; ls -la\`
-- Encoded: \`%3B%20ls%20-la\`
-- Chained: \`|| whoami\`
+## Before Manual Testing
+- Re-read the program's rules: excluded vulnerability classes, banned techniques
+  (often denial of service, social engineering and automated form submission) and any
+  request-rate limit.
+- Use the test accounts the program provides, never real users' data.
+- Prefer payloads that prove impact without side effects: a benign marker string for
+  XSS, a boolean comparison rather than a time delay for SQL injection.
+- Follow the OWASP Web Security Testing Guide for methodology, and stop and report as
+  soon as you can demonstrate a finding.
 EOF
     }
     
@@ -652,7 +646,7 @@ EOF
     
     while IFS= read -r domain; do
         smart_enumeration "$domain" &
-        [ $(jobs -r | wc -l) -ge 10 ] && wait -n
+        [ "$(jobs -r | wc -l)" -ge 10 ] && wait -n
     done < "${BB_DIR}/in_scope.txt"
     wait
     
@@ -660,7 +654,7 @@ EOF
     technology_targeting
     generate_test_plan
     
-    echo "[✓] Bug bounty recon complete. See ${BB_DIR}/TEST_PLAN.md"
+    echo "[+] Bug bounty recon complete. See ${BB_DIR}/TEST_PLAN.md"
 }
 
 bug_bounty_recon
@@ -668,7 +662,7 @@ bug_bounty_recon
 
 ---
 
-## 🔒 SCENARIO 4: Compliance Audit - Evidence Collection
+## SCENARIO 4: Compliance Audit - Evidence Collection
 **Automated evidence gathering for compliance requirements**
 
 ### SOC2/PCI-DSS Evidence Collection
@@ -689,13 +683,14 @@ Collects dated, hashed evidence for the internet-facing controls auditors most o
 ```bash
 #!/bin/bash
 # COMPLIANCE EVIDENCE COLLECTION
-# ⚠️ Only collect evidence for domains you own or are authorized to assess
+# Only collect evidence for domains you own or are authorized to assess
 COMPANY="$1"
 DOMAINS_FILE="$2"              # In-scope root domains, one per line
 COMPLIANCE_TYPE="${3:-SOC2}"   # SOC2, PCI-DSS, HIPAA, etc.
 
 compliance_audit() {
-    local AUDIT_DIR="compliance_${COMPLIANCE_TYPE}_$(date +%Y%m%d)"
+    local AUDIT_DIR
+    AUDIT_DIR="compliance_${COMPLIANCE_TYPE}_$(date +%Y%m%d)"
     mkdir -p "${AUDIT_DIR}"/{evidence/tls,reports}
     
     # Asset inventory: the in-scope domains, their subdomains, and what serves HTTP(S)
@@ -735,9 +730,9 @@ compliance_audit() {
             for header in strict-transport-security content-security-policy \
                           x-frame-options x-content-type-options; do
                 if grep -qi "^${header}:" <<< "$headers"; then
-                    row+=",✓"; ((score+=25))
+                    row+=",yes"; ((score+=25))
                 else
-                    row+=",✗"
+                    row+=",no"
                 fi
             done
             echo "${row},${score}/100" >> "$report"
@@ -865,7 +860,7 @@ EOF
     access_control_audit
     generate_report
     
-    echo "[✓] Evidence collected. See ${AUDIT_DIR}/reports/${COMPLIANCE_TYPE}_evidence_summary.md"
+    echo "[+] Evidence collected. See ${AUDIT_DIR}/reports/${COMPLIANCE_TYPE}_evidence_summary.md"
 }
 
 if [ -z "$COMPANY" ] || [ ! -s "$DOMAINS_FILE" ]; then

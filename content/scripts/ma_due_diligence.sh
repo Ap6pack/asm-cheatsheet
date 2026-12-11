@@ -1,6 +1,6 @@
 #!/bin/bash
 # M&A COMPREHENSIVE ASSET DISCOVERY
-# ⚠️ Only assess a target you have written authorization for
+# Only assess a target you have written authorization for
 TARGET_COMPANY="$1"
 DOMAINS_FILE="$2"  # File containing all known domains, one per line
 
@@ -9,15 +9,16 @@ if [ -z "$TARGET_COMPANY" ] || [ ! -s "$DOMAINS_FILE" ]; then
     exit 1
 fi
 for tool in subfinder httpx jq curl; do
-    command -v "$tool" &>/dev/null || { echo "❌ Missing required tool: $tool" >&2; exit 1; }
+    command -v "$tool" &>/dev/null || { echo "Error: Missing required tool: $tool" >&2; exit 1; }
 done
 
 # Assessment workspace and record
 MA_DIR="MA_${TARGET_COMPANY// /_}_$(date +%Y%m%d_%H%M%S)"
 mkdir -p "${MA_DIR}"/{discovery,analysis,evidence,reports}
+mapfile -t DOMAINS < <(grep -v '^[[:space:]]*$' "$DOMAINS_FILE")
 jq -n --arg company "$TARGET_COMPANY" --arg start "$(date -Iseconds)" \
     '{company: $company, start_time: $start, domains: $ARGS.positional}' \
-    --args $(grep -v '^\s*$' "$DOMAINS_FILE") > "${MA_DIR}/assessment.json"
+    --args "${DOMAINS[@]}" > "${MA_DIR}/assessment.json"
 
 # Comprehensive subdomain enumeration
 deep_subdomain_discovery() {
@@ -35,8 +36,10 @@ deep_subdomain_discovery() {
         timeout 300 subfinder -d "${domain}" -all -silent -o "${output_dir}/subfinder.txt" < /dev/null > /dev/null
         
         echo "[2/8] Amass passive..." >&2
-        command -v amass &>/dev/null && \
-            timeout 600 amass enum -passive -d "${domain}" -o "${output_dir}/amass_passive.txt" < /dev/null > /dev/null
+        if command -v amass &>/dev/null; then
+            timeout 600 amass enum -d "${domain}" < /dev/null > /dev/null
+            amass subs -names -d "${domain}" -o "${output_dir}/amass_passive.txt"
+        fi
         
         echo "[3/8] Certificate Transparency..." >&2
         # crt.sh is often slow or down; a failed lookup leaves an empty file
@@ -73,7 +76,7 @@ deep_subdomain_discovery() {
         
     } 2>&1 | tee "${output_dir}/discovery.log"
     
-    echo "[✓] Found $(wc -l < "${output_dir}/all_subdomains.txt") unique subdomains for ${domain}"
+    echo "[+] Found $(wc -l < "${output_dir}/all_subdomains.txt") unique subdomains for ${domain}"
 }
 
 # Parallel processing for multiple domains
@@ -81,7 +84,7 @@ while IFS= read -r domain; do
     [ -z "$domain" ] && continue
     deep_subdomain_discovery "${domain}" &
     # Limit parallel jobs to prevent resource exhaustion
-    [ $(jobs -r | wc -l) -ge 5 ] && wait -n
+    [ "$(jobs -r | wc -l)" -ge 5 ] && wait -n
 done < "${DOMAINS_FILE}"
 wait
 
@@ -225,18 +228,10 @@ $(grep "^HIGH:" "${risks}" 2>/dev/null || echo "None identified")
 ### Cloud Exposure
 $(grep . "${exposure}" 2>/dev/null || echo "No cloud storage found")
 
-## Financial Impact Assessment
-Planning ranges only: replace them with your own estimates before the report leaves the team.
-
-### Immediate Remediation Costs
-- Critical issue remediation: \$$(( critical_count * 50000 )) - \$$(( critical_count * 100000 ))
-- High risk remediation: \$$(( high_count * 25000 )) - \$$(( high_count * 50000 ))
-- Cloud security implementation: \$75,000 - \$150,000
-
-### Ongoing Security Investment
-- Security team augmentation: \$300,000 - \$500,000/year
-- Tool and platform costs: \$100,000 - \$250,000/year
-- Compliance and audit: \$50,000 - \$150,000/year
+## Remediation Effort
+Estimate the cost of fixing the critical and high risk issues above with the target's
+engineering team. It depends on their stack and staffing, so this report doesn't guess
+at figures.
 
 ## Recommendations
 
@@ -258,7 +253,7 @@ Planning ranges only: replace them with your own estimates before the report lea
 4. Achieve compliance certifications
 EOF
     
-    echo "[✓] Security assessment complete. Score: ${score}/100"
+    echo "[+] Security assessment complete. Score: ${score}/100"
     echo "    Report: ${findings}"
 }
 

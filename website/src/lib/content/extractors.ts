@@ -58,6 +58,17 @@ function slugify(text: string): string {
     .trim();
 }
 
+/**
+ * A decorative emoji (and any variation selector or joiner) at the start of a
+ * heading. Headings may carry one or not; structure never depends on it.
+ */
+const LEADING_EMOJI =
+  /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u{1F3FB}-\u{1F3FF}\uFE0F\u200D])+\s*/u;
+
+export function stripLeadingEmoji(text: string): string {
+  return text.replace(LEADING_EMOJI, '').trim();
+}
+
 function parseDifficulty(text: string): Difficulty {
   if (text.includes('\u{1F534}') || text.includes('Advanced') || text.includes('🔴')) {
     return 'advanced';
@@ -99,12 +110,9 @@ function parseTimeEstimate(text: string): TimeEstimate {
   return { min: 0, max: 0, display };
 }
 
-function parseDifficultyEmoji(line: string): Difficulty {
-  if (line.includes('🔴')) return 'advanced';
-  if (line.includes('🟡')) return 'intermediate';
-  if (line.includes('🟢')) return 'beginner';
-  return 'beginner';
-}
+// ### Beginner Track: Foundation Building (a leading 🟢/🟡/🔴 is optional)
+const TRACK_HEADING =
+  /^###\s+(?:[🟢🟡🔴]\s+)?((?:Beginner|Intermediate|Advanced) Track)(?::\s+.+)?$/u;
 
 // ---- extractModules() ----
 
@@ -119,15 +127,8 @@ export function extractModules(): LearningModule[] {
   while (i < lines.length) {
     const line = lines[i];
 
-    // Detect track headings: ### 🟢 Beginner Track: Foundation Building
-    if (line.startsWith('### ')) {
-      const trackMatch = line.match(
-        /^### [🟢🟡🔴]\s+(.+Track)(?::\s+.+)?$/u
-      );
-      if (trackMatch) {
-        currentTrack = trackMatch[1];
-      }
-    }
+    const trackMatch = line.match(TRACK_HEADING);
+    if (trackMatch) currentTrack = trackMatch[1];
 
     // Detect module headings: #### Module N: Title (Time)
     const moduleMatch = line.match(
@@ -147,7 +148,7 @@ export function extractModules(): LearningModule[] {
         // Stop if we hit another module heading or a track heading or ---
         if (
           nextLine.match(/^####\s+Module\s+\d+:/) ||
-          nextLine.match(/^###\s+[🟢🟡🔴]/) ||
+          TRACK_HEADING.test(nextLine) ||
           nextLine.match(/^##\s+/)
         ) {
           break;
@@ -176,7 +177,7 @@ export function extractModules(): LearningModule[] {
       // Parse difficulty
       const diffMatch = moduleContent.match(/\*\*Difficulty:\*\*\s*(.+)/);
       const difficulty = diffMatch
-        ? parseDifficultyEmoji(diffMatch[1])
+        ? parseDifficulty(diffMatch[1])
         : 'beginner';
 
       // Parse learning objectives
@@ -269,7 +270,7 @@ export function extractModules(): LearningModule[] {
  * security-considerations reference page instead.
  */
 const NON_COMMAND_CATEGORIES = new Set([
-  'CRITICAL SECURITY WARNINGS',
+  'Before You Run Anything',
   'Legal and Ethical Guidelines',
 ]);
 
@@ -304,7 +305,6 @@ export function extractCommands(): Command[] {
   const commands: Command[] = [];
 
   let currentCategory = '';
-  let currentCategoryEmoji = '';
   let currentHeading = '';
   let inCodeBlock = false;
   let codeLanguage = '';
@@ -315,11 +315,10 @@ export function extractCommands(): Command[] {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
 
-    // Detect category: ## 🔍 Subdomain Discovery
-    const catMatch = line.match(/^##\s+(\S+)\s+(.+)$/);
-    if (catMatch && !line.startsWith('###')) {
-      currentCategoryEmoji = catMatch[1];
-      currentCategory = catMatch[2].trim();
+    // Detect category: ## Subdomain Discovery
+    const catMatch = line.match(/^##\s+(.+)$/);
+    if (catMatch) {
+      currentCategory = stripLeadingEmoji(catMatch[1]);
       currentHeading = '';
       descriptionLines = [];
       continue;
@@ -328,7 +327,7 @@ export function extractCommands(): Command[] {
     // Detect section heading: ### Amass
     const headingMatch = line.match(/^###\s+(.+)$/);
     if (headingMatch && currentCategory) {
-      currentHeading = headingMatch[1].trim();
+      currentHeading = stripLeadingEmoji(headingMatch[1]);
       descriptionLines = [];
       continue;
     }
@@ -359,7 +358,6 @@ export function extractCommands(): Command[] {
           kind: isTool ? 'tool' : 'technique',
           ...(isTool ? { tool: currentHeading } : {}),
           category: currentCategory,
-          categoryEmoji: currentCategoryEmoji,
           code: codeLines.join('\n'),
           language: codeLanguage,
           description: descriptionLines.join('\n').trim(),
@@ -468,23 +466,35 @@ function codeBlocksOf(blocks: StepBlock[]): { language: string; code: string }[]
 
 // ---- extractWorkflows() ----
 
-const WORKFLOW_HEADING = /^##\s+([🟢🟡🔴])\s+(.+)$/u;
+// A workflow is an H2 section with numbered steps. Its difficulty comes from a
+// **Difficulty:** line, or from a 🟢/🟡/🔴 on the heading in older content.
+const WORKFLOW_HEADING = /^##\s+(?:([🟢🟡🔴])\s+)?(.+)$/u;
 const WORKFLOW_STEP_HEADING = /^###\s+Step\s+(\d+):\s+(.+?)(?:\s*\((.+?)\))?\s*$/;
 
 // Intro paragraphs the page already shows as structured fields
-const WORKFLOW_METADATA = /^\*\*(?:Scenario|Time Required|Prerequisites|Output):\*\*/m;
+const WORKFLOW_METADATA = /^\*\*(?:Scenario|Difficulty|Time Required|Prerequisites|Output):\*\*/m;
 
 /** Parse practical_workflows.md-style markdown into workflows. */
 export function parseWorkflows(source: string): Workflow[] {
   const tree = parseMarkdownString(source);
   const workflows: Workflow[] = [];
 
-  for (const section of headingSections(source, tree.children, 2, (h) =>
+  const sections = headingSections(source, tree.children, 2, (h) =>
     WORKFLOW_HEADING.test(h)
-  )) {
+  ).filter((section) =>
+    section.nodes.some(
+      (n) =>
+        n.type === 'heading' &&
+        n.depth === 3 &&
+        WORKFLOW_STEP_HEADING.test(sourceOf(source, n))
+    )
+  );
+
+  for (const section of sections) {
     const [, diffEmoji, rawTitle] = section.heading.match(WORKFLOW_HEADING)!;
-    const title = rawTitle.trim();
+    const title = stripLeadingEmoji(rawTitle);
     const wfContent = section.text;
+    const difficultyMatch = wfContent.match(/\*\*Difficulty:\*\*\s*(.+)/);
 
     // Metadata lines sit in the intro, before the first step
     const scenarioMatch = wfContent.match(/\*\*Scenario:\*\*\s*(.+)/);
@@ -527,7 +537,7 @@ export function parseWorkflows(source: string): Workflow[] {
       id: slugify(title),
       title,
       slug: slugify(title),
-      difficulty: parseDifficulty(diffEmoji),
+      difficulty: parseDifficulty(difficultyMatch?.[1] ?? diffEmoji ?? ''),
       timeEstimate: parseTimeEstimate(timeMatch ? timeMatch[1].trim() : ''),
       scenario: scenarioMatch ? scenarioMatch[1].trim() : '',
       prerequisites: prereqMatch ? prereqMatch[1].trim() : '',
@@ -546,8 +556,8 @@ export function extractWorkflows(): Workflow[] {
 
 // ---- extractScenarios() ----
 
-// ## 🚨 SCENARIO 1: Incident Response - Rapid Asset Discovery
-const SCENARIO_HEADING = /^##\s+\S+\s+SCENARIO\s+(\d+):\s+(.+)$/u;
+// ## Scenario 1: Incident Response - Rapid Asset Discovery
+const SCENARIO_HEADING = /^##\s+(?:\S+\s+)??SCENARIO\s+(\d+):\s+(.+)$/iu;
 // ### Phase N: Title (Time), or an unnumbered ### Intelligent Target Discovery
 const SCENARIO_PHASE_HEADING = /^###\s+(?:Phase\s+(\d+):\s+)?(.+?)(?:\s*\((.+?)\))?\s*$/;
 
@@ -673,7 +683,7 @@ export function extractCaseStudies(): CaseStudy[] {
           break;
         }
         // Also stop at the index table heading
-        if (lines[i].match(/^##\s+📋/)) {
+        if (/^##\s+Case Study Index/.test(lines[i])) {
           break;
         }
         csLines.push(lines[i]);
@@ -856,9 +866,9 @@ export function extractTools(): Tool[] {
     while (i < lines.length) {
       const line = lines[i];
 
-      // Detect H2 category: ## 🔍 Subdomain Discovery Tools
+      // Detect H2 category: ## Subdomain Discovery Tools
       // But skip if the very next non-blank line has **Purpose:** (meaning it's a tool, not a category)
-      const catMatch = line.match(/^##\s+\S+\s+(.+)$/u);
+      const catMatch = line.match(/^##\s+(.+)$/);
       if (catMatch && !line.startsWith('###')) {
         // Check if this H2 is actually a tool: **Purpose:** appears before any ### heading
         let isToolH2 = false;
@@ -873,22 +883,22 @@ export function extractTools(): Tool[] {
           break; // First non-blank, non-purpose line - it's a category
         }
         if (!isToolH2) {
-          currentCategory = catMatch[1].trim();
+          currentCategory = stripLeadingEmoji(catMatch[1]);
           i++;
           continue;
         }
       }
 
-      // Detect H3 tool: ### Amass or ## 🔍 CloudEnum (for cloud_enum_tools.md, some tools are H2)
+      // Detect H3 tool: ### Amass or ## CloudEnum (for cloud_enum_tools.md, some tools are H2)
       const toolH3Match = line.match(/^###\s+(.+)$/);
       const toolH2WithToolMatch =
-        !toolH3Match && line.match(/^##\s+\S+\s+(.+)$/u);
+        !toolH3Match && line.match(/^##\s+(.+)$/);
 
       let toolName = '';
       let isH2Tool = false;
 
       if (toolH3Match) {
-        toolName = toolH3Match[1].trim();
+        toolName = stripLeadingEmoji(toolH3Match[1]);
       } else if (toolH2WithToolMatch) {
         // This is a H2 that might be a category or a tool in cloud_enum_tools.md
         // We'll only treat it as a tool if it has **Purpose:** shortly after
@@ -896,13 +906,13 @@ export function extractTools(): Tool[] {
           .slice(i + 1, Math.min(i + 5, lines.length))
           .join('\n');
         if (lookahead.includes('**Purpose:**')) {
-          toolName = toolH2WithToolMatch[1].trim();
+          toolName = stripLeadingEmoji(toolH2WithToolMatch[1]);
           // A tool documented at H2 has no enclosing category — fall back to
           // the file's default rather than labelling it with its own name.
           currentCategory = file.defaultCategory;
           isH2Tool = true;
         } else {
-          currentCategory = toolH2WithToolMatch[1].trim();
+          currentCategory = stripLeadingEmoji(toolH2WithToolMatch[1]);
           i++;
           continue;
         }

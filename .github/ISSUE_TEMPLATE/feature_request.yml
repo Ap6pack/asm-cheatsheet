@@ -1,0 +1,32 @@
+name: Feature request
+description: Suggest an improvement to the website itself (not its content)
+labels: ["enhancement", "website"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For new tools, modules, labs or quiz questions, use the **Content suggestion** template instead.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should the site do instead? Sketches and examples are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I'm willing to open a pull request for this

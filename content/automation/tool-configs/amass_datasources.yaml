@@ -1,0 +1,48 @@
+# Amass v5 data source credentials.
+#
+# Keep this file out of version control and readable only by you:
+#
+#   cp amass_datasources.yaml ~/.config/amass/datasources.yaml
+#   chmod 600 ~/.config/amass/datasources.yaml
+#
+# Amass queries its free sources (crt.sh, HackerTarget and others) without
+# credentials. Each key below adds a source; run `amass enum -list` to see
+# which sources are active. Source names match resources/datasources.yaml in
+# the Amass v5 source.
+
+global_options:
+  minimum_ttl: 1440  # minutes; one day
+
+datasources:
+  - name: Shodan
+    creds:
+      account:
+        apikey: null
+  - name: SecurityTrails
+    creds:
+      account:
+        apikey: null
+  - name: VirusTotal
+    creds:
+      account:
+        apikey: null
+  - name: Chaos
+    creds:
+      account:
+        apikey: null
+  - name: GitHub
+    creds:
+      account:
+        apikey: null
+  - name: URLScan
+    creds:
+      account:
+        apikey: null
+  - name: AlienVault
+    creds:
+      account:
+        apikey: null
+  - name: LeakIX
+    creds:
+      account:
+        apikey: null

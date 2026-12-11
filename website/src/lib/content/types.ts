@@ -45,7 +45,6 @@ export interface Command {
   /** Set only when kind === 'tool' — links the entry to a tool page. */
   tool?: string;
   category: string; // e.g., "Subdomain Discovery", "Web Service Discovery"
-  categoryEmoji: string;
   code: string; // the code block content
   language: string; // typically "bash"
   description: string; // prose describing what the commands do

@@ -1,10 +1,10 @@
-# 📚 ASM Case Studies
+# ASM Case Studies
 
 This document walks through scenarios showing how Attack Surface Management techniques apply in practice — the approach, what it uncovers, and the lessons along the way.
 
 > **These case studies are illustrative.** The organizations, figures, and outcomes are composites written to teach the techniques, not records of specific engagements.
 
-## 📋 Case Study Index
+## Case Study Index
 
 | Case Study | Industry | Challenge | Outcome |
 |------------|----------|-----------|---------|
@@ -51,7 +51,8 @@ for domain in $COMPANY_DOMAINS; do
     jq -r '.[].name_value' | sort -u > "${domain}_ct.txt"
     
     # Passive DNS
-    amass enum -passive -d "$domain" -timeout 30 -o "${domain}_amass.txt"
+    amass enum -d "$domain" -timeout 30 > /dev/null
+    amass subs -names -d "$domain" -o "${domain}_amass.txt"
     
     # Cloud-specific enumeration
     python3 cloud_enum.py -k bigbank --aws --azure --gcp
@@ -211,7 +212,8 @@ for domain in $TARGET_DOMAINS; do
     
     # Multiple discovery methods
     subfinder -d "$domain" -all -silent > "discovery/${domain}_subs.txt"
-    amass enum -passive -d "$domain" -timeout 15 -o "discovery/${domain}_amass.txt"
+    amass enum -d "$domain" -timeout 15 > /dev/null
+    amass subs -names -d "$domain" -o "discovery/${domain}_amass.txt"
     
     # Certificate transparency
     curl -s "https://crt.sh/?q=%.${domain}&output=json" | \
@@ -240,7 +242,7 @@ grep -o 'tech:\[[^]]*\]' analysis/live_services.txt | \
 sort | uniq -c | sort -nr > analysis/tech_stack.txt
 
 # Identify concerning technologies
-grep -iE "(wordpress|drupal|php/[4-7]|apache/[1-2])" analysis/live_services.txt > analysis/outdated_tech.txt
+grep -iE '(php[/:]([4-7]|8\.[01])\.|apache( http server)?[/:](1|2\.[0-2])\.|nginx[/:]1\.([0-9]|1[0-9]|2[0-3])\.)' analysis/live_services.txt > analysis/outdated_tech.txt
 
 # Look for development environments
 grep -iE "(dev|test|staging|demo|beta)" discovery/all_assets.txt > analysis/dev_environments.txt
@@ -709,14 +711,14 @@ for country in $COUNTRIES; do
     fi
     
     # Check for outdated technologies
-    if grep -qi "php/[4-7]\|apache/[1-2]" "services_${country}.txt"; then
+    if grep -qiE '(php[/:]([4-7]|8\.[01])\.|apache( http server)?[/:](1|2\.[0-2])\.|nginx[/:]1\.([0-9]|1[0-9]|2[0-3])\.)' "services_${country}.txt"; then
         VIOLATIONS="$VIOLATIONS\n- Outdated software detected"
     fi
     
     # Send alerts if violations found
     if [ -n "$VIOLATIONS" ]; then
         curl -X POST -H 'Content-type: application/json' \
-            --data "{\"text\":\"🚨 Security violations detected in $DOMAIN:$VIOLATIONS\"}" \
+            --data "{\"text\":\"Security violations detected in $DOMAIN:$VIOLATIONS\"}" \
             "$ALERT_WEBHOOK"
     fi
 done
@@ -786,16 +788,16 @@ check_gdpr_compliance() {
     
     # Check for privacy policy
     if curl -s "https://$domain/privacy" | grep -qi "gdpr\|data protection"; then
-        echo "✓ Privacy policy found"
+        echo "[+] Privacy policy found"
     else
-        echo "✗ Privacy policy missing or incomplete"
+        echo "[-] Privacy policy missing or incomplete"
     fi
     
     # Check for cookie consent
     if curl -s "https://$domain" | grep -qi "cookie.*consent"; then
-        echo "✓ Cookie consent mechanism found"
+        echo "[+] Cookie consent mechanism found"
     else
-        echo "✗ Cookie consent missing"
+        echo "[-] Cookie consent missing"
     fi
 }
 EOF
@@ -873,7 +875,8 @@ for domain in $AGENCY_DOMAINS; do
     echo "Discovering legacy assets for: $domain"
     
     # Passive discovery (no active scanning of .gov)
-    amass enum -passive -d "$domain" -timeout 30 -o "discovery/${domain}_assets.txt"
+    amass enum -d "$domain" -timeout 30 > /dev/null
+    amass subs -names -d "$domain" -o "discovery/${domain}_assets.txt"
     
     # Certificate transparency
     curl -s "https://crt.sh/?q=%.${domain}&output=json" | \
@@ -937,7 +940,7 @@ the plan didn't call for was treated as a finding, not a curiosity.
 Retiring a legacy system meant more than switching it off. For each one the team
 confirmed that its DNS records were removed or repointed, its IP addresses no longer
 answered, and its certificates were not renewed. A
-[Subdomain Takeover Sweep](practical_workflows.md#-subdomain-takeover-sweep) ran after
+[Subdomain Takeover Sweep](practical_workflows.md#subdomain-takeover-sweep) ran after
 every wave, because retired systems leave behind exactly the dangling records that
 takeovers exploit.
 

@@ -179,7 +179,7 @@ DATE=$(date '+%Y%m%d_%H%M%S')
 SAFE_URL=$(echo "$URL" | sed 's/[^a-zA-Z0-9]/_/g')
 
 # Take screenshot (requires gowitness)
-gowitness single "$URL" --screenshot-path "screenshots/"
+gowitness scan single -u "$URL" -s screenshots --screenshot-format png --quiet
 
 # Find the latest screenshot
 LATEST=$(ls -t screenshots/*.png | head -1)
@@ -342,7 +342,7 @@ send_slack_alert() {
 
 # Usage in monitoring scripts
 if [ "$CURRENT_HASH" != "$LAST_HASH" ]; then
-    send_slack_alert "🚨 Change detected on $URL at $DATE"
+    send_slack_alert "Change detected on $URL at $DATE"
 fi
 ```
 

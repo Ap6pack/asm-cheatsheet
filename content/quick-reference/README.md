@@ -11,7 +11,8 @@ New to this? Start with [Getting Started](../getting-started.md), which explains
 subfinder -d example.com -all -silent -o subdomains.txt
 
 # Passive: a second source set, then merge and de-duplicate
-amass enum -passive -d example.com -o amass.txt
+amass enum -d example.com
+amass subs -names -d example.com -o amass.txt
 sort -u subdomains.txt amass.txt -o subdomains.txt
 
 # Passive: certificate transparency logs, with no tools beyond curl and jq

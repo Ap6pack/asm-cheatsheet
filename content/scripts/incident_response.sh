@@ -1,6 +1,6 @@
 #!/bin/bash
 # INCIDENT RESPONSE RAPID DISCOVERY
-# ⚠️ Only scan domains you own or are authorized to assess
+# Only scan domains you own or are authorized to assess
 DOMAIN="$1"
 INCIDENT_ID="${2:-INC-$(date +%Y%m%d-%H%M%S)}"
 OUTPUT_DIR="incident_${INCIDENT_ID}"
@@ -12,11 +12,11 @@ fi
 
 # Stop now rather than halfway through if a required tool is missing
 for tool in subfinder httpx dnsx nmap jq curl; do
-    command -v "$tool" &>/dev/null || { echo "❌ Missing required tool: $tool" >&2; exit 1; }
+    command -v "$tool" &>/dev/null || { echo "Error: Missing required tool: $tool" >&2; exit 1; }
 done
 
 # Create incident workspace
-mkdir -p "${OUTPUT_DIR}" || { echo "❌ Failed to create directory" >&2; exit 1; }
+mkdir -p "${OUTPUT_DIR}" || { echo "Error: Failed to create directory" >&2; exit 1; }
 cd "${OUTPUT_DIR}" || exit 1
 
 # Log incident details
@@ -35,7 +35,8 @@ DOMAIN_RE="${DOMAIN//./\\.}"
 {
     timeout 120 subfinder -d "${DOMAIN}" -all -silent < /dev/null &
     if command -v amass &>/dev/null; then
-        timeout 120 amass enum -passive -d "${DOMAIN}" -timeout 2 < /dev/null &
+        { timeout 120 amass enum -d "${DOMAIN}" -timeout 2 < /dev/null > /dev/null
+          amass subs -names -nocolor -d "${DOMAIN}"; } &
     fi
     # crt.sh is often slow or down; a failed lookup must not stop the others
     timeout 120 curl -s "https://crt.sh/?q=%25.${DOMAIN}&output=json" | \
@@ -77,7 +78,7 @@ grep -E "[ ,](23|445|1433|3306|3389|5432|5900|6379|9200|27017)/open" \
     critical_ports.txt > HIGH_RISK.txt
 
 if [ -s HIGH_RISK.txt ]; then
-    echo "⚠️ HIGH RISK SERVICES EXPOSED:" | tee -a incident.log
+    echo "Warning: HIGH RISK SERVICES EXPOSED:" | tee -a incident.log
     tee -a incident.log < HIGH_RISK.txt
 fi
 

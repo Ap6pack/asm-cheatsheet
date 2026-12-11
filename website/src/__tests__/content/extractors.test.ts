@@ -185,9 +185,12 @@ describe('extractCommands', () => {
     }
   });
 
-  it('should have category emojis', () => {
-    const emojiCommands = commands.filter((c) => c.categoryEmoji);
-    expect(emojiCommands.length).toBeGreaterThan(0);
+  it('takes categories from plain headings, without decoration', () => {
+    const categories = new Set(commands.map((c) => c.category));
+    expect(categories).toContain('Subdomain Discovery');
+    for (const category of categories) {
+      expect(category).toMatch(/^[A-Za-z]/);
+    }
   });
 });
 

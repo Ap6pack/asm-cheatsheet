@@ -2,12 +2,20 @@
   "$comment": "Manifest of long-form reference pages rendered at /reference/<slug>. Add an entry here to publish a markdown file from content/ to the website. Validated in CI by `pnpm validate:content` — every file must exist and every slug must be unique.",
   "pages": [
     {
+      "slug": "asm-fundamentals",
+      "file": "resources/asm_fundamentals.md",
+      "title": "ASM Fundamentals",
+      "description": "What attack surface management is, how it differs from vulnerability management, where EASM, CAASM and CTEM fit, and a glossary.",
+      "category": "Start Here",
+      "order": 1
+    },
+    {
       "slug": "getting-started",
       "file": "getting-started.md",
       "title": "Getting Started",
       "description": "Map a domain you are allowed to scan in about 30 minutes: install four tools, run them step by step, and learn to read what they find.",
       "category": "Start Here",
-      "order": 1
+      "order": 2
     },
     {
       "slug": "quick-reference",
@@ -15,7 +23,7 @@
       "title": "Quick Reference",
       "description": "The commands you reach for most, in the order you use them: subdomains, live hosts, screenshots, ports, exposures and cloud storage.",
       "category": "Start Here",
-      "order": 2
+      "order": 3
     },
     {
       "slug": "docker-quickstart",
@@ -23,7 +31,7 @@
       "title": "Run the Tools with Docker",
       "description": "Skip installing Go: five shell functions run subfinder, httpx, nuclei, nmap and gowitness from their maintained Docker images, so every command on this site works unchanged.",
       "category": "Start Here",
-      "order": 3
+      "order": 4
     },
     {
       "slug": "security-considerations",
@@ -37,15 +45,15 @@
       "slug": "advanced-techniques",
       "file": "quick-reference/advanced-techniques.md",
       "title": "Advanced Techniques",
-      "description": "Enterprise-grade strategies: WAF and CDN handling, anomaly detection, multi-cloud discovery, and large-scale correlation.",
+      "description": "Working within rate limits and WAFs, finding exposed origins behind a CDN, tracking asset history, cloud inventory, and ranking findings.",
       "category": "Go Deeper",
       "order": 1
     },
     {
       "slug": "modern-tools",
       "file": "resources/modern_tools_update.md",
-      "title": "Modern Tooling Update",
-      "description": "Where the ASM tooling landscape has moved, and how to integrate newer tools into an existing workflow.",
+      "title": "Tooling Changes and Migrations",
+      "description": "Current releases, breaking changes in Amass 5, Nuclei 3 and gowitness 3, retired tools and their replacements.",
       "category": "Go Deeper",
       "order": 2
     },
@@ -53,7 +61,7 @@
       "slug": "screenshot-tools",
       "file": "tools/screenshots.md",
       "title": "Screenshot & Visual Recon Tools",
-      "description": "GoWitness, EyeWitness, and Aquatone — bulk screenshotting for visual triage, reporting, and change detection.",
+      "description": "GoWitness and EyeWitness — bulk screenshotting for visual triage, reporting, and change detection.",
       "category": "Go Deeper",
       "order": 3
     },

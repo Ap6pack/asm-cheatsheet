@@ -1,10 +1,10 @@
 # ASM Learning Guide
 
-This comprehensive learning guide provides structured pathways for mastering Attack Surface Management, with difficulty indicators, prerequisites, time estimates, and cross-references to help you plan your learning journey.
+Twelve modules in three tracks, from your first passive scan to running ASM as a programme. Each module lists its prerequisites, time commitment, objectives and the success criteria that mark it complete.
 
-## 📊 Skill Level Assessment
+## Skill Level Assessment
 
-### 🟢 Beginner Level
+### Beginner Level
 **You are here if you:**
 - Have basic command line experience
 - Understand basic networking concepts (IP, DNS, HTTP)
@@ -13,7 +13,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 **Time to Intermediate:** 2-4 weeks with consistent practice
 
-### 🟡 Intermediate Level
+### Intermediate Level
 **You are here if you:**
 - Comfortable with multiple ASM tools
 - Can write basic automation scripts
@@ -22,20 +22,20 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 **Time to Advanced:** 1-3 months with focused learning
 
-### 🔴 Advanced Level
+### Advanced Level
 **You are here if you:**
 - Design and implement enterprise ASM programs
 - Develop custom tools and integrations
 - Lead security teams and make strategic decisions
 - Contribute to open-source security projects
 
-## 🎯 Learning Pathways
+## Learning Pathways
 
-### 🟢 Beginner Track: Foundation Building
+### Beginner Track: Foundation Building
 
 #### Module 1: ASM Fundamentals (2-3 hours)
 **Prerequisites:** Basic computer literacy
-**Difficulty:** 🟢 Beginner
+**Difficulty:** Beginner
 **Time Commitment:** 2-3 hours
 
 **Learning Objectives:**
@@ -44,13 +44,14 @@ This comprehensive learning guide provides structured pathways for mastering Att
 - Identify the core components of an ASM program
 
 **Resources:**
-- [Main README - What is ASM?](../README.md#what-is-asm)
-- [ASM Terminology Glossary](README.md#asm-terminology-glossary)
+- [ASM Fundamentals](asm_fundamentals.md)
+- [ASM Fundamentals - Glossary](asm_fundamentals.md#glossary)
+- [Case Studies](../examples/case_studies.md)
 
 **Hands-On Activities:**
-1. Read through ASM vs Vulnerability Management comparison (15 min)
-2. Review real-world ASM use cases (30 min)
-3. Complete terminology quiz (self-assessment)
+1. Read the ASM and vulnerability management comparison (15 min)
+2. Read one case study and note which of the six components it uses (30 min)
+3. Take the Module 1 knowledge check (15 min)
 
 **Success Criteria:**
 - [ ] Can explain ASM in your own words
@@ -61,7 +62,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 2: Environment Setup (1-2 hours)
 **Prerequisites:** Module 1 completed
-**Difficulty:** 🟢 Beginner
+**Difficulty:** Beginner
 **Time Commitment:** 1-2 hours
 
 **Learning Objectives:**
@@ -70,7 +71,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 - Configure API keys for enhanced functionality
 
 **Resources:**
-- [Getting Started - Prerequisites](../README.md#prerequisites)
+- [Getting Started - Install the Tools](../getting-started.md#2-install-the-tools-10-minutes)
 - [Security Considerations](security_considerations.md#legal-and-ethical-framework)
 
 **Hands-On Activities:**
@@ -88,7 +89,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 3: Your First ASM Scan (1 hour)
 **Prerequisites:** Module 2 completed
-**Difficulty:** 🟢 Beginner
+**Difficulty:** Beginner
 **Time Commitment:** 1 hour
 
 **Learning Objectives:**
@@ -98,7 +99,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 - Understand scan output and results
 
 **Resources:**
-- [Your First ASM Scan](../README.md#your-first-asm-scan-5-minute-walkthrough)
+- [Getting Started - Run the Scan](../getting-started.md#3-run-the-scan-10-minutes)
 - [Recon Tools - Amass](../tools/recon_tools.md#amass)
 
 **Hands-On Activities:**
@@ -118,7 +119,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 4: Basic Tool Mastery (3-4 hours)
 **Prerequisites:** Module 3 completed
-**Difficulty:** 🟢 Beginner
+**Difficulty:** Beginner
 **Time Commitment:** 3-4 hours
 
 **Learning Objectives:**
@@ -158,7 +159,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 5: Legal and Ethical Foundations (1 hour)
 **Prerequisites:** Any previous module
-**Difficulty:** 🟢 Beginner
+**Difficulty:** Beginner
 **Time Commitment:** 1 hour
 
 **Learning Objectives:**
@@ -168,7 +169,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 **Resources:**
 - [Security Considerations - Legal Framework](security_considerations.md#legal-and-ethical-framework)
-- [Safe Practice Targets](../README.md#safe-practice-targets)
+- [Getting Started - Pick a Target](../getting-started.md#1-pick-a-target-youre-allowed-to-scan)
 
 **Hands-On Activities:**
 1. Review legal requirements in your jurisdiction (20 min)
@@ -183,11 +184,11 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 ---
 
-### 🟡 Intermediate Track: Skill Development
+### Intermediate Track: Skill Development
 
 #### Module 6: Advanced Tool Usage (4-5 hours)
 **Prerequisites:** Beginner track completed
-**Difficulty:** 🟡 Intermediate
+**Difficulty:** Intermediate
 **Time Commitment:** 4-5 hours
 
 **Learning Objectives:**
@@ -196,9 +197,9 @@ This comprehensive learning guide provides structured pathways for mastering Att
 - Optimize performance and accuracy
 
 **Resources:**
-- [Recon Tools - Advanced Techniques](../tools/recon_tools.md#advanced-techniques)
+- [Recon Tools - Advanced Techniques](../tools/recon_tools.md)
 - [Cloud Enumeration Tools](../tools/cloud_enum_tools.md)
-- [Modern Tools Update](modern_tools_update.md)
+- [Tooling Changes and Migrations](modern_tools_update.md)
 
 **Hands-On Activities:**
 1. **Advanced Amass Configuration** (60 min)
@@ -223,7 +224,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 7: Automation and Scripting (5-6 hours)
 **Prerequisites:** Module 6 completed
-**Difficulty:** 🟡 Intermediate
+**Difficulty:** Intermediate
 **Time Commitment:** 5-6 hours
 
 **Learning Objectives:**
@@ -234,7 +235,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 **Resources:**
 - [Automation Scripts](../scripts/README.md)
 - [Change Tracking Techniques](../examples/change_tracking.md)
-- [Security Considerations - Rate Limiting](security_considerations.md#rate-limiting-and-respectful-scanning)
+- [Security Considerations - Rate Limiting](security_considerations.md#1-rate-limiting-and-respectful-scanning)
 
 **Hands-On Activities:**
 1. **Basic Automation Script** (90 min)
@@ -259,7 +260,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 8: Data Analysis and Reporting (3-4 hours)
 **Prerequisites:** Module 7 completed
-**Difficulty:** 🟡 Intermediate
+**Difficulty:** Intermediate
 **Time Commitment:** 3-4 hours
 
 **Learning Objectives:**
@@ -269,7 +270,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 **Resources:**
 - [Building Your Own ASM Stack](../guides/building_your_own_asm_stack.md)
-- [Screenshot Tools - Report Generation](../tools/screenshots.md#report-generation)
+- [Screenshot Tools - Report Generation](../tools/screenshots.md)
 
 **Hands-On Activities:**
 1. **Data Processing** (90 min)
@@ -290,7 +291,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 9: Threat Intelligence Integration (3-4 hours)
 **Prerequisites:** Module 8 completed
-**Difficulty:** 🟡 Intermediate
+**Difficulty:** Intermediate
 **Time Commitment:** 3-4 hours
 
 **Learning Objectives:**
@@ -319,11 +320,11 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 ---
 
-### 🔴 Advanced Track: Mastery and Leadership
+### Advanced Track: Mastery and Leadership
 
 #### Module 10: Enterprise ASM Architecture (6-8 hours)
 **Prerequisites:** Intermediate track completed
-**Difficulty:** 🔴 Advanced
+**Difficulty:** Advanced
 **Time Commitment:** 6-8 hours
 
 **Learning Objectives:**
@@ -333,7 +334,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 **Resources:**
 - [Building Your Own ASM Stack - Advanced](../guides/building_your_own_asm_stack.md)
-- [Modern Tools - Enterprise Deployment](modern_tools_update.md#modern-workflow-integration)
+- [Tooling Changes - Workflow Integration](modern_tools_update.md#modern-workflow-integration)
 
 **Hands-On Activities:**
 1. **Architecture Design** (180 min)
@@ -354,7 +355,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 11: Custom Tool Development (8-10 hours)
 **Prerequisites:** Module 10 completed
-**Difficulty:** 🔴 Advanced
+**Difficulty:** Advanced
 **Time Commitment:** 8-10 hours
 
 **Learning Objectives:**
@@ -363,7 +364,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 - Implement novel reconnaissance techniques
 
 **Resources:**
-- [Modern Tools - Emerging Technologies](modern_tools_update.md#emerging-technologies-2024-2025)
+- [Tooling Changes - Emerging Technologies](modern_tools_update.md#emerging-technologies)
 - [Security Considerations - Tool Development](security_considerations.md#tool-specific-security-configurations)
 
 **Hands-On Activities:**
@@ -389,7 +390,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 12: Program Management and Strategy (4-5 hours)
 **Prerequisites:** Module 11 completed
-**Difficulty:** 🔴 Advanced
+**Difficulty:** Advanced
 **Time Commitment:** 4-5 hours
 
 **Learning Objectives:**
@@ -398,8 +399,9 @@ This comprehensive learning guide provides structured pathways for mastering Att
 - Manage cross-functional teams
 
 **Resources:**
+- [ASM Fundamentals - EASM, CAASM and CTEM](asm_fundamentals.md#easm-caasm-and-ctem)
 - [Security Considerations - Compliance Frameworks](security_considerations.md#compliance-frameworks)
-- [Modern Tools - Best Practices](modern_tools_update.md#best-practices-for-modern-asm)
+- [Tooling Changes - Best Practices](modern_tools_update.md#best-practices-for-modern-asm)
 
 **Hands-On Activities:**
 1. **Program Strategy** (120 min)
@@ -422,179 +424,79 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 ---
 
-## 🔗 Cross-Reference Guide
+## Find Your Way by Topic
 
-### Quick Navigation by Topic
+| Topic | Beginner | Intermediate | Advanced |
+|---|---|---|---|
+| Concepts | [Module 1](#module-1-asm-fundamentals-2-3-hours), [ASM Fundamentals](asm_fundamentals.md) | | [Module 12](#module-12-program-management-and-strategy-4-5-hours), [EASM, CAASM and CTEM](asm_fundamentals.md#easm-caasm-and-ctem) |
+| Subdomain discovery | [Module 3](#module-3-your-first-asm-scan-1-hour), [Recon Tools](../tools/recon_tools.md) | [Module 6](#module-6-advanced-tool-usage-4-5-hours), [Command Cheat Sheet](command_cheatsheet.md) | [Module 11](#module-11-custom-tool-development-8-10-hours), [Modern ASM Toolchain](../tools/modern_tools.md) |
+| Automation | [Module 4](#module-4-basic-tool-mastery-3-4-hours), [Automation Scripts](../scripts/README.md) | [Module 7](#module-7-automation-and-scripting-5-6-hours), [Change Tracking](../examples/change_tracking.md) | [Module 10](#module-10-enterprise-asm-architecture-6-8-hours), [Building Your Own ASM Stack](../guides/building_your_own_asm_stack.md) |
+| Cloud | [Module 4](#module-4-basic-tool-mastery-3-4-hours), [Cloud Tools](../tools/cloud_enum_tools.md) | [Module 6](#module-6-advanced-tool-usage-4-5-hours), [Cloud Tools](../tools/cloud_enum_tools.md) | [Module 10](#module-10-enterprise-asm-architecture-6-8-hours), [Advanced Techniques](../quick-reference/advanced-techniques.md) |
+| Prioritisation | [Module 3](#module-3-your-first-asm-scan-1-hour), [Getting Started](../getting-started.md#4-read-the-results) | [Module 9](#module-9-threat-intelligence-integration-3-4-hours), [Integrating Threat Intelligence](../guides/integrating_threat_intel.md) | [Module 12](#module-12-program-management-and-strategy-4-5-hours) |
+| Legal and ethics | [Module 5](#module-5-legal-and-ethical-foundations-1-hour), [Security Considerations](security_considerations.md) | | |
 
-#### Subdomain Discovery
-- **Beginner:** [Module 3 - First Scan](#module-3-your-first-asm-scan-1-hour) → [Recon Tools](../tools/recon_tools.md#subdomain-discovery-tools)
-- **Intermediate:** [Module 6 - Advanced Tools](#module-6-advanced-tool-usage-4-5-hours) → [Command Cheat Sheet](command_cheatsheet.md#subdomain-discovery)
-- **Advanced:** [Module 11 - Custom Tools](#module-11-custom-tool-development-8-10-hours) → [Modern Tools](modern_tools_update.md#subdomain-discovery---next-generation)
+## Pacing
 
-#### Automation
-- **Beginner:** [Module 4 - Tool Mastery](#module-4-basic-tool-mastery-3-4-hours) → [Basic Scripts](../scripts/basic_asm_scan.sh)
-- **Intermediate:** [Module 7 - Automation](#module-7-automation-and-scripting-5-6-hours) → [Change Tracking](../examples/change_tracking.md)
-- **Advanced:** [Module 10 - Enterprise](#module-10-enterprise-asm-architecture-6-8-hours) → [CI/CD Integration](modern_tools_update.md#cicd-integration)
+The module estimates add up to roughly 8-11 hours for the Beginner track,
+15-19 hours for the Intermediate track and 18-23 hours for the Advanced track.
+A few focused hours a week gets most people through the Beginner track in two
+to three weeks. Practising on your own domain between modules matters more
+than finishing quickly.
 
-#### Cloud Security
-- **Beginner:** [Module 4 - Tool Mastery](#module-4-basic-tool-mastery-3-4-hours) → [Cloud Tools Overview](../tools/cloud_enum_tools.md)
-- **Intermediate:** [Module 6 - Advanced Tools](#module-6-advanced-tool-usage-4-5-hours) → [Cloud Enumeration](../tools/cloud_enum_tools.md#advanced-cloud-enumeration)
-- **Advanced:** [Module 10 - Enterprise](#module-10-enterprise-asm-architecture-6-8-hours) → [Cloud-Native ASM](modern_tools_update.md#cloud-native-asm)
+## Check Your Progress
 
-#### Legal and Ethics
-- **All Levels:** [Module 5 - Legal Foundations](#module-5-legal-and-ethical-foundations-1-hour) → [Security Considerations](security_considerations.md)
+Each module ends with a knowledge check on the website. Beyond the quizzes,
+these checklists describe what you should be able to do at the end of each
+track.
 
-### Related Sections Map
+### Beginner Track Complete
+- [ ] Explain what ASM covers and how it differs from vulnerability scanning
+- [ ] Run a passive discovery scan against a domain you are authorised to test
+- [ ] Use Amass or subfinder, httpx and nmap, and read their output
+- [ ] State the legal and ethical limits on what you scan
 
-```
-Main README
-├── Getting Started → Module 1-3
-├── Learning Paths → This Guide
-├── Core Components → Module 1, 8
-├── Tools Overview → Module 4, 6
-└── Resources → All Modules
+### Intermediate Track Complete
+- [ ] Tune tools for coverage and rate limits
+- [ ] Automate a repeatable scan and detect changes between runs
+- [ ] Prioritise findings using exploitation data such as CISA KEV and EPSS
+- [ ] Produce a report a non-specialist can act on
 
-Tools Directory
-├── Recon Tools → Module 3, 4, 6
-├── Screenshots → Module 3, 4
-└── Cloud Tools → Module 6
+### Advanced Track Complete
+- [ ] Design an ASM pipeline that scales across many domains and cloud accounts
+- [ ] Build or extend a tool where existing ones fall short
+- [ ] Run ASM as a programme with owners, metrics and remediation SLAs
 
-Scripts Directory
-├── Basic Scripts → Module 7
-└── Advanced Scripts → Module 10, 11
+## Practical Projects
 
-Examples Directory
-├── Change Tracking → Module 7, 8
-└── GitHub Queries → Module 9
-
-Guides Directory
-├── Building Stack → Module 8, 10
-└── Threat Intel → Module 9
-
-Resources Directory
-├── Terminology → Module 1
-├── Commands → Module 4, 6
-├── Security → Module 5, 10
-├── Modern Tools → Module 6, 11
-└── This Guide → All Modules
-```
-
-## 📅 Suggested Learning Schedules
-
-### 🏃‍♂️ Intensive Track (2 weeks full-time)
-**Target:** Security professionals needing rapid ASM skills
-```
-Week 1: Modules 1-5 (Foundation)
-- Days 1-2: Modules 1-3 (Setup and first scan)
-- Days 3-4: Module 4 (Tool mastery)
-- Day 5: Module 5 (Legal/ethical)
-
-Week 2: Modules 6-9 (Intermediate)
-- Days 1-2: Module 6 (Advanced tools)
-- Days 3-4: Module 7 (Automation)
-- Day 5: Modules 8-9 (Analysis and threat intel)
-```
-
-### 🚶‍♂️ Part-Time Track (8 weeks, 5 hours/week)
-**Target:** Working professionals learning ASM
-```
-Weeks 1-2: Foundation (Modules 1-3)
-Weeks 3-4: Tool Mastery (Modules 4-5)
-Weeks 5-6: Intermediate Skills (Modules 6-7)
-Weeks 7-8: Advanced Topics (Modules 8-9)
-```
-
-### 🎓 Academic Track (16 weeks, 3 hours/week)
-**Target:** Students and gradual learners
-```
-Weeks 1-4: Foundation (Modules 1-3)
-Weeks 5-8: Basic Skills (Modules 4-5)
-Weeks 9-12: Intermediate (Modules 6-7)
-Weeks 13-16: Advanced (Modules 8-9)
-```
-
-### 🏢 Enterprise Track (6 months)
-**Target:** Building enterprise ASM capabilities
-```
-Months 1-2: Foundation and Intermediate (Modules 1-9)
-Months 3-4: Advanced Implementation (Modules 10-11)
-Months 5-6: Program Management (Module 12)
-```
-
-## 🎯 Assessment and Certification
-
-### Self-Assessment Checklists
-
-#### 🟢 Beginner Certification
-- [ ] Can explain ASM concepts clearly
-- [ ] Successfully completed first ASM scan
-- [ ] Comfortable with basic tools (Amass, httpx, nmap)
-- [ ] Understands legal and ethical requirements
-- [ ] Can interpret scan results
-
-#### 🟡 Intermediate Certification
-- [ ] Masters advanced tool configurations
-- [ ] Created functional automation scripts
-- [ ] Implemented change monitoring
-- [ ] Integrated threat intelligence
-- [ ] Generated professional reports
-
-#### 🔴 Advanced Certification
-- [ ] Designed enterprise ASM architecture
-- [ ] Developed custom tools
-- [ ] Led ASM program implementation
-- [ ] Contributed to open-source projects
-- [ ] Mentored other ASM practitioners
-
-### Practical Projects
-
-#### Beginner Project: Personal Domain Assessment
+### Beginner Project: Personal Domain Assessment
 **Time:** 4-6 hours
-**Objective:** Complete ASM assessment of personal/test domain
+**Objective:** Assess a domain you own from the outside.
 **Deliverables:**
 - Subdomain inventory
 - Service fingerprinting results
 - Screenshot gallery
-- Basic security findings report
+- A short findings report
 
-#### Intermediate Project: Automated Monitoring System
+### Intermediate Project: Automated Monitoring
 **Time:** 15-20 hours
-**Objective:** Build automated ASM monitoring for multiple domains
+**Objective:** Monitor several domains you own on a schedule.
 **Deliverables:**
-- Automated scanning scripts
-- Change detection system
-- Alert mechanisms
-- Historical trend analysis
+- Scheduled scanning scripts
+- Change detection with a stored baseline
+- Alerts for new hosts, ports and certificates
+- A history you can query for trends
 
-#### Advanced Project: Enterprise ASM Platform
+### Advanced Project: ASM Pipeline
 **Time:** 40-60 hours
-**Objective:** Design and implement scalable ASM solution
+**Objective:** Design and build a scalable ASM pipeline.
 **Deliverables:**
 - Architecture documentation
-- Distributed scanning system
-- API interfaces
-- Management dashboard
-- Team training materials
+- Distributed or queued scanning
+- A data store and an API over it
+- A dashboard or report for asset owners
 
-## 📚 Additional Learning Resources
+## Keep Learning
 
-### Recommended Reading Order
-1. [Main README](../README.md) - Overview and getting started
-2. [Security Considerations](security_considerations.md) - Legal and ethical foundation
-3. [Recon Tools](../tools/recon_tools.md) - Tool-specific guidance
-4. [Command Cheat Sheet](command_cheatsheet.md) - Quick reference
-5. [Modern Tools Update](modern_tools_update.md) - Latest developments
-
-### Community and Support
-- **GitHub Issues:** Ask questions and report problems
-- **Security Communities:** OWASP, SANS, local security groups
-- **Professional Networks:** LinkedIn security groups, Twitter security community
-- **Conferences:** BSides, DEF CON, Black Hat, security meetups
-
-### Continuous Learning
-- **Tool Updates:** Follow tool repositories for updates
-- **Security News:** Stay current with security developments
-- **Practice:** Regular hands-on practice with new techniques
-- **Teaching:** Share knowledge through blogs, presentations, mentoring
-
-Remember: ASM is a rapidly evolving field. This guide provides a foundation, but continuous learning and adaptation are essential for long-term success.
+- **Practise in the labs:** the [incident-replay and triage labs](https://asm-cheatsheet.vercel.app/labs) turn these skills into decisions.
+- **Follow your tools:** watch the release notes of the tools you rely on. Flags and data sources change between versions.
+- **Community:** OWASP chapters, BSides events and [GitHub Discussions](https://github.com/Ap6pack/asm-cheatsheet/discussions) for questions about this project.

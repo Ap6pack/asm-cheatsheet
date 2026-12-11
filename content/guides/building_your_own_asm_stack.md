@@ -56,7 +56,7 @@ fi
 > (`107.25.213.194`) — and scans those unrelated third-party hosts. It also scans
 > its default ports rather than the ones masscan found.
 
-Use `httpx` or `httprobe` to find live web services.
+Use `httpx` to find live web services.
 
 ---
 
@@ -64,11 +64,12 @@ Use `httpx` or `httprobe` to find live web services.
 
 Automate screenshots and compare UI changes over time:
 
-* Tools: Eyewitness, GoWitness, Aquatone
+* Tools: gowitness, EyeWitness
 * Schedule daily runs and hash page output for diffs
 
 ```bash
-gowitness file -f urls.txt
+gowitness scan file -f urls.txt --write-db
+gowitness report server   # browse results at http://127.0.0.1:7171
 ```
 
 ---
@@ -90,13 +91,16 @@ Ingest data into Elasticsearch or SQLite:
 
 ## 5. Credential Leak Monitoring
 
-Use APIs or breach data to search for leaked secrets:
+Look for secrets and credentials that belong to your organisation:
 
-* GitHub API with Dorks
-* Pastebin scraper
-* Compromised credential lists (e.g., Have I Been Pwned)
+* Scan your organisation's public repositories with TruffleHog or Gitleaks:
+  `trufflehog github --org=your-org --results=verified`
+* Search public code for your domains and internal hostnames with GitHub code search
+* Check staff email addresses against breach data with the Have I Been Pwned domain search
+  (verify domain ownership first)
 
-Flag findings tied to your asset inventory.
+Flag findings tied to your asset inventory, and rotate any secret you find before you
+investigate how it leaked.
 
 ---
 
@@ -125,7 +129,8 @@ Map external CVEs, malware TTPs, or IOC feeds against your assets:
 
 * Recon: Amass, Shodan, Subfinder
 * Port Scan: Masscan, Nmap
-* Web: httpx, Eyewitness
+* Web: httpx, gowitness
+* Secrets: TruffleHog, Gitleaks
 * Data: Elasticsearch + Kibana
 * Alerting: Slack via webhook
 * Scripts: Python or Bash

@@ -2,7 +2,7 @@
 
 Automated screenshot tools to visualize exposed web interfaces and detect changes over time.
 
-## 📸 Screenshot Tools Overview
+## Screenshot Tools Overview
 
 Screenshot tools are essential for ASM because they:
 - Provide visual context for discovered assets
@@ -11,7 +11,7 @@ Screenshot tools are essential for ASM because they:
 - Support bulk processing of large host lists
 - Generate reports with visual evidence
 
-## 🚀 GoWitness
+## GoWitness
 **Purpose:** Fast, lightweight screenshot tool written in Go  
 **Difficulty:** Beginner  
 **Link:** https://github.com/sensepost/gowitness
@@ -81,7 +81,7 @@ gowitness report convert --from-file gowitness.sqlite3 --to-file results.jsonl
 gowitness report migrate
 ```
 
-## 👁️ EyeWitness
+## EyeWitness
 **Purpose:** Comprehensive web application screenshot tool with reporting  
 **Difficulty:** Intermediate  
 **Link:** https://github.com/FortyNorthSecurity/EyeWitness
@@ -160,62 +160,21 @@ python3 EyeWitness.py -f urls.txt --show-selenium
 python3 EyeWitness.py -f urls.txt --cycle-through-elements
 ```
 
-## 🌊 Aquatone
-**Purpose:** Domain flyover reconnaissance with screenshots  
-**Difficulty:** Beginner to Intermediate  
-**Link:** https://github.com/michenriksen/aquatone
+## Aquatone (unmaintained)
 
-**Installation:**
+Aquatone's last release was in 2019 and it no longer works reliably with current
+Chrome. Existing scripts that pipe hosts into `aquatone` can switch to gowitness:
+
 ```bash
-# Download binary
-wget https://github.com/michenriksen/aquatone/releases/download/v1.7.0/aquatone_linux_amd64_1.7.0.zip
-unzip aquatone_linux_amd64_1.7.0.zip
-sudo mv aquatone /usr/local/bin/
+# Before
+cat hosts.txt | aquatone -ports 80,443,8080,8443
 
-# Go installation
-go install github.com/michenriksen/aquatone@latest
+# After
+gowitness scan file -f hosts.txt -p 80 -p 443 -p 8080 -p 8443 --write-db
+gowitness report server
 ```
 
-**Basic Usage:**
-```bash
-# Pipe subdomains to aquatone
-cat subdomains.txt | aquatone
-
-# Specify ports
-cat subdomains.txt | aquatone -ports 80,443,8080,8443
-
-# Custom output directory
-cat subdomains.txt | aquatone -out aquatone_results
-```
-
-**Advanced Options:**
-```bash
-# Custom threads and timeout
-cat subdomains.txt | aquatone -threads 10 -timeout 30000
-
-# Custom Chrome path
-cat subdomains.txt | aquatone -chrome-path /usr/bin/google-chrome
-
-# Disable Chrome sandbox (for Docker)
-cat subdomains.txt | aquatone -scan-timeout 2000 -screenshot-timeout 50000
-
-# Custom resolution
-cat subdomains.txt | aquatone -resolution 1920,1080
-```
-
-**Integration with Other Tools:**
-```bash
-# Amass + Aquatone
-amass enum -passive -d example.com | aquatone
-
-# Subfinder + httpx + Aquatone
-subfinder -d example.com -silent | httpx -silent | aquatone
-
-# Nmap + Aquatone
-nmap -p 80,443,8080,8443 --open 192.168.1.0/24 -oG - | grep "/open/" | awk '{print $2":"$5}' | sed 's/:.*\/.*\/.*:/:/g' | aquatone
-```
-
-## 🔧 Advanced Techniques
+## Advanced Techniques
 
 ### Automated Change Detection
 ```bash
@@ -339,7 +298,7 @@ if __name__ == '__main__':
     main()
 ```
 
-## 🚨 Troubleshooting
+## Troubleshooting
 
 ### Common Issues
 
@@ -413,7 +372,7 @@ done
 gowitness scan file -f urls.txt --chrome-window-x 800 --chrome-window-y 600
 ```
 
-## 📊 Integration Examples
+## Integration Examples
 
 ### Complete ASM Workflow
 ```bash
@@ -428,7 +387,7 @@ cd "$OUTPUT_DIR"
 
 echo "[+] Discovering subdomains..."
 subfinder -d "$DOMAIN" -silent > subdomains.txt
-amass enum -passive -d "$DOMAIN" >> subdomains.txt
+amass enum -d "$DOMAIN" > /dev/null && amass subs -names -nocolor -d "$DOMAIN" >> subdomains.txt
 sort -u subdomains.txt > unique_subdomains.txt
 
 echo "[+] Finding live hosts..."
