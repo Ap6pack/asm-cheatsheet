@@ -42,8 +42,10 @@ describe("SEO metadata coverage", () => {
   });
 
   it("ships a statically-generated Open Graph image", () => {
+    // A .png route handler, so the exported file has an extension and is
+    // served as image/png; the layout's metadata points og:image at it.
     const og = readFileSync(
-      path.join(APP_DIR, "opengraph-image.tsx"),
+      path.join(APP_DIR, "og/site.png/route.tsx"),
       "utf-8"
     );
     // `output: export` requires the route be explicitly static

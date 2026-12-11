@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Eye, ShieldCheck, AlertTriangle } from "lucide-react";
 import { getAllLabs, getLabBySlug } from "@/lib/content/loader";
+import { ogImage, resultImagePath } from "@/lib/og/paths";
 import { DifficultyBadge } from "@/components/content/difficulty-badge";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils/cn";
@@ -48,6 +49,7 @@ export async function generateMetadata({
   if (!found) return {};
   const { lab, result } = found;
   const title = `Grade ${result.tier} on ${lab.title}`;
+  const image = ogImage(resultImagePath(lab.slug, result.tier), title);
   const description = isWin(result.tier)
     ? `Someone contained ${incidentName(lab)} at grade ${result.tier}. Pick your defences and see if you can match it.`
     : `${incidentName(lab)} got past someone's defences. Pick yours and see if you can stop it.`;
@@ -57,8 +59,8 @@ export async function generateMetadata({
     // Thin share pages: keep them out of search results, but let links count.
     robots: { index: false, follow: true },
     alternates: { canonical: `/labs/${lab.slug}` },
-    openGraph: { title, description, type: "website" },
-    twitter: { card: "summary_large_image", title, description },
+    openGraph: { title, description, type: "website", images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }
 

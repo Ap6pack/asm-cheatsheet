@@ -1,14 +1,16 @@
 import { ImageResponse } from "next/og";
 import { getAllModules, getAllTools } from "@/lib/content/loader";
 
-// Generated at build time into a static asset, so it works with `output: export`.
+// The site-wide social preview image. Generated at build time into a static
+// file, so it works with `output: export`. It is a route handler at a path
+// ending in .png, rather than the opengraph-image file convention, because
+// the convention exports an extension-less file that hosts serve as
+// application/octet-stream, which some link-preview crawlers reject.
+// The root layout's metadata points og:image here.
 export const dynamic = "force-static";
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
-export const alt =
-  "ASM Cheatsheet — Attack Surface Management reference, learning path, and interactive labs";
+const size = { width: 1200, height: 630 };
 
-export default async function OpenGraphImage() {
+export async function GET() {
   // Counted from content at build time, so the image can't drift out of date
   const [tools, modules] = await Promise.all([getAllTools(), getAllModules()]);
   const chips = [

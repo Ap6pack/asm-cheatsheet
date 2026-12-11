@@ -1,5 +1,5 @@
 import { getAllLabs, getLabBySlug } from "@/lib/content/loader";
-import { OG_CONTENT_TYPE, OG_SIZE, resultCard } from "@/lib/og/cards";
+import { resultCard } from "@/lib/og/cards";
 import {
   achievableResults,
   hasChallenge,
@@ -7,36 +7,34 @@ import {
   tierToSlug,
 } from "@/lib/share/result";
 
+// One preview image per grade a lab can produce, at
+// /og/results/<slug>/<grade>.png. See app/og/site.png for why these are .png
+// route handlers rather than opengraph-image files.
 export const dynamic = "force-static";
-export const alt = "A shared Break the Chain result";
-export const size = OG_SIZE;
-export const contentType = OG_CONTENT_TYPE;
+export const dynamicParams = false;
 
 export async function generateStaticParams() {
   const labs = await getAllLabs();
   return labs.filter(hasChallenge).flatMap((lab) =>
     achievableResults(lab).map((r) => ({
       slug: lab.slug,
-      tier: tierToSlug(r.tier),
+      file: `${tierToSlug(r.tier)}.png`,
     }))
   );
 }
 
-export default async function Image({
-  params,
-}: {
-  params: Promise<{ slug: string; tier: string }>;
-}) {
-  const { slug, tier: tierSlug } = await params;
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ slug: string; file: string }> }
+) {
+  const { slug, file } = await params;
   const lab = await getLabBySlug(slug);
-  const tier = slugToTier(tierSlug);
+  const tier = slugToTier(file.replace(/\.png$/, ""));
   const result =
     lab && tier && hasChallenge(lab)
       ? achievableResults(lab).find((r) => r.tier === tier)
       : undefined;
-  if (!lab || !result) {
-    throw new Error(`No result "${tierSlug}" for lab "${slug}"`);
-  }
+  if (!lab || !result) return new Response("Not found", { status: 404 });
   return resultCard({
     labTitle: lab.title,
     tier: result.tier,

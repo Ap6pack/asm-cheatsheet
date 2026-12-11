@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { labImagePath, ogImage } from "@/lib/og/paths";
 import { getAllLabs, getLabBySlug } from "@/lib/content/loader";
 import { DifficultyBadge } from "@/components/content/difficulty-badge";
 import { Badge } from "@/components/ui/badge";
@@ -23,15 +24,22 @@ export async function generateMetadata({
   const { slug } = await params;
   const lab = await getLabBySlug(slug);
   if (!lab) return {};
+  const image = ogImage(labImagePath(lab.slug), lab.title);
   return {
     title: `${lab.title} - Labs`,
     description: lab.subtitle,
-    // Without these, link previews fall back to the site-wide title.
-    openGraph: { title: lab.title, description: lab.subtitle, type: "article" },
+    // Without these, link previews fall back to the site-wide title and image.
+    openGraph: {
+      title: lab.title,
+      description: lab.subtitle,
+      type: "article",
+      images: [image],
+    },
     twitter: {
       card: "summary_large_image",
       title: lab.title,
       description: lab.subtitle,
+      images: [image],
     },
   };
 }
