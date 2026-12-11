@@ -15,7 +15,8 @@ export function CopyButton({ code, className }: CopyButtonProps) {
   const [copied, setCopied] = React.useState(false);
 
   const handleCopy = React.useCallback(async () => {
-    // Plausible records the page with the event, which says what was copied.
+    // Plausible and Umami both record the page with the event, which says what
+    // was copied.
     track("Code Copied");
     try {
       await navigator.clipboard.writeText(code);
