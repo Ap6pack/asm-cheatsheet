@@ -37,7 +37,7 @@
       "slug": "advanced-techniques",
       "file": "quick-reference/advanced-techniques.md",
       "title": "Advanced Techniques",
-      "description": "Enterprise-grade strategies: WAF and CDN handling, anomaly detection, multi-cloud discovery, and large-scale correlation.",
+      "description": "Working within rate limits and WAFs, finding exposed origins behind a CDN, tracking asset history, cloud inventory, and ranking findings.",
       "category": "Go Deeper",
       "order": 1
     },

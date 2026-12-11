@@ -727,8 +727,8 @@ $(cat analysis/dev_environments.txt | head -10)
 
 ### Medium Risk Issues
 
-#### Outdated Technologies
-$(grep -iE "(php/[4-7]|apache/[1-2]|nginx/1\.[0-9])" analysis/tech_stack.txt)
+#### End-of-Life Software
+$(grep -iE '(php[/:]([4-7]|8\.[01])\.|apache( http server)?[/:](1|2\.[0-2])\.|nginx[/:]1\.([0-9]|1[0-9]|2[0-3])\.)' analysis/tech_stack.txt)
 
 #### Cloud Storage Exposure
 $(cat analysis/cloud_storage.txt)
@@ -747,17 +747,10 @@ $(cat analysis/cloud_storage.txt)
 3. Conduct vulnerability assessments
 4. Implement monitoring and logging
 
-## Financial Impact Considerations
+## Remediation Effort
 
-### Immediate Costs
-- Emergency security remediation: \$50,000 - \$200,000
-- Security tool implementation: \$25,000 - \$100,000
-- Compliance gap remediation: \$100,000 - \$500,000
-
-### Ongoing Costs
-- Additional security staff: \$150,000 - \$300,000/year
-- Security tool licensing: \$50,000 - \$150,000/year
-- Compliance maintenance: \$75,000 - \$200,000/year
+Estimate the cost of each high-priority item with the target's engineering team. It
+depends on their stack and staffing, so this report doesn't guess at figures.
 
 ## Recommendations
 

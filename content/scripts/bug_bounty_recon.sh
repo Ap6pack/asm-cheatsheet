@@ -141,27 +141,21 @@ cut -d' ' -f1 targets/tech_profile.txt | nuclei -t http/cves/ -t http/vulnerabil
 \`\`\`
 
 ### Phase 3: Comprehensive Testing (Remaining time)
-Systematic testing of all endpoints with the default templates
+Systematic testing of all endpoints with the default templates, leaving out
+anything that fuzzes or could disrupt the service
 \`\`\`bash
-jq -r .url targets/httpx.json | nuclei -rl ${RATE_LIMIT}
+jq -r .url targets/httpx.json | nuclei -exclude-tags dos,intrusive,fuzz -rl ${RATE_LIMIT}
 \`\`\`
 
-## Payload Suggestions
-
-### XSS Payloads
-- Reflected: \`<script>alert(document.domain)</script>\`
-- DOM-based: \`#<img src=x onerror=alert(1)>\`
-- Stored: \`<svg onload=alert(1)>\`
-
-### SQL Injection
-- Error-based: \`' OR '1'='1\`
-- Time-based: \`'; WAITFOR DELAY '00:00:05'--\`
-- Union-based: \`' UNION SELECT NULL--\`
-
-### Command Injection
-- Basic: \`; ls -la\`
-- Encoded: \`%3B%20ls%20-la\`
-- Chained: \`|| whoami\`
+## Before Manual Testing
+- Re-read the program's rules: excluded vulnerability classes, banned techniques
+  (often denial of service, social engineering and automated form submission) and any
+  request-rate limit.
+- Use the test accounts the program provides, never real users' data.
+- Prefer payloads that prove impact without side effects: a benign marker string for
+  XSS, a boolean comparison rather than a time delay for SQL injection.
+- Follow the OWASP Web Security Testing Guide for methodology, and stop and report as
+  soon as you can demonstrate a finding.
 EOF
     }
     

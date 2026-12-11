@@ -242,7 +242,7 @@ grep -o 'tech:\[[^]]*\]' analysis/live_services.txt | \
 sort | uniq -c | sort -nr > analysis/tech_stack.txt
 
 # Identify concerning technologies
-grep -iE "(wordpress|drupal|php/[4-7]|apache/[1-2])" analysis/live_services.txt > analysis/outdated_tech.txt
+grep -iE '(php[/:]([4-7]|8\.[01])\.|apache( http server)?[/:](1|2\.[0-2])\.|nginx[/:]1\.([0-9]|1[0-9]|2[0-3])\.)' analysis/live_services.txt > analysis/outdated_tech.txt
 
 # Look for development environments
 grep -iE "(dev|test|staging|demo|beta)" discovery/all_assets.txt > analysis/dev_environments.txt
@@ -711,7 +711,7 @@ for country in $COUNTRIES; do
     fi
     
     # Check for outdated technologies
-    if grep -qi "php/[4-7]\|apache/[1-2]" "services_${country}.txt"; then
+    if grep -qiE '(php[/:]([4-7]|8\.[01])\.|apache( http server)?[/:](1|2\.[0-2])\.|nginx[/:]1\.([0-9]|1[0-9]|2[0-3])\.)' "services_${country}.txt"; then
         VIOLATIONS="$VIOLATIONS\n- Outdated software detected"
     fi
     

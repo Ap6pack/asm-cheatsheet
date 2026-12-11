@@ -22,35 +22,61 @@ This document outlines critical security, legal, and ethical considerations when
 
 ### 2. Legal Boundaries by Jurisdiction
 
+This is an outline, not legal advice. Laws change and courts read them differently; take
+advice from a lawyer who knows the jurisdictions involved before work that isn't clearly
+authorised.
+
 #### United States
-- **Computer Fraud and Abuse Act (CFAA)** - Federal law prohibiting unauthorized access
-- **State laws** may have additional restrictions
-- **Safe harbors** exist for security research under specific conditions
+- **Computer Fraud and Abuse Act (18 U.S.C. § 1030)** prohibits accessing a computer
+  without authorization or exceeding authorized access. *Van Buren v. United States*
+  (2021) narrowed "exceeds authorized access", but testing systems you have no permission
+  to test still carries risk.
+- **The Justice Department's 2022 charging policy** says good-faith security research
+  should not be prosecuted under the CFAA. It's a prosecution policy, not a legal
+  protection: it doesn't bind state prosecutors or prevent civil lawsuits.
+- **State computer crime laws** apply as well, and some are broader than the CFAA.
+
+#### United Kingdom
+- **Computer Misuse Act 1990** makes unauthorised access an offence, with no defence for
+  security research. Reform to add one has been discussed for years; check the current
+  position before relying on it.
 
 #### European Union
-- **GDPR** implications for data collection and processing
-- **National cybercrime laws** vary by member state
-- **NIS2 Directive** requirements for critical infrastructure
+- **Directive 2013/40/EU** requires member states to criminalise illegal access and system
+  interference. National laws implement it and differ in detail. Some countries, such as
+  Belgium, now protect good-faith researchers who follow set conditions.
+- **GDPR** applies when reconnaissance collects personal data: names and email addresses
+  in certificates, WHOIS records or code repositories.
+- **NIS2** requires essential and important entities to handle vulnerabilities and
+  establishes coordinated vulnerability disclosure through national CSIRTs.
+- **The Cyber Resilience Act** requires manufacturers of products with digital elements to
+  report actively exploited vulnerabilities, from 11 September 2026.
 
-#### International Considerations
-- **Cross-border scanning** may violate multiple jurisdictions
-- **Data sovereignty** laws affect data collection and storage
-- **Export controls** may apply to security tools and techniques
+#### Across Borders
+- **Scanning a host abroad** can bring the laws of your country, the target's country and
+  the hosting provider's country into play.
+- **Data protection and data residency laws** affect where you can store results.
+- **Export controls** (the Wassenaar Arrangement and national rules) can cover some
+  intrusion tools and techniques.
 
 ### 3. Responsible Disclosure
 
 #### Timeline Framework
+There's no single industry standard. These are the defaults that well-known coordinators
+use; agree a timeline with the owner and extend it when they're working on a fix in good
+faith.
+
 ```
-Day 0:    Vulnerability discovered
-Day 1-7:  Initial contact with vendor
-Day 30:   Follow-up if no response
-Day 90:   Public disclosure (industry standard)
-Day 180:  Extended timeline for critical infrastructure
+Day 0    Report through the owner's published channel: security.txt (RFC 9116),
+         bug bounty platform or vulnerability disclosure policy
+Day 7    No acknowledgement? Try another contact, or ask a national CERT/CSIRT to help
+Day 45   CERT/CC's default publication deadline
+Day 90   Google Project Zero's default deadline (plus 30 days if a fix ships in time)
 ```
 
 #### Disclosure Process
 1. **Initial Contact**
-   - Use official security contact (security@domain.com)
+   - Use the contact in `/.well-known/security.txt` if there is one
    - Check for bug bounty program
    - Provide clear, professional communication
 
@@ -145,39 +171,19 @@ query_ct_logs() {
 }
 ```
 
-### 2. Network Security and Anonymization
+### 2. Make Your Traffic Identifiable
 
-#### Proxy Usage
-```bash
-# Using proxychains
-proxychains nmap -sS target.com
+Authorised scanning has nothing to hide. Making your traffic easy to recognise means a
+defender who notices it can check it against the engagement instead of escalating it.
 
-# Using Tor
-torsocks curl https://example.com
+- **Scan from fixed IP addresses** and give them to the owner before you start.
+- **Send a User-Agent that names you and gives a contact**, for example
+  `ExampleCorp-ASM/1.0 (+mailto:security@example.com)`.
+- **Set reverse DNS on your scanners**, and serve a short page on port 80 that explains
+  the scanning and how to opt out. Internet-wide scanners such as Shodan and Censys do this.
 
-# Rotating proxies in scripts
-PROXIES=("proxy1:8080" "proxy2:8080" "proxy3:8080")
-for i in "${!PROXIES[@]}"; do
-    proxy="${PROXIES[$i]}"
-    curl --proxy "$proxy" "https://target.com/endpoint$i"
-done
-```
-
-#### User Agent Rotation
-```bash
-# User agent list
-USER_AGENTS=(
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"
-)
-
-# Rotate user agents
-for i in "${!urls[@]}"; do
-    ua="${USER_AGENTS[$((i % ${#USER_AGENTS[@]}))]}"
-    curl -H "User-Agent: $ua" "${urls[$i]}"
-done
-```
+Rotating proxies, Tor and randomised User-Agents do the opposite. They make authorised
+work look like an attack, and they're often banned by bug bounty rules.
 
 ### 3. Data Protection and Privacy
 
@@ -273,35 +279,6 @@ EOF
 }
 ```
 
-### 3. Attribution Avoidance
-
-#### Fingerprint Reduction
-```bash
-# Randomize scan timing
-random_delay() {
-    sleep $((RANDOM % 30 + 10))  # 10-40 second random delay
-}
-
-# Vary scan patterns
-randomize_ports() {
-    local ports=(80 443 8080 8443 3000 5000 8000 9000)
-    printf '%s\n' "${ports[@]}" | shuf | head -3
-}
-
-# Distributed scanning
-distribute_scan() {
-    local targets=("$@")
-    local chunk_size=10
-    
-    for ((i=0; i<${#targets[@]}; i+=chunk_size)); do
-        chunk=("${targets[@]:i:chunk_size}")
-        # Process chunk on different infrastructure
-        process_chunk "${chunk[@]}" &
-        sleep 300  # 5-minute delay between chunks
-    done
-}
-```
-
 ## Compliance Frameworks
 
 ### 1. ISO 27001 Alignment
@@ -336,62 +313,33 @@ EOF
 }
 ```
 
-### 2. NIST Cybersecurity Framework
+### 2. NIST Cybersecurity Framework 2.0
 
-#### Implementation Mapping
-```bash
-# Identify (ID)
-identify_assets() {
-    # Asset inventory and classification
-    echo "Identifying assets in scope..."
-}
-
-# Protect (PR)
-implement_protections() {
-    # Access controls and data protection
-    echo "Implementing protective measures..."
-}
-
-# Detect (DE)
-setup_detection() {
-    # Monitoring and detection capabilities
-    echo "Setting up detection mechanisms..."
-}
-
-# Respond (RS)
-incident_response() {
-    # Response procedures for findings
-    echo "Documenting response procedures..."
-}
-
-# Recover (RC)
-recovery_procedures() {
-    # Recovery and lessons learned
-    echo "Establishing recovery procedures..."
-}
-```
+| Function | What ASM contributes |
+|---|---|
+| Govern (GV) | Scope, asset ownership, and the organisation's tolerance for external exposure |
+| Identify (ID) | The external asset inventory (ID.AM), from discovery and cloud APIs |
+| Protect (PR) | Removing or restricting exposed services; certificate and configuration hygiene |
+| Detect (DE) | Alerts on new assets and changes to existing ones |
+| Respond (RS) | Triage and remediation of findings, and handling of incoming reports |
+| Recover (RC) | Confirming fixes, and feeding lessons back into scope and monitoring |
 
 ## Tool-Specific Security Configurations
 
-### 1. Nmap Security Settings
+### 1. Nmap Settings for Low-Impact Scans
 
 ```bash
-# Stealth scanning options
-nmap_stealth() {
+# Moderate timing, a hard rate cap, few retries, and a limit per host
+nmap_low_impact() {
     local target="$1"
-    nmap -sS -T2 -f --randomize-hosts \
-         --data-length 25 --spoof-mac 0 \
-         --source-port 53 "$target"
-}
-
-# Avoid detection
-nmap_evasion() {
-    local target="$1"
-    nmap -sS -T1 --scan-delay 10s \
-         --max-retries 1 --host-timeout 300s \
-         --max-scan-delay 20s "$target"
+    nmap -sS -T3 --max-rate 100 --max-retries 2 --host-timeout 30m \
+         --top-ports 1000 -oA "scan_${target//\//_}" "$target"
 }
 ```
+
+Nmap's evasion options (`-f`, `--data-length`, `--spoof-mac`, `--source-port`, decoys)
+exist for testing whether your own firewalls and IDS catch them. They have no place in
+routine ASM, and on someone else's network they suggest an attack in progress.
 
 ### 2. Subdomain Enumeration Security
 
@@ -454,14 +402,14 @@ setup_api_keys() {
 ### 2. Professional Organizations
 
 #### Security Communities
-- **OWASP** - Open Web Application Security Project
-- **SANS** - SysAdmin, Audit, Network, and Security Institute
-- **ISC2** - International Information System Security Certification Consortium
-- **(ISC)²** - Information Systems Security Association
+- **OWASP** - Open Worldwide Application Security Project
+- **SANS Institute** - Training, research and the Internet Storm Center
+- **ISC2** - Certification body (formerly (ISC)²)
+- **ISSA** - Information Systems Security Association
 
 #### Legal Resources
-- **EFF** - Electronic Frontier Foundation
-- **ACLU** - American Civil Liberties Union
+- **EFF** - Electronic Frontier Foundation, including its Coders' Rights Project
+- **disclose.io** - Safe harbor language for vulnerability disclosure programs
 - **Local bar associations** - Cybersecurity law specialists
 
 ## Best Practices Summary

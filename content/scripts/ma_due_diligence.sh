@@ -228,18 +228,10 @@ $(grep "^HIGH:" "${risks}" 2>/dev/null || echo "None identified")
 ### Cloud Exposure
 $(grep . "${exposure}" 2>/dev/null || echo "No cloud storage found")
 
-## Financial Impact Assessment
-Planning ranges only: replace them with your own estimates before the report leaves the team.
-
-### Immediate Remediation Costs
-- Critical issue remediation: \$$(( critical_count * 50000 )) - \$$(( critical_count * 100000 ))
-- High risk remediation: \$$(( high_count * 25000 )) - \$$(( high_count * 50000 ))
-- Cloud security implementation: \$75,000 - \$150,000
-
-### Ongoing Security Investment
-- Security team augmentation: \$300,000 - \$500,000/year
-- Tool and platform costs: \$100,000 - \$250,000/year
-- Compliance and audit: \$50,000 - \$150,000/year
+## Remediation Effort
+Estimate the cost of fixing the critical and high risk issues above with the target's
+engineering team. It depends on their stack and staffing, so this report doesn't guess
+at figures.
 
 ## Recommendations
 
