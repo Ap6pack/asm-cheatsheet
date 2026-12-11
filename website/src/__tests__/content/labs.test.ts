@@ -206,7 +206,7 @@ describe("extractLabs (real content)", () => {
       labs.filter((l) => l.figure).map((l) => [l.slug, l.figure!.value])
     );
     expect(figures).toEqual({
-      "capital-one-ssrf-2019": "700+",
+      "capital-one-ssrf-2019": "106M",
       "frontier-lab-agent-intrusion-2026-07": "~17,600",
       "zeabur-shared-cluster-2026-08": "3.2M",
     });

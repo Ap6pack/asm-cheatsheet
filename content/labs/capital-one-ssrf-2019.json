@@ -12,14 +12,14 @@
     "url": "https://www.justice.gov/usao-wdwa/united-states-v-paige-thompson"
   },
   "figure": {
-    "value": "700+",
-    "label": "folders or buckets of data listed",
-    "sourceUrl": "https://www.justice.gov/usao-wdwa/united-states-v-paige-thompson",
-    "quote": "the April 21 File contained code for three commands, as well as a list of more than 700 folders or buckets of data",
-    "locator": "Criminal complaint (filed 29 July 2019), paragraph 11, linked from the case page"
+    "value": "106M",
+    "label": "people affected in the US and Canada",
+    "sourceUrl": "https://www.capitalone.com/digital/facts2019/",
+    "quote": "this event affected approximately 100 million individuals in the United States and approximately 6 million in Canada",
+    "locator": "\"What's the impact\" section. 106M is the two stated figures added together"
   },
   "disclaimer": "Educational reconstruction based on public court records and Capital One's disclosure. This replay is event-counted rather than action-counted: unlike incidents where responders published action telemetry, the public record supports a sequence of events, not a per-step action tally. Dates come from the public record; the commands shown are representative illustrations of the documented techniques, not recovered artifacts.",
-  "summary": "In 2019 a single **server-side request forgery** against a misconfigured web application firewall turned into the theft of **106 million** credit card applicants' records. The chain is short and every link is an ordinary cloud misconfiguration: an internet-facing WAF that could be coerced into making requests on the attacker's behalf, an EC2 metadata service that handed out credentials to anyone who asked, an IAM role with far more S3 access than it needed, and no alerting on bulk data egress. The intrusion began in March 2019 and was not discovered until July — and then only because someone emailed Capital One's responsible-disclosure address after the attacker posted about it publicly. Press play, then switch to Defend mode and try to break the chain.",
+  "summary": "In 2019 a single **server-side request forgery** against a misconfigured web application firewall turned into the theft of [**106 million**](https://www.capitalone.com/digital/facts2019/) credit card applicants' records. The chain is short and every link is an ordinary cloud misconfiguration: an internet-facing WAF that could be coerced into making requests on the attacker's behalf, an EC2 metadata service that handed out credentials to anyone who asked, an IAM role with far more S3 access than it needed, and no alerting on bulk data egress. The intrusion began in March 2019 and was not discovered until July — and then only because someone emailed Capital One's responsible-disclosure address after the attacker posted about it publicly. Press play, then switch to Defend mode and try to break the chain.",
   "stages": [
     { "id": "stage-1", "name": "From the internet to credentials", "note": "SSRF against a misconfigured WAF" },
     { "id": "stage-2", "name": "Data discovery and exfiltration", "note": "over-permissioned role, 700+ buckets" }
