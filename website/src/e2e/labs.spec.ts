@@ -58,8 +58,20 @@ test.describe("Labs", () => {
     const shared = new URL(new URL(href!).searchParams.get("url")!);
     expect(shared.pathname).toBe(`${FLAGSHIP}/result/a-plus`);
 
-    // The shared page shows the grade and leads back into the lab
+    // The shared page previews as itself: its own og:url and image, and no
+    // canonical link (LinkedIn follows one and previews the target instead)
     await page.goto(shared.pathname);
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      "content",
+      new RegExp(`${FLAGSHIP}/result/a-plus$`)
+    );
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      /\/og\/results\/frontier-lab-agent-intrusion-2026-07\/a-plus\.png$/
+    );
+
+    // The shared page shows the grade and leads back into the lab
     await expect(
       page.getByRole("heading", { name: /Contained at the source/i })
     ).toBeVisible();

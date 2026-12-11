@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils/cn";
 import {
   achievableResults,
+  capitalize,
   hasChallenge,
   incidentName,
   isWin,
@@ -51,15 +52,17 @@ export async function generateMetadata({
   const title = `Grade ${result.tier} on ${lab.title}`;
   const image = ogImage(resultImagePath(lab.slug, result.tier), title);
   const description = isWin(result.tier)
-    ? `Someone contained ${incidentName(lab)} at grade ${result.tier}. Pick your defences and see if you can match it.`
-    : `${incidentName(lab)} got past someone's defences. Pick yours and see if you can stop it.`;
+    ? `Someone contained ${incidentName(lab)} at grade ${result.tier} in Break the Chain. Pick your own defences and see if you can match it.`
+    : `${capitalize(incidentName(lab))} got past someone's defences in Break the Chain. Pick your own and see if you can stop it.`;
+  const url = `/labs/${lab.slug}/result/${tierToSlug(result.tier)}`;
   return {
     title,
     description,
     // Thin share pages: keep them out of search results, but let links count.
+    // No canonical link to the lab: LinkedIn follows it and would preview the
+    // lab instead of the shared grade. og:url names this page itself.
     robots: { index: false, follow: true },
-    alternates: { canonical: `/labs/${lab.slug}` },
-    openGraph: { title, description, type: "website", images: [image] },
+    openGraph: { title, description, type: "website", url, images: [image] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { labImagePath, ogImage } from "@/lib/og/paths";
 import { getAllLabs, getLabBySlug } from "@/lib/content/loader";
+import type { Lab } from "@/lib/content/types";
 import { DifficultyBadge } from "@/components/content/difficulty-badge";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -25,23 +26,39 @@ export async function generateMetadata({
   const lab = await getLabBySlug(slug);
   if (!lab) return {};
   const image = ogImage(labImagePath(lab.slug), lab.title);
+  const description = labDescription(lab);
   return {
     title: `${lab.title} - Labs`,
-    description: lab.subtitle,
+    description,
     // Without these, link previews fall back to the site-wide title and image.
     openGraph: {
       title: lab.title,
-      description: lab.subtitle,
+      description,
       type: "article",
+      url: `/labs/${lab.slug}`,
       images: [image],
     },
     twitter: {
       card: "summary_large_image",
       title: lab.title,
-      description: lab.subtitle,
+      description,
       images: [image],
     },
   };
+}
+
+/**
+ * The subtitle alone is under 100 characters, which LinkedIn flags as too
+ * short for a link preview, so say what the learner does in the lab.
+ */
+function labDescription(lab: Lab): string {
+  const base = /[.!?]$/.test(lab.subtitle) ? lab.subtitle : `${lab.subtitle}.`;
+  if (lab.kind === "triage") {
+    return `${base} A hands-on triage exercise built on realistic scanner output.`;
+  }
+  return (lab.controls?.length ?? 0) > 0
+    ? `${base} Replay the attack step by step, then try to break the chain.`
+    : `${base} Replay the attack step by step.`;
 }
 
 export default async function LabPage({
