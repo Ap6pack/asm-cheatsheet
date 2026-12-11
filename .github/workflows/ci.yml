@@ -20,8 +20,9 @@ defaults:
     working-directory: website
 
 jobs:
-  verify:
-    name: Typecheck, lint, test and build
+  # Job IDs double as the check names that branch protection requires
+  # ("ci" and "e2e"). Renaming a job, or giving it a name, breaks merging.
+  ci:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -57,7 +58,6 @@ jobs:
         run: pnpm build
 
   e2e:
-    name: End-to-end tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
