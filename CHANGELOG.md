@@ -22,6 +22,7 @@ project's early history and were never tagged as releases.
 - **Tool configs use current formats:** [amass_config.yaml](content/automation/tool-configs/amass_config.yaml) and [amass_datasources.yaml](content/automation/tool-configs/amass_datasources.yaml) for Amass 5, a [Nuclei config](content/automation/tool-configs/nuclei_config.yaml) with only valid v3 keys, and [nmap_profiles.sh](content/automation/tool-configs/nmap_profiles.sh), Nmap profiles as shell functions.
 - **Headings no longer carry emoji, and the content parsers no longer depend on them.** Workflow difficulty now comes from a `**Difficulty:**` line.
 - **Example scripts pass shellcheck and ruff.**
+- **Production analytics moved from Plausible to Umami Cloud.** Both are cookieless and collect no personal data. The README now has an [Analytics](README.md#analytics) section that covers setting up either provider, the custom events the site sends, and excluding your own visits.
 
 ### Removed
 - `IMPLEMENTATION_STRATEGY.md` and `IMPLEMENTATION_GUIDE.md`, planning documents that described work long since done and a Docker image that never existed. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) documents the system as it actually is.
