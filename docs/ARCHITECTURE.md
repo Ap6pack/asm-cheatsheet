@@ -143,4 +143,10 @@ Every pull request also gets a preview deployment. Because the output is
 static, rolling back means redeploying an earlier build.
 
 The only environment variables are optional. They are listed in
-[`website/.env.example`](../website/.env.example).
+[`website/.env.example`](../website/.env.example). Production sets the two
+Umami variables, which load Umami Cloud's cookieless script
+(`src/components/layout/analytics.tsx`) and receive the custom events sent by
+`src/lib/utils/track.ts`. The
+[README](../README.md#analytics) covers setting them up. Because the site is a
+static export, these values are fixed at build time: changing them in Vercel
+takes a redeploy.

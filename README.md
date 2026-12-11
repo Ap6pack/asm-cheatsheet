@@ -90,6 +90,46 @@ Optional settings (site URL, privacy-friendly analytics) are documented in
 [`website/.env.example`](website/.env.example). The site works with none of
 them set.
 
+## Deployment
+
+Vercel builds the site from `website/`. Every push to `main` deploys to
+production, and every pull request gets a preview deployment. The output is
+static files with no server code, so rolling back means redeploying an earlier
+build.
+
+### Analytics
+
+Analytics are off unless a deployment turns them on, so local development and
+self-hosted copies send nothing anywhere. The site supports two cookieless
+providers, [Umami](https://umami.is) and [Plausible](https://plausible.io).
+Production uses Umami Cloud.
+
+To turn on Umami, set these environment variables for the Production
+environment in the Vercel project (**Settings → Environment Variables**):
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | The website ID from Umami (**Settings → Websites → Edit**) |
+| `NEXT_PUBLIC_UMAMI_HOST` | `https://cloud.umami.is`, or the URL of a self-hosted Umami |
+
+Then redeploy. These values are built into the static files, so a change takes
+effect only at the next build.
+
+Set only one provider. If `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` is also set,
+Plausible is loaded and Umami is not.
+
+Besides page views, the site sends four custom events: `Code Copied`,
+`Lab Completed`, `Quiz Submitted` and `Result Shared`. Umami records them with
+no further setup. Plausible counts an event only after a goal with the same
+name is added in its site settings.
+
+To keep your own visits out of the numbers, run this once in the browser
+console on the live site, in each browser you use:
+
+```js
+localStorage.setItem("umami.disabled", "1")
+```
+
 ## Tech stack
 
 - **Framework:** Next.js 16 (App Router, static export), React 19, TypeScript

@@ -3,8 +3,9 @@
  *
  * A no-op when analytics is disabled (no provider env vars), during server
  * rendering, or when a blocker stops the script, so callers never need to
- * guard. Plausible counts these only once a goal with the same name exists in
- * the site's settings (Goals → Add goal → Custom event).
+ * guard. Umami records these with no setup. Plausible counts them only once a
+ * goal with the same name exists in the site's settings (Goals → Add goal →
+ * Custom event).
  */
 type EventProps = Record<string, string | number | boolean>;
 
