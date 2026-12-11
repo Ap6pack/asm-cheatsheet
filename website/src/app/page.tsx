@@ -31,7 +31,7 @@ import { ConditionalProgress } from "@/components/dashboard/conditional-progress
 /** The lab the hero's main button opens: a real, widely known breach. */
 const HERO_LAB_SLUG = "capital-one-ssrf-2019";
 /** The third card after the hero and beginner labs: the most recent incident. */
-const FEATURED_LAB_SLUGS = ["frontier-lab-agent-intrusion-2026-07"];
+const FEATURED_LAB_SLUGS = ["zeabur-shared-cluster-2026-08"];
 
 export const metadata = {
   // Root layout supplies the default title; setting it here would double-apply
