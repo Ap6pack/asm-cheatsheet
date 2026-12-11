@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -122,6 +123,38 @@
 .dark .shiki,
 .dark .shiki span {
   color: var(--shiki-dark) !important;
+}
+
+/* Long-form markdown (reference pages, guides, case studies, lab intros) is
+   rendered with Tailwind Typography's .prose. Point its colours at the theme
+   so both modes keep the site's palette and contrast. Unlayered on purpose,
+   so it wins over the plugin's own (layered) defaults and .prose-invert. */
+.prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-lead: var(--muted-foreground);
+  --tw-prose-links: var(--primary);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: var(--muted-foreground);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--foreground);
+  --tw-prose-quote-borders: var(--primary);
+  --tw-prose-captions: var(--muted-foreground);
+  --tw-prose-kbd: var(--foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-th-borders: var(--border-bright);
+  --tw-prose-td-borders: var(--border);
+}
+.prose :where(code):not(:where(pre *)) {
+  background: var(--muted);
+  border-radius: 0.25rem;
+  padding: 0.1rem 0.3rem;
+  font-weight: 500;
+}
+.prose :where(code):not(:where(pre *))::before,
+.prose :where(code):not(:where(pre *))::after {
+  content: none;
 }
 
 /* Prose between the code blocks of a workflow step or scenario phase.

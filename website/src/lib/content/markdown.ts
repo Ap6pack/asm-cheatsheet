@@ -1,11 +1,14 @@
+import * as fs from 'fs';
 import * as path from 'path';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import rehypeStringify from 'rehype-stringify';
+import rehypeSlug from 'rehype-slug';
 import type { Root, Nodes } from 'mdast';
 import type { StepBlock } from './types';
 import { highlightCode } from './highlight';
+import { getContentDir } from './extractors';
 
 const REPO_BLOB_BASE = 'https://github.com/Ap6pack/asm-cheatsheet/blob/main';
 
@@ -18,7 +21,70 @@ export interface MarkdownToHtmlOptions {
   sourcePath?: string;
 }
 
-/** Point a relative link written for GitHub at the file on GitHub. */
+/**
+ * Content files (paths relative to content/) that the site renders, and the
+ * page each one becomes. Files published through reference-pages.json and
+ * guides/*.md are added on top of these in siteRouteFor().
+ */
+const SITE_ROUTES: Record<string, string> = {
+  'examples/case_studies.md': '/case-studies',
+  'examples/practical_workflows.md': '/workflows',
+  'quick-reference/scenario-cards.md': '/scenarios',
+  'resources/command_cheatsheet.md': '/commands',
+  'resources/learning_guide.md': '/learn',
+  'tools/recon_tools.md': '/tools',
+  'tools/cloud_enum_tools.md': '/tools',
+  'tools/modern_tools.md': '/tools',
+  'tools/README.md': '/tools',
+};
+
+/** Files that live at the repository root rather than in content/. */
+const REPO_ROOT_FILES = new Set([
+  'README.md',
+  'CONTRIBUTING.md',
+  'CONTRIBUTORS.md',
+  'CHANGELOG.md',
+  'SECURITY.md',
+  'LICENSE',
+  'IMPLEMENTATION_STRATEGY.md',
+]);
+
+let referenceRoutes: Record<string, string> | undefined;
+
+function getReferenceRoutes(): Record<string, string> {
+  if (!referenceRoutes) {
+    referenceRoutes = {};
+    try {
+      const manifest = JSON.parse(
+        fs.readFileSync(path.join(getContentDir(), 'reference-pages.json'), 'utf-8')
+      ) as { pages: { slug: string; file: string }[] };
+      for (const page of manifest.pages) {
+        referenceRoutes[page.file] = `/reference/${page.slug}`;
+      }
+    } catch {
+      // Without the manifest, links fall back to GitHub.
+    }
+  }
+  return referenceRoutes;
+}
+
+/** The site page a content file is published as, if it is published. */
+function siteRouteFor(contentPath: string): string | undefined {
+  // A directory link (`../scripts/`) means the directory's README.
+  const file = contentPath.endsWith('/') || !path.posix.extname(contentPath)
+    ? path.posix.join(contentPath, 'README.md')
+    : contentPath;
+  const guide = /^guides\/([^/]+)\.md$/.exec(file);
+  if (guide) return `/guides/${guide[1]}`;
+  return getReferenceRoutes()[file] ?? SITE_ROUTES[file];
+}
+
+/**
+ * Resolve a relative link written for GitHub (`../tools/modern_tools.md`)
+ * against its source file. If the target is published on the site, link to
+ * that page; otherwise link to the file on GitHub, since a raw .md path
+ * would 404 on the site.
+ */
 export function resolveContentLink(url: string, sourcePath: string): string {
   // Absolute URLs, protocol-relative URLs, site paths, in-page anchors and
   // mailto:/other schemes are left alone.
@@ -26,16 +92,27 @@ export function resolveContentLink(url: string, sourcePath: string): string {
   const hashAt = url.indexOf('#');
   const target = hashAt === -1 ? url : url.slice(0, hashAt);
   const hash = hashAt === -1 ? '' : url.slice(hashAt);
-  const resolved = path.posix.normalize(
+  const isDir = target.endsWith('/');
+  let resolved = path.posix.normalize(
     path.posix.join(path.posix.dirname(sourcePath), target)
   );
+  if (isDir && !resolved.endsWith('/')) resolved += '/';
+
+  if (!resolved.startsWith('../')) {
+    const route = siteRouteFor(resolved);
+    // Site pages carry no heading ids, so a GitHub-style #anchor is dropped.
+    if (route) return route;
+  }
+
   // A link that climbs out of content/ (e.g. ../../CONTRIBUTING.md) points at
-  // the repository root.
-  const repoPath = resolved.startsWith('../')
-    ? resolved.replace(/^(\.\.\/)+/, '')
-    : `content/${resolved}`;
-  const href = `${REPO_BLOB_BASE}/${repoPath}`;
-  return href + hash;
+  // the repository root, as do links to root files written from before the
+  // content moved under content/ (`../README.md` from quick-reference/).
+  const stripped = resolved.replace(/^(\.\.\/)+/, '');
+  const repoPath =
+    resolved.startsWith('../') || REPO_ROOT_FILES.has(stripped)
+      ? stripped
+      : `content/${resolved}`;
+  return `${REPO_BLOB_BASE}/${repoPath}${hash}`;
 }
 
 function rewriteLinks(sourcePath: string) {
@@ -61,6 +138,9 @@ export async function markdownToHtml(
   if (options.sourcePath) processor.use(rewriteLinks(options.sourcePath));
   const result = await processor
     .use(remarkRehype)
+    // GitHub-style heading ids, so in-page links written for GitHub
+    // (`[Find Subdomains](#-find-subdomains)`) work on the site too.
+    .use(rehypeSlug)
     .use(rehypeStringify)
     .process(markdown);
   return String(result);

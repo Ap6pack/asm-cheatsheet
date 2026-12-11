@@ -279,25 +279,56 @@ describe('step prose rendering', () => {
       await inlineMarkdownToHtml('see the [toolchain](../tools/modern_tools.md)', {
         sourcePath: 'examples/practical_workflows.md',
       })
-    ).toBe(
-      'see the <a href="https://github.com/Ap6pack/asm-cheatsheet/blob/main/content/tools/modern_tools.md">toolchain</a>'
-    );
+    ).toBe('see the <a href="/tools">toolchain</a>');
   });
 
-  it('resolves relative links against the source file, on GitHub', () => {
+  it('points relative links at the site page a file is published as', () => {
     const src = 'examples/practical_workflows.md';
-    expect(resolveContentLink('../tools/modern_tools.md#alterx', src)).toBe(
-      'https://github.com/Ap6pack/asm-cheatsheet/blob/main/content/tools/modern_tools.md#alterx'
-    );
+    // Site pages have no heading ids, so the GitHub anchor is dropped.
+    expect(resolveContentLink('../tools/modern_tools.md#alterx', src)).toBe('/tools');
     expect(resolveContentLink('change_tracking.md', src)).toBe(
-      'https://github.com/Ap6pack/asm-cheatsheet/blob/main/content/examples/change_tracking.md'
+      '/reference/change-tracking'
     );
+    expect(resolveContentLink('case_studies.md#case-study-2', src)).toBe(
+      '/case-studies'
+    );
+    expect(resolveContentLink('../guides/integrating_threat_intel.md', src)).toBe(
+      '/guides/integrating_threat_intel'
+    );
+    expect(resolveContentLink('../resources/learning_guide.md', src)).toBe('/learn');
+    // A directory link means its README.
+    expect(resolveContentLink('scripts/', 'getting-started.md')).toBe(
+      '/reference/automation-scripts'
+    );
+    expect(resolveContentLink('../tools/', 'quick-reference/README.md')).toBe('/tools');
+  });
+
+  it('sends links to unpublished files to GitHub', () => {
+    const src = 'examples/practical_workflows.md';
     expect(resolveContentLink('../../CONTRIBUTING.md', src)).toBe(
       'https://github.com/Ap6pack/asm-cheatsheet/blob/main/CONTRIBUTING.md'
+    );
+    // Written before content/ existed: the root README, not content/README.md.
+    expect(resolveContentLink('../README.md', 'quick-reference/README.md')).toBe(
+      'https://github.com/Ap6pack/asm-cheatsheet/blob/main/README.md'
+    );
+    expect(resolveContentLink('../CONTRIBUTING.md#testing-standards', 'scripts/README.md')).toBe(
+      'https://github.com/Ap6pack/asm-cheatsheet/blob/main/CONTRIBUTING.md#testing-standards'
+    );
+    expect(resolveContentLink('basic_asm_scan.sh', 'scripts/README.md')).toBe(
+      'https://github.com/Ap6pack/asm-cheatsheet/blob/main/content/scripts/basic_asm_scan.sh'
     );
     for (const url of ['https://example.com', '/tools', '#step-2', 'mailto:a@b.c']) {
       expect(resolveContentLink(url, src)).toBe(url);
     }
+  });
+
+  it('gives headings GitHub-style ids so in-page links work', async () => {
+    const html = await markdownToHtml(
+      '[jump](#-find-subdomains)\n\n### 🔍 Find Subdomains'
+    );
+    expect(html).toContain('href="#-find-subdomains"');
+    expect(html).toContain('<h3 id="-find-subdomains">');
   });
 
   it('renders markdown and drops raw HTML', async () => {
@@ -325,7 +356,7 @@ describe('step prose rendering', () => {
     );
     expect(rendered[0]).toEqual({
       type: 'prose',
-      html: '<p>See <a href="https://github.com/Ap6pack/asm-cheatsheet/blob/main/content/tools/modern_tools.md">tools</a>.</p>',
+      html: '<p>See <a href="/tools">tools</a>.</p>',
     });
   });
 });

@@ -39,7 +39,7 @@ export default async function GuideDetailPage({
   return (
     <div className="max-w-4xl space-y-8">
       <Breadcrumbs />
-      <MDXRenderer content={guide.content} />
+      <MDXRenderer content={guide.content} sourcePath={`guides/${guide.file}`} />
       <Separator />
       <footer className="flex justify-end">
         <EditOnGitHub contentPath={`guides/${guide.file}`} />
