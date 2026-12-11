@@ -126,6 +126,21 @@ export async function getReferencePageBySlug(
   return pages.find((p) => p.slug === slug) ?? null;
 }
 
+/**
+ * Markdown to searchable plain text, capped to keep the index lean. A link
+ * keeps its text and drops its address, so "[106 million](https://...)"
+ * indexes as "106 million". URLs written out as text, such as in a command,
+ * stay. Then the remaining markdown syntax is blanked out.
+ */
+export function toSearchText(markdown: string): string {
+  return markdown
+    .replace(/!?\[([^\]]*)\]\([^)\s]*(?:\s+"[^"]*")?\)/g, '$1')
+    .replace(/[#*`\[\]()>|-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 5000);
+}
+
 export async function getSearchEntries(): Promise<SearchEntry[]> {
   if (!searchEntriesCache) {
     searchEntriesCache = await buildSearchEntries();
@@ -232,12 +247,9 @@ async function buildSearchEntries(): Promise<SearchEntry[]> {
       id: `guide-${guide.slug}`,
       title: guide.title,
       type: 'guide',
-      // Strip markdown syntax noise and cap length to keep the index lean
-      content: [guide.title, guide.description, guide.content]
-        .join(' ')
-        .replace(/[#*`\[\]()>|-]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .slice(0, 5000),
+      content: toSearchText(
+        [guide.title, guide.description, guide.content].join(' ')
+      ),
       url: `/guides/${guide.slug}`,
     });
   }
@@ -248,27 +260,25 @@ async function buildSearchEntries(): Promise<SearchEntry[]> {
       id: `lab-${lab.slug}`,
       title: lab.title,
       type: 'lab',
-      content: [
-        lab.title,
-        lab.subtitle,
-        lab.summary,
-        // Index whichever shape this lab has
-        ...(lab.kind === 'incident-replay'
-          ? [
-              ...lab.phases.map((p) => `${p.label} ${p.note ?? ''}`),
-              ...lab.nodes.map((n) => `${n.label} ${n.sub ?? ''} ${n.group}`),
-              ...lab.events.map((e) => `${e.title} ${e.detail ?? ''}`),
-            ]
-          : [
-              lab.brief,
-              ...lab.artifacts.map((a) => `${a.label} ${a.command ?? ''}`),
-              ...lab.questions.map((q) => q.prompt),
-            ]),
-      ]
-        .join(' ')
-        .replace(/[#*`\[\]()>|-]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .slice(0, 5000),
+      content: toSearchText(
+        [
+          lab.title,
+          lab.subtitle,
+          lab.summary,
+          // Index whichever shape this lab has
+          ...(lab.kind === 'incident-replay'
+            ? [
+                ...lab.phases.map((p) => `${p.label} ${p.note ?? ''}`),
+                ...lab.nodes.map((n) => `${n.label} ${n.sub ?? ''} ${n.group}`),
+                ...lab.events.map((e) => `${e.title} ${e.detail ?? ''}`),
+              ]
+            : [
+                lab.brief,
+                ...lab.artifacts.map((a) => `${a.label} ${a.command ?? ''}`),
+                ...lab.questions.map((q) => q.prompt),
+              ]),
+        ].join(' ')
+      ),
       url: `/labs/${lab.slug}`,
       category: lab.category,
       difficulty: lab.difficulty,
@@ -281,11 +291,9 @@ async function buildSearchEntries(): Promise<SearchEntry[]> {
       id: `reference-${page.slug}`,
       title: page.title,
       type: 'reference',
-      content: [page.title, page.description, page.content]
-        .join(' ')
-        .replace(/[#*`\[\]()>|-]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .slice(0, 5000),
+      content: toSearchText(
+        [page.title, page.description, page.content].join(' ')
+      ),
       url: `/reference/${page.slug}`,
       category: page.category,
     });
