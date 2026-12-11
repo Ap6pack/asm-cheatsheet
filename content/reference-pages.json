@@ -20,8 +20,8 @@
     {
       "slug": "docker-quickstart",
       "file": "quick-reference/docker-quickstart.md",
-      "title": "Docker Quickstart",
-      "description": "Run a complete ASM toolkit with zero local installation using containerized tools.",
+      "title": "Run the Tools with Docker",
+      "description": "Skip installing Go: five shell functions run subfinder, httpx, nuclei, nmap and gowitness from their maintained Docker images, so every command on this site works unchanged.",
       "category": "Start Here",
       "order": 3
     },

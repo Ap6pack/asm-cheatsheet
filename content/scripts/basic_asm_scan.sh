@@ -60,8 +60,9 @@ fi
 # Step 3: Port Scanning
 echo "[+] Step 3: Basic port scanning (respectful timing)..."
 if command -v nmap &> /dev/null && [ -f "$OUTPUT_DIR/live_hosts.txt" ]; then
-    # Extract just the hostnames/IPs for nmap
-    sed 's|https\?://||g' "$OUTPUT_DIR/live_hosts.txt" | sed 's|/.*||g' > "$OUTPUT_DIR/hosts_for_nmap.txt"
+    # nmap needs bare hostnames: strip the scheme, then any port or path
+    # (https://app.example.com:8443/login -> app.example.com)
+    sed -E 's#^[a-z]+://##; s#[:/].*$##' "$OUTPUT_DIR/live_hosts.txt" | sort -u > "$OUTPUT_DIR/hosts_for_nmap.txt"
     nmap -iL "$OUTPUT_DIR/hosts_for_nmap.txt" -oA "$OUTPUT_DIR/nmap_scan" --top-ports 1000 -T2
     echo "    Port scan completed"
 else
