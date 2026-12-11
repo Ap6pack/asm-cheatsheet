@@ -21,6 +21,7 @@ function resolveResourceUrl(url: string): { href: string; external: boolean } {
   // Module resources are authored as relative paths from content/resources/.
   // Keep learners on the site wherever a published page exists for the target.
   const routeMap: Record<string, string> = {
+    "asm_fundamentals.md": "/reference/asm-fundamentals",
     "command_cheatsheet.md": "/commands",
     "../tools/recon_tools.md": "/tools",
     "../tools/cloud_enum_tools.md": "/tools",
@@ -42,7 +43,6 @@ function resolveResourceUrl(url: string): { href: string; external: boolean } {
     "../examples/case_studies.md": "/case-studies",
     "../README.md": "/",
     "../../README.md": "/",
-    "README.md": "/reference/quick-reference",
   };
 
   // Check for exact match (without hash)

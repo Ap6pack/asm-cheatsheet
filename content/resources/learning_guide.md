@@ -44,13 +44,14 @@ Twelve modules in three tracks, from your first passive scan to running ASM as a
 - Identify the core components of an ASM program
 
 **Resources:**
-- [Project overview - What is ASM?](../../README.md#overview)
-- [ASM Terminology Glossary](README.md#asm-terminology-glossary)
+- [ASM Fundamentals](asm_fundamentals.md)
+- [ASM Fundamentals - Glossary](asm_fundamentals.md#glossary)
+- [Case Studies](../examples/case_studies.md)
 
 **Hands-On Activities:**
-1. Read through ASM vs Vulnerability Management comparison (15 min)
-2. Review real-world ASM use cases (30 min)
-3. Complete terminology quiz (self-assessment)
+1. Read the ASM and vulnerability management comparison (15 min)
+2. Read one case study and note which of the six components it uses (30 min)
+3. Take the Module 1 knowledge check (15 min)
 
 **Success Criteria:**
 - [ ] Can explain ASM in your own words
@@ -398,6 +399,7 @@ Twelve modules in three tracks, from your first passive scan to running ASM as a
 - Manage cross-functional teams
 
 **Resources:**
+- [ASM Fundamentals - EASM, CAASM and CTEM](asm_fundamentals.md#easm-caasm-and-ctem)
 - [Security Considerations - Compliance Frameworks](security_considerations.md#compliance-frameworks)
 - [Tooling Changes - Best Practices](modern_tools_update.md#best-practices-for-modern-asm)
 
@@ -426,6 +428,7 @@ Twelve modules in three tracks, from your first passive scan to running ASM as a
 
 | Topic | Beginner | Intermediate | Advanced |
 |---|---|---|---|
+| Concepts | [Module 1](#module-1-asm-fundamentals-2-3-hours), [ASM Fundamentals](asm_fundamentals.md) | | [Module 12](#module-12-program-management-and-strategy-4-5-hours), [EASM, CAASM and CTEM](asm_fundamentals.md#easm-caasm-and-ctem) |
 | Subdomain discovery | [Module 3](#module-3-your-first-asm-scan-1-hour), [Recon Tools](../tools/recon_tools.md) | [Module 6](#module-6-advanced-tool-usage-4-5-hours), [Command Cheat Sheet](command_cheatsheet.md) | [Module 11](#module-11-custom-tool-development-8-10-hours), [Modern ASM Toolchain](../tools/modern_tools.md) |
 | Automation | [Module 4](#module-4-basic-tool-mastery-3-4-hours), [Automation Scripts](../scripts/README.md) | [Module 7](#module-7-automation-and-scripting-5-6-hours), [Change Tracking](../examples/change_tracking.md) | [Module 10](#module-10-enterprise-asm-architecture-6-8-hours), [Building Your Own ASM Stack](../guides/building_your_own_asm_stack.md) |
 | Cloud | [Module 4](#module-4-basic-tool-mastery-3-4-hours), [Cloud Tools](../tools/cloud_enum_tools.md) | [Module 6](#module-6-advanced-tool-usage-4-5-hours), [Cloud Tools](../tools/cloud_enum_tools.md) | [Module 10](#module-10-enterprise-asm-architecture-6-8-hours), [Advanced Techniques](../quick-reference/advanced-techniques.md) |

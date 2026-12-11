@@ -2,12 +2,20 @@
   "$comment": "Manifest of long-form reference pages rendered at /reference/<slug>. Add an entry here to publish a markdown file from content/ to the website. Validated in CI by `pnpm validate:content` — every file must exist and every slug must be unique.",
   "pages": [
     {
+      "slug": "asm-fundamentals",
+      "file": "resources/asm_fundamentals.md",
+      "title": "ASM Fundamentals",
+      "description": "What attack surface management is, how it differs from vulnerability management, where EASM, CAASM and CTEM fit, and a glossary.",
+      "category": "Start Here",
+      "order": 1
+    },
+    {
       "slug": "getting-started",
       "file": "getting-started.md",
       "title": "Getting Started",
       "description": "Map a domain you are allowed to scan in about 30 minutes: install four tools, run them step by step, and learn to read what they find.",
       "category": "Start Here",
-      "order": 1
+      "order": 2
     },
     {
       "slug": "quick-reference",
@@ -15,7 +23,7 @@
       "title": "Quick Reference",
       "description": "The commands you reach for most, in the order you use them: subdomains, live hosts, screenshots, ports, exposures and cloud storage.",
       "category": "Start Here",
-      "order": 2
+      "order": 3
     },
     {
       "slug": "docker-quickstart",
@@ -23,7 +31,7 @@
       "title": "Run the Tools with Docker",
       "description": "Skip installing Go: five shell functions run subfinder, httpx, nuclei, nmap and gowitness from their maintained Docker images, so every command on this site works unchanged.",
       "category": "Start Here",
-      "order": 3
+      "order": 4
     },
     {
       "slug": "security-considerations",
