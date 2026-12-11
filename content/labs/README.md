@@ -34,6 +34,33 @@ application code. CI validates every file (`pnpm validate:content` in
   Use these to teach a pattern (shadow IT, cloud pivots, supply-chain) without
   any real-world sensitivity. Invented company names only.
 
+## Headline figure (real incidents only)
+
+A real-incident lab may carry one `figure`: the number its card leads with,
+such as how many records or buckets were reached. It must be a number a
+source the lab **already cites** states in so many words. The one exception is
+adding up figures the source states for the same measure (100 million in the US
+plus 6 million in Canada is 106M people); say so in `locator`. Do not compute
+one from dates, round a hedged estimate into a fact, or take it from press
+coverage the lab does not cite. If the cited source gives no number, leave
+`figure` out; the card shows none.
+
+```jsonc
+"figure": {
+  "value": "~17,600",                       // as the card shows it
+  "label": "attacker actions recovered",    // what it counts
+  "sourceUrl": "https://...",               // the lab's source url, or a link in its summary
+  "quote": "Our forensic reconstruction covers ~17,600 attacker actions ...",  // the source's words
+  "locator": "Table 2, row 3"               // optional: where to find the quote
+}
+```
+
+The validator rejects a `figure` on a fictional lab, and one whose `sourceUrl`
+is not the lab's `source` url or a link in its `summary`. `quote` is for the
+reviewer: it lets anyone find the number in the source without trusting the
+card. When the number refers to something other than the incident the replay
+shows, the `label` says so.
+
 ## File format
 
 ```jsonc
@@ -46,6 +73,7 @@ application code. CI validates every file (`pnpm validate:content` in
   "estimatedMinutes": 15,
   "fictional": true,
   "source": { "label": "...", "url": "https://..." },   // required if not fictional
+  "figure": { ... },                 // optional, real incidents only; see above
   "disclaimer": "...",
   "summary": "markdown overview shown above the replay",
 
@@ -113,6 +141,8 @@ sources are. Mixing the two modes is rejected by the validator.
 - `slug` matches the filename (`<slug>.json`)
 - `difficulty` is one of `beginner` / `intermediate` / `advanced`
 - If `fictional` is `false`, a `source` with a `url` is required
+- A `figure` needs `value`, `label`, `sourceUrl` and `quote`; it is rejected on
+  fictional labs and when `sourceUrl` is not a source the lab already cites
 - Every event's `phaseId` and `stageId` reference a declared phase/stage
 - Every id in an event's `ignites` references a declared node
 - Every edge `from`/`to` references a declared node

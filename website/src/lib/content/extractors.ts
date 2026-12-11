@@ -20,6 +20,7 @@ import type {
   Guide,
   Lab,
   LabDifficulty,
+  LabSource,
   ReferencePage,
   ToolStatus,
 } from './types';
@@ -1224,6 +1225,33 @@ export function validateLab(
       typeof source.label !== 'string'
     ) {
       fail('a real (non-fictional) lab must cite a source with a label and url');
+    }
+  }
+
+  if (lab.figure !== undefined) {
+    if (lab.fictional) {
+      fail('"figure" is for real incidents only; a fictional lab has no source to take it from');
+    }
+    const figure = lab.figure as Record<string, unknown>;
+    for (const key of ['value', 'label', 'sourceUrl', 'quote']) {
+      if (typeof figure?.[key] !== 'string' || (figure[key] as string).trim() === '') {
+        fail(`"figure.${key}" must be a non-empty string`);
+      }
+    }
+    if (
+      figure.locator !== undefined &&
+      (typeof figure.locator !== 'string' || figure.locator.trim() === '')
+    ) {
+      fail('"figure.locator", when set, must be a non-empty string');
+    }
+    const cited = new Set([
+      (lab.source as LabSource).url,
+      ...[...(lab.summary as string).matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => m[1]),
+    ]);
+    if (!cited.has(figure.sourceUrl as string)) {
+      fail(
+        `"figure.sourceUrl" must be a source the lab already cites (its "source" url or a link in its summary), not ${figure.sourceUrl}`
+      );
     }
   }
 
