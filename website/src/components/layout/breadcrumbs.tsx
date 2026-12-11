@@ -9,6 +9,7 @@ const routeLabels: Record<string, string> = {
   commands: "Commands",
   tools: "Tools",
   labs: "Labs",
+  play: "Shadow Hunt",
   reference: "Reference",
   workflows: "Workflows",
   scenarios: "Scenarios",

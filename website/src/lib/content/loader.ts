@@ -303,6 +303,20 @@ async function buildSearchEntries(): Promise<SearchEntry[]> {
     });
   }
 
+  const gameLevels = await getGameLevels();
+  for (const level of gameLevels) {
+    entries.push({
+      id: `game-${level.slug}`,
+      title: `Shadow Hunt ${level.number}: ${level.title}`,
+      type: 'game',
+      content: toSearchText(
+        [level.title, level.tagline, level.briefing, level.tools.join(' '), ...level.objectives.map((o) => o.text)].join(' ')
+      ),
+      url: `/play/${level.slug}`,
+      category: 'Game',
+    });
+  }
+
   const referencePages = await getAllReferencePages();
   for (const page of referencePages) {
     entries.push({

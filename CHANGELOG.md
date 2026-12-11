@@ -9,6 +9,9 @@ project's early history and were never tagged as releases.
 
 ## [Unreleased]
 
+### Added
+- **Shadow Hunt, an attack surface management game at [/play](https://asm-cheatsheet.vercel.app/play).** You type real recon commands (subfinder, httpx, dig, dnsx, nmap, curl with crt.sh, jq) into a simulated terminal and map the attack surface of Bramblebean Coffee, a fictional company. Hosts you find light up on a map. You judge each one as a finding or fine, and a scope guard stops port scans of hosts that vendors run. World 1 has six short levels that unlock a tool card each, and ends with a race against an attacker. Levels award XP, ranks, one to three stars and 15 badges, and keep a daily streak. Everything runs in the browser: the shell, its pipes and redirects, and the tools are simulated in `website/src/lib/game/`, and progress is kept in `localStorage`. Levels are authored as JSON in [content/game/](content/game/README.md), and the tests play every level's solution to prove it can still be won with three stars.
+
 ### Changed
 - **Professionalised the repository's documentation and tooling.** Rewrote the README around what the project is and how to develop it. Rewrote CONTRIBUTING with a real setup, review and testing process. Added [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [SUPPORT.md](SUPPORT.md), `CODEOWNERS`, `.editorconfig`, `.gitattributes` and `.nvmrc`.
 - **Hardened CI.** Workflows now run with read-only permissions, cancel superseded runs and have timeouts, and they take the Node.js version from `.nvmrc`. Added a [CodeQL](.github/workflows/codeql.yml) workflow for TypeScript, Python and GitHub Actions.

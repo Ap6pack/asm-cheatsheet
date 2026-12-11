@@ -32,6 +32,7 @@ own browser.
 
 | Area | What you get |
 |---|---|
+| **Shadow Hunt (game)** | Map a fictional company's attack surface by typing real recon commands into a simulated terminal. Earn XP, stars and badges, collect tool cards, and race an attacker to the weak spots. Six short levels. |
 | **Incident-replay labs** | Real intrusions rebuilt step by step from public sources: Capital One (2019), Codecov (2021), Zeabur and a frontier-lab agent intrusion (2026). You watch the attack, then place controls to break the chain. |
 | **Triage labs** | Realistic scanner, inventory and exploitation-feed output. You decide which findings matter and in what order. |
 | **Learning path** | 12 modules from fundamentals to running an enterprise programme, each ending in a knowledge check. |
@@ -47,6 +48,7 @@ own browser.
 ```text
 .
 ├── content/            # All learning material, as Markdown and JSON. Source of truth for the site.
+│   ├── game/           # Shadow Hunt worlds and levels (JSON, schema-validated)
 │   ├── labs/           # Interactive labs (JSON, schema-validated)
 │   ├── quizzes/        # Module knowledge checks (JSON, schema-validated)
 │   ├── resources/      # Learning path, command reference, security guidance
@@ -118,8 +120,8 @@ effect only at the next build.
 Set only one provider. If `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` is also set,
 Plausible is loaded and Umami is not.
 
-Besides page views, the site sends four custom events: `Code Copied`,
-`Lab Completed`, `Quiz Submitted` and `Result Shared`. Umami records them with
+Besides page views, the site sends five custom events: `Code Copied`,
+`Game Level Completed`, `Lab Completed`, `Quiz Submitted` and `Result Shared`. Umami records them with
 no further setup. Plausible counts an event only after a goal with the same
 name is added in its site settings.
 

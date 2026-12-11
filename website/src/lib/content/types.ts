@@ -396,6 +396,7 @@ export interface SearchEntry {
     | 'tool'
     | 'guide'
     | 'lab'
+    | 'game'
     | 'reference';
   content: string; // searchable text
   url: string;
