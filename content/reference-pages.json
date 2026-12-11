@@ -5,15 +5,15 @@
       "slug": "getting-started",
       "file": "getting-started.md",
       "title": "Getting Started",
-      "description": "A 30-minute walkthrough from zero to your first authorized ASM scan — prerequisites, install, first run, and reading the results.",
+      "description": "Map a domain you are allowed to scan in about 30 minutes: install four tools, run them step by step, and learn to read what they find.",
       "category": "Start Here",
       "order": 1
     },
     {
       "slug": "quick-reference",
       "file": "quick-reference/README.md",
-      "title": "Quick Reference Hub",
-      "description": "Get what you need in 30 seconds or less — the fastest path to the right command, tool, or scenario card.",
+      "title": "Quick Reference",
+      "description": "The commands you reach for most, in the order you use them: subdomains, live hosts, screenshots, ports, exposures and cloud storage.",
       "category": "Start Here",
       "order": 2
     },
@@ -77,7 +77,7 @@
       "slug": "automation-scripts",
       "file": "scripts/README.md",
       "title": "Automation Scripts",
-      "description": "The repository's ready-to-run scan and monitoring scripts — what they do, how to configure them, and how to schedule them.",
+      "description": "Six downloadable scripts that turn the workflows on this site into repeatable jobs: what each does, what it needs, and how to run it.",
       "category": "Automate",
       "order": 1
     },

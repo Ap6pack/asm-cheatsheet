@@ -1,491 +1,158 @@
-# 🚀 Getting Started with ASM
+# Getting Started
 
-Welcome to Attack Surface Management! This guide will take you from zero to running your first ASM scan in under 30 minutes.
+In about 30 minutes you'll map the external attack surface of a domain. You'll find its subdomains, see which of them run web services, check the common ports, and screenshot what's there. Then you'll learn to read the results, which is where the real skill lies.
 
-## 🎯 What You'll Accomplish
+You need a terminal (macOS, Linux, or WSL on Windows) and a domain you're allowed to scan.
 
-By the end of this guide, you'll have:
-- ✅ A working ASM environment
-- ✅ Essential tools installed and configured
-- ✅ Completed your first domain assessment
-- ✅ Generated a professional security report
-- ✅ Understanding of next steps for continued learning
+## 1. Pick a target you're allowed to scan
 
-**⏱️ Total Time Required:** 20-30 minutes
+Some steps only read public data. Others send traffic to the target, and those need permission.
 
-## 🔍 Quick Self-Assessment
+| Step | Touches the target? | Needs permission? |
+|---|---|---|
+| Find subdomains (subfinder) | No: queries public sources such as certificate logs | Usually not, since it only reads public data, but stick to domains you have a reason to assess |
+| Check live hosts (httpx) | Yes: one HTTP request per host | Yes |
+| Port scan (nmap) | Yes | Yes |
+| Screenshots (gowitness) | Yes: loads each page | Yes |
 
-**Are you ready for ASM?** Check all that apply:
-- [ ] I can open a terminal/command prompt
-- [ ] I understand what a domain name is (like google.com)
-- [ ] I have a computer with internet access
-- [ ] I want to learn about cybersecurity
+Good choices:
 
-**If you checked all boxes, you're ready to start!**
+- **A domain you own**, or one your employer has authorized you, in writing, to assess.
+- **A bug bounty program's in-scope domains**, following that program's rules.
+- **`scanme.nmap.org`**, for the port scan step only. The Nmap project permits Nmap scans of it, at most about a dozen a day. It has no subdomains to discover.
 
-## 🛠️ Step 1: Environment Setup (10 minutes)
+If you have none of these, you can still learn the most important part. The [Read Your First Scan](/labs/triage-first-scan) lab gives you real-looking output from this exact workflow to practise on.
 
-### Option A: Quick Start (Recommended for Beginners)
-Use our pre-configured Docker container:
+Read [Security Considerations](resources/security_considerations.md) before scanning anything you don't own outright.
+
+## 2. Install the tools (10 minutes)
+
+Three of the four tools are written in Go. Install Go from [go.dev/dl](https://go.dev/dl/), or with `brew install go` on macOS, then:
 
 ```bash
-# Pull and run the ASM toolkit container
-docker run -it --rm -v $(pwd)/results:/results \
-  asmtoolkit/quickstart:latest
-
-# You're now in a fully configured ASM environment!
-```
-
-### Option B: Manual Installation
-If you prefer to install tools manually:
-
-#### Install Go (Required for most tools)
-```bash
-# Linux/macOS
-wget https://go.dev/dl/go1.21.5.linux-amd64.tar.gz
-sudo tar -C /usr/local -xzf go1.21.5.linux-amd64.tar.gz
-echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.bashrc
-source ~/.bashrc
-
-# macOS with Homebrew
-brew install go
-
-# Windows
-# Download installer from https://golang.org/dl/
-```
-
-#### Install Essential Tools
-```bash
-# Subdomain discovery
-go install -v github.com/owasp-amass/amass/v4/...@master
 go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
-
-# Web service discovery
 go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest
-
-# Port scanning
-sudo apt install nmap  # Linux
-brew install nmap      # macOS
-
-# Screenshots
-go install github.com/sensepost/gowitness@latest
-
-# Verify installations
-amass version && subfinder -version && httpx -version && nmap --version
+go install -v github.com/sensepost/gowitness@latest
 ```
 
-## 🎯 Step 2: Your First ASM Scan (10 minutes)
-
-### Choose Your Target
-**🚨 CRITICAL AUTHORIZATION CHECK 🚨**
-
-**BEFORE PROCEEDING - ANSWER THESE QUESTIONS:**
-1. Do you own this domain? **YES/NO**
-2. Do you have written permission to scan this target? **YES/NO**
-3. Have you verified this is not a third-party service? **YES/NO**
-4. Are you aware of the legal implications in your jurisdiction? **YES/NO**
-
-**If you answered NO to any question, STOP and get proper authorization first.**
-
-**✅ SAFE OPTIONS FOR LEARNING:**
-- **Your own infrastructure:** Domains and servers you personally own
-- **Authorized test targets:**
-  - `scanme.nmap.org` (Nmap's official test target)
-  - `testphp.vulnweb.com` (Acunetix test site)
-  - `hack-yourself-first.com` (Troy Hunt's test site)
-- **Local testing:** `localhost` or `127.0.0.1`
-- **Your home network:** `192.168.1.0/24` (if you own the router)
-
-**⚠️ NEVER SCAN WITHOUT PERMISSION:**
-- Corporate networks (unless you're authorized IT staff)
-- Government websites
-- Financial institutions
-- Any domain you don't own
-- Cloud services you don't control
-
-### Run the Complete Workflow
+Install nmap from your package manager:
 
 ```bash
-# 🚨 AUTHORIZATION VERIFICATION SCRIPT 🚨
-echo "⚠️  AUTHORIZATION CHECK ⚠️"
-echo "Do you own or have written permission to scan the target? (y/N)"
-read -r auth_response
-if [[ ! "$auth_response" =~ ^[Yy]$ ]]; then
-    echo "❌ Scan aborted - Authorization required"
-    echo "Only scan targets you own or have explicit permission to test"
-    exit 1
-fi
-
-# Set your target (replace with your authorized domain)
-TARGET="scanme.nmap.org"
-OUTPUT_DIR="asm_scan_$(date +%Y%m%d_%H%M%S)"
-
-# Validate target format
-if [[ ! "$TARGET" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*[a-zA-Z0-9]$ ]]; then
-    echo "❌ Invalid target format: $TARGET"
-    exit 1
-fi
-
-# Create output directory with error handling
-mkdir -p "$OUTPUT_DIR" || { echo "❌ Failed to create directory"; exit 1; }
-cd "$OUTPUT_DIR" || { echo "❌ Failed to change directory"; exit 1; }
-
-echo "✅ Authorization verified"
-echo "🔍 Starting ASM scan for: $TARGET"
-echo "📁 Results will be saved in: $OUTPUT_DIR"
-
-# Step 1: Subdomain Discovery (2-3 minutes)
-echo "[1/4] Discovering subdomains (passive reconnaissance)..."
-
-# Check if subfinder is available
-if ! command -v subfinder &> /dev/null; then
-    echo "❌ subfinder not found. Please install it first:"
-    echo "   go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest"
-    exit 1
-fi
-
-# Run subdomain discovery with error handling
-subfinder -d "$TARGET" -silent > subdomains.txt || {
-    echo "❌ Subdomain discovery failed"
-    exit 1
-}
-
-SUBDOMAIN_COUNT=$(wc -l < subdomains.txt)
-echo "   Found $SUBDOMAIN_COUNT subdomains"
-
-if [[ $SUBDOMAIN_COUNT -eq 0 ]]; then
-    echo "⚠️ No subdomains found. This might be normal for some targets."
-fi
-
-# Step 2: Live Host Detection (1-2 minutes)
-echo "[2/4] Finding live web services (with rate limiting)..."
-
-# Check if httpx is available
-if ! command -v httpx &> /dev/null; then
-    echo "❌ httpx not found. Please install it first:"
-    echo "   go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest"
-    exit 1
-fi
-
-# Skip if no subdomains found
-if [[ ! -s subdomains.txt ]]; then
-    echo "⚠️ No subdomains to test - skipping live host detection"
-    touch live_hosts.txt
-    LIVE_COUNT=0
-else
-    # Use rate limiting to be respectful
-    httpx -l subdomains.txt -silent -status-code -title -rate-limit 10 > live_hosts.txt || {
-        echo "❌ Live host detection failed"
-        exit 1
-    }
-    
-    LIVE_COUNT=$(wc -l < live_hosts.txt)
-    echo "   Found $LIVE_COUNT live hosts"
-    
-    if [[ $LIVE_COUNT -eq 0 ]]; then
-        echo "⚠️ No live hosts found. This might be normal for some targets."
-    fi
-fi
-
-# Step 3: Port Scanning (2-3 minutes)
-echo "[3/4] Scanning for open ports (respectful timing)..."
-
-# Check if nmap is available
-if ! command -v nmap &> /dev/null; then
-    echo "❌ nmap not found. Please install it first:"
-    echo "   sudo apt install nmap  # Linux"
-    echo "   brew install nmap      # macOS"
-    exit 1
-fi
-
-# Skip if no live hosts
-if [[ $LIVE_COUNT -eq 0 ]]; then
-    echo "⚠️ No live hosts to scan - skipping port scanning"
-    touch port_scan.txt
-else
-    # Warn about port scanning implications
-    echo "⚠️ Port scanning can be detected by security systems"
-    echo "   Using respectful timing to minimize impact..."
-    
-    # httpx wrote URLs (https://host:8443 [200] ...), but nmap -iL needs hostnames:
-    # keep the first field and strip the scheme, port, and path
-    cut -d' ' -f1 live_hosts.txt | sed -E 's#^[a-z]+://##; s#[:/].*$##' | sort -u > live_hostnames.txt
-
-    # Use respectful timing (T2 instead of T4)
-    nmap -iL live_hostnames.txt -oN port_scan.txt --top-ports 100 -T2 --max-rate 50 || {
-        echo "⚠️ Port scan failed or was interrupted"
-        echo "   This might be due to network restrictions or target protection"
-        touch port_scan.txt
-    }
-    
-    echo "   Port scan completed"
-fi
-
-# Step 4: Screenshots (2-3 minutes)
-echo "[4/4] Taking screenshots..."
-
-# Check if gowitness is available
-if ! command -v gowitness &> /dev/null; then
-    echo "⚠️ gowitness not found. Installing..."
-    go install github.com/sensepost/gowitness@latest || {
-        echo "❌ Failed to install gowitness. Skipping screenshots."
-        mkdir -p screenshots
-        SCREENSHOT_COUNT=0
-    }
-fi
-
-# Skip if no live hosts
-if [[ $LIVE_COUNT -eq 0 ]]; then
-    echo "⚠️ No live hosts to screenshot"
-    mkdir -p screenshots
-    SCREENSHOT_COUNT=0
-else
-    # Create screenshots directory
-    mkdir -p screenshots
-    
-    # Take screenshots with delays to be respectful
-    echo "   Taking screenshots with delays (being respectful)..."
-    gowitness file -f <(cut -d' ' -f1 live_hosts.txt) --disable-logging --delay 2 || {
-        echo "⚠️ Screenshot capture failed or was interrupted"
-    }
-    
-    SCREENSHOT_COUNT=$(ls screenshots/*.png 2>/dev/null | wc -l)
-    echo "   Screenshots completed ($SCREENSHOT_COUNT captured)"
-fi
-
-echo "✅ ASM scan completed! Results saved in: $OUTPUT_DIR"
+sudo apt install nmap   # Debian / Ubuntu
+brew install nmap       # macOS
 ```
 
-### Understanding Your Results
+Check that everything is on your `PATH`:
 
 ```bash
-# View discovered subdomains
-echo "=== SUBDOMAINS DISCOVERED ==="
-cat subdomains.txt
-
-# View live web services
-echo "=== LIVE WEB SERVICES ==="
-cat live_hosts.txt
-
-# View open ports
-echo "=== OPEN PORTS ==="
-grep "open" port_scan.txt
-
-# View screenshots
-echo "=== SCREENSHOTS ==="
-ls -la screenshots/
+subfinder -version && httpx -version && gowitness version && nmap --version
 ```
 
-## 📊 Step 3: Generate Your First Report (5 minutes)
-
-Create a simple HTML report of your findings:
+If you get `command not found` for the Go tools, add Go's bin directory to your `PATH` (and to your shell profile, so it sticks):
 
 ```bash
-# Generate basic HTML report
-cat > asm_report.html << EOF
-<!DOCTYPE html>
-<html>
-<head>
-    <title>ASM Report for $TARGET</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 40px; }
-        .section { margin: 20px 0; padding: 15px; border-left: 4px solid #007bff; }
-        .finding { background: #f8f9fa; padding: 10px; margin: 5px 0; }
-        .critical { border-left-color: #dc3545; }
-        .warning { border-left-color: #ffc107; }
-        .info { border-left-color: #17a2b8; }
-    </style>
-</head>
-<body>
-    <h1>ASM Report for $TARGET</h1>
-    <p>Generated on: $(date)</p>
-    
-    <div class="section info">
-        <h2>📊 Summary</h2>
-        <div class="finding">
-            <strong>Subdomains Discovered:</strong> $(wc -l < subdomains.txt)<br>
-            <strong>Live Web Services:</strong> $(wc -l < live_hosts.txt)<br>
-            <strong>Open Ports Found:</strong> $(grep -c "open" port_scan.txt)<br>
-            <strong>Screenshots Taken:</strong> $(ls screenshots/*.png 2>/dev/null | wc -l)
-        </div>
-    </div>
-    
-    <div class="section">
-        <h2>🌐 Discovered Subdomains</h2>
-        $(while read subdomain; do echo "<div class='finding'>$subdomain</div>"; done < subdomains.txt)
-    </div>
-    
-    <div class="section">
-        <h2>✅ Live Web Services</h2>
-        $(while read line; do echo "<div class='finding'>$line</div>"; done < live_hosts.txt)
-    </div>
-    
-    <div class="section">
-        <h2>🔌 Open Ports</h2>
-        $(grep "open" port_scan.txt | while read line; do echo "<div class='finding'>$line</div>"; done)
-    </div>
-    
-    <div class="section">
-        <h2>📸 Screenshots</h2>
-        $(ls screenshots/*.png 2>/dev/null | while read img; do 
-            echo "<div class='finding'><img src='$img' style='max-width:300px; margin:10px;' /></div>"
-        done)
-    </div>
-</body>
-</html>
-EOF
-
-echo "📄 Report generated: asm_report.html"
-echo "🌐 Open in browser: file://$(pwd)/asm_report.html"
+export PATH="$PATH:$(go env GOPATH)/bin"
 ```
 
-## 🎉 Congratulations!
+**Note:** Some Linux distributions ship an unrelated program called `httpx` (a Python HTTP client). If `httpx -version` doesn't mention ProjectDiscovery, run `$(go env GOPATH)/bin/httpx` instead.
 
-You've just completed your first ASM assessment! Here's what you accomplished:
+## 3. Run the scan (10 minutes)
 
-### ✅ What You Did
-1. **Discovered hidden assets** - Found subdomains that might not be publicly known
-2. **Identified live services** - Determined which services are actually running
-3. **Mapped the attack surface** - Catalogued potential entry points
-4. **Documented findings** - Created a professional report
+Make a folder for the results, and set your target once:
 
-### 🔍 What Your Results Mean
-
-**Subdomains Found:** Each subdomain represents a potential attack vector. More subdomains = larger attack surface.
-
-**Live Web Services:** These are actively running services that could contain vulnerabilities.
-
-**Open Ports:** Each open port is a potential entry point. Common concerning ports:
-- 22 (SSH) - Remote access
-- 23 (Telnet) - Unencrypted remote access
-- 3389 (RDP) - Windows remote desktop
-- Database ports (3306, 5432, 1433) - Direct database access
-
-**Screenshots:** Visual evidence of what's actually running on each service.
-
-## 🚨 Critical Security and Legal Reminders
-
-### ✅ What You Should Do Next
-1. **If this was your own domain:**
-   - Review each finding for security implications
-   - Ensure all services are intentionally exposed
-   - Check for unnecessary open ports
-   - Verify all subdomains are legitimate
-   - Document any security improvements needed
-
-2. **If you found concerning issues:**
-   - Document everything with timestamps
-   - Report to the appropriate security team
-   - Follow responsible disclosure practices
-   - Do NOT attempt to exploit vulnerabilities
-
-3. **For learning purposes:**
-   - Practice on authorized targets only
-   - Join bug bounty programs for legal testing
-   - Set up your own lab environment
-   - Study the tools and techniques used
-
-### ❌ What You Must NEVER Do
-- **NEVER scan domains you don't own without explicit written permission**
-- **NEVER attempt to exploit any vulnerabilities you find**
-- **NEVER share sensitive findings publicly without permission**
-- **NEVER ignore legal and ethical boundaries**
-- **NEVER use these tools for malicious purposes**
-- **NEVER assume "it's just reconnaissance" makes it legal**
-
-### 🚨 Legal Warning
-**Unauthorized scanning can result in:**
-- Criminal charges under computer fraud laws
-- Civil lawsuits for damages
-- Permanent criminal record
-- Loss of employment and security clearances
-- Significant financial penalties
-
-**When in doubt, DON'T scan. Get explicit written permission first.**
-
-## 🎯 Next Steps
-
-### Immediate Actions (Next 30 minutes)
-1. **Review your results** - Understand what each finding means
-2. **Try a different target** - Scan another authorized domain
-3. **Explore the tools** - Run individual commands to understand each tool
-
-### Short-term Learning (Next week)
-1. **📖 [Complete Learning Guide](resources/learning_guide.md)** - Follow the structured curriculum
-2. **🛠️ [Tool Documentation](tools/)** - Deep dive into specific tools
-3. **🤖 [Automation Scripts](scripts/)** - Learn to automate your workflows
-
-### Long-term Development (Next month)
-1. **🔧 Build custom workflows** - Adapt tools to your specific needs
-2. **📊 Implement monitoring** - Set up continuous asset discovery
-3. **🎓 Join the community** - Contribute and learn from others
-
-## 🆘 Troubleshooting
-
-### Common Issues and Solutions
-
-**"Command not found" errors:**
 ```bash
-# Check if Go is installed
-go version
-
-# Check if tools are in PATH
-echo $PATH | grep go
-
-# Reinstall tools if needed
-go install -v github.com/owasp-amass/amass/v4/...@master
+mkdir asm-first-scan && cd asm-first-scan
+TARGET=example.com   # replace with your authorized domain
 ```
 
-**"Permission denied" errors:**
+### Find subdomains
+
 ```bash
-# Make sure you have execute permissions
-chmod +x /path/to/tool
-
-# For nmap, you might need sudo
-sudo nmap -sS target.com
+subfinder -d "$TARGET" -silent -o subdomains.txt
+wc -l subdomains.txt
 ```
 
-**"No results found":**
+subfinder asks public sources what subdomains exist: certificate transparency logs, passive DNS and search engines. Nothing is sent to the target. With no API keys configured, it uses only the free sources. That's fine for a first scan.
+
+### Check which ones serve the web
+
 ```bash
-# Verify target is reachable
-ping target.com
-
-# Try with a known working target
-subfinder -d google.com
+httpx -l subdomains.txt -silent -status-code -title -tech-detect -rate-limit 10 -o live.txt
+cat live.txt
 ```
 
-**Tools running slowly:**
+Each line shows a URL, its HTTP status code, the page title and the detected technology, for example:
+
+```text
+https://staging.example.com [200] [Staging - Admin Login] [nginx,PHP]
+```
+
+`-rate-limit 10` keeps httpx to ten requests a second, which is polite and unlikely to trip defences.
+
+### Scan the common ports
+
+nmap needs hostnames, not URLs, so strip the scheme, port and path first:
+
 ```bash
-# Reduce scan intensity
-nmap -T2 target.com  # Slower but more polite
-amass enum -passive -d target.com  # Passive only
+cut -d' ' -f1 live.txt | sed -E 's#^[a-z]+://##; s#[:/].*$##' | sort -u > hosts.txt
+nmap -iL hosts.txt --top-ports 100 -T2 -oN ports.txt
 ```
 
-## 🤝 Getting Help
+`--top-ports 100` checks the 100 most common ports, and `-T2` scans slowly to stay gentle. Expect a few minutes per host.
 
-### Community Support
-- **GitHub Issues:** [Report problems or ask questions](https://github.com/Ap6pack/asm-cheatsheet/issues)
-- **Discord/Slack:** Join our community chat
-- **Reddit:** r/AskNetsec for general security questions
+### Screenshot every web service
 
-### Professional Resources
-- **OWASP Local Chapters:** Find local security meetups
-- **Security Conferences:** BSides, DEF CON, local security events
-- **Online Training:** SANS, Cybrary, Pluralsight
+```bash
+cut -d' ' -f1 live.txt > urls.txt
+gowitness scan file -f urls.txt
+ls screenshots/
+```
 
-### Documentation
-- **[Learning Guide](resources/learning_guide.md)** - Structured learning path
-- **[Security Considerations](resources/security_considerations.md)** - Legal and ethical guidelines
-- **[Tool Documentation](tools/)** - Detailed tool guides
+gowitness opens each URL in a headless browser and saves a JPEG to `screenshots/`. Flicking through the screenshots is the fastest way to spot what doesn't belong.
 
-## 🎊 Welcome to the ASM Community!
+**Prefer one command?** [`basic_asm_scan.sh`](/scripts/basic_asm_scan.sh) runs the same four steps, using Amass for subdomain discovery. See [Automation Scripts](scripts/README.md).
 
-You've taken your first step into Attack Surface Management. This is just the beginning of your journey into understanding and securing digital assets.
+## 4. Read the results
 
-**Remember:** ASM is about discovery and understanding, not exploitation. Use your new skills responsibly and help make the internet a safer place.
+Running the tools is the easy part. The skill is deciding what matters. Work through your output with these questions:
 
-**Ready for more?** Check out our [Learning Guide](resources/learning_guide.md) for your next steps!
+**In `subdomains.txt` and `live.txt`:**
 
----
+- **Names that suggest work in progress:** `dev`, `staging`, `test`, `uat`, `old`, `beta`. These are often less hardened than production, and sometimes forgotten entirely.
+- **Admin and login pages:** titles containing `Login`, `Admin`, `Dashboard`, `Jenkins` or `Grafana`. Should these be on the public internet at all?
+- **Status codes:** `401` and `403` mean something is there and it's protected, which is worth knowing. A `200` on an admin path is worse.
+- **Technology:** an old CMS or framework version is a lead to check against known vulnerabilities.
 
-*Need help? Have questions? Found an issue with this guide? Please [open an issue](https://github.com/Ap6pack/asm-cheatsheet/issues) or reach out to the community.*
+**In `ports.txt`:**
+
+- **Remote access:** `22` (SSH), `3389` (RDP) and `23` (Telnet, which is unencrypted) should rarely face the internet.
+- **Databases:** `3306` (MySQL), `5432` (PostgreSQL), `1433` (SQL Server), `27017` (MongoDB) and `6379` (Redis) should almost never be reachable from outside.
+
+**In `screenshots/`:**
+
+- Default install pages, directory listings, error pages that reveal software versions, and anything you didn't expect to find.
+
+If this is your own domain, each finding is a question for its owner: is this meant to be exposed? If you've found a problem on someone else's system, stop there and report it through their disclosure process. Don't probe further.
+
+**Practise this step:** [Read Your First Scan](/labs/triage-first-scan) (15 minutes) and [Forty Findings, One Afternoon](/labs/triage-prioritize-findings) (20 minutes) give you realistic output and check your judgement.
+
+## 5. Where to go next
+
+- **[Learning Path](resources/learning_guide.md):** 12 modules from fundamentals to running an ASM program, each with a quiz.
+- **[Labs](/labs):** replay real breaches such as Capital One (2019), and choose the controls that would have stopped them.
+- **[Workflows](examples/practical_workflows.md):** step-by-step procedures, such as a subdomain takeover sweep.
+- **[Automation Scripts](scripts/README.md):** turn this scan into a repeatable job.
+
+## Troubleshooting
+
+**`command not found` after `go install`:** Go's bin directory isn't on your `PATH`. Run `export PATH="$PATH:$(go env GOPATH)/bin"`.
+
+**subfinder finds nothing:** Check the spelling, and try a larger domain you're allowed to assess. Small domains genuinely have few subdomains. Adding free API keys for subfinder's sources (see the [subfinder README](https://github.com/projectdiscovery/subfinder)) finds more.
+
+**httpx finds no live hosts:** The subdomains may be internal-only, or no longer in use. That's a finding in itself: stale DNS records can lead to subdomain takeover.
+
+**nmap reports `Failed to resolve`:** A URL got into `hosts.txt`. Rerun the `cut | sed` line above, which strips `https://` and ports.
+
+**gowitness fails to start a browser:** It needs Chrome or Chromium installed. Install one, or point gowitness at an existing browser with `--chrome-path`.
+
+Found a mistake in this guide? [Open an issue](https://github.com/Ap6pack/asm-cheatsheet/issues).

@@ -152,6 +152,11 @@
   padding: 0.1rem 0.3rem;
   font-weight: 500;
 }
+/* Wide tables scroll sideways on narrow screens instead of overflowing. */
+.prose table {
+  display: block;
+  overflow-x: auto;
+}
 .prose :where(code):not(:where(pre *))::before,
 .prose :where(code):not(:where(pre *))::after {
   content: none;

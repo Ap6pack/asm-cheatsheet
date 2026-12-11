@@ -1,132 +1,98 @@
-# 🚀 ASM Quick Reference Hub
+# Quick Reference
 
-**Get what you need in 30 seconds or less!**
+The commands you'll reach for most often, in the order you'd use them. Every command that sends traffic to a target needs that target owner's permission. Passive commands are marked as such.
 
-## 📋 Quick Navigation
+New to this? Start with [Getting Started](../getting-started.md), which explains each step.
 
-### By Experience Level
-- 🟢 **[Beginner? Start Here](#-beginner-start-here)** - Your first ASM scan in 5 minutes
-- 🟡 **[Practitioner Resources](#-practitioner-resources)** - Ready-to-use commands and scripts
-- 🔴 **[Advanced Techniques](#-advanced-techniques)** - Enterprise and automation solutions
-
-### By Task
-- 🔍 **[Find Subdomains](#find-subdomains-quick)** - Quick subdomain discovery
-- 🌐 **[Check Live Hosts](#check-live-hosts-quick)** - Identify active services
-- 📸 **[Take Screenshots](#take-screenshots-quick)** - Visual reconnaissance
-- 🔌 **[Scan Ports](#scan-ports-quick)** - Service discovery
-
-### By Resource Type
-- 📄 **[Command Cheat Sheet](../resources/command_cheatsheet.md)** - Copy-paste commands for every ASM tool
-- 🎯 **[Scenario Cards](scenario-cards.md)** - Phased command sequences for real situations
-- 📊 **[Recon Tools](../tools/recon_tools.md)** / **[Cloud Tools](../tools/cloud_enum_tools.md)** - Compare ASM tools at a glance
-- ⚡ **[Advanced Techniques](advanced-techniques.md)** - WAF bypass, anomaly detection, multi-cloud discovery
-- 🐳 **[Docker Quickstart](docker-quickstart.md)** - Zero-install toolkit
-
----
-
-## 🟢 Beginner: Start Here
-
-### Your First ASM Scan in 5 Minutes
+## Find subdomains
 
 ```bash
-# 1. Install essential tool (one-time setup)
-go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
+# Passive: queries public sources, sends nothing to the target
+subfinder -d example.com -all -silent -o subdomains.txt
 
-# 2. Find subdomains (replace example.com with YOUR domain)
-subfinder -d example.com -silent > subdomains.txt
+# Passive: a second source set, then merge and de-duplicate
+amass enum -passive -d example.com -o amass.txt
+sort -u subdomains.txt amass.txt -o subdomains.txt
 
-# 3. Check which are live
-curl -s https://raw.githubusercontent.com/projectdiscovery/httpx/master/install.sh | bash
-cat subdomains.txt | httpx -silent > live_hosts.txt
-
-# 4. View results
-echo "Found $(wc -l < subdomains.txt) subdomains"
-echo "$(wc -l < live_hosts.txt) are live"
-cat live_hosts.txt
+# Passive: certificate transparency logs, with no tools beyond curl and jq
+curl -s "https://crt.sh/?q=%25.example.com&output=json" \
+  | jq -r '.[].name_value' | sed 's/^\*\.//' | sort -u
 ```
 
-**⚠️ IMPORTANT**: Only scan domains you own or have permission to test!
+## Find what's live
 
----
-
-## 🟡 Practitioner Resources
-
-### Most Used Commands
-
-#### Find Subdomains Quick
 ```bash
-# Fast passive discovery (safe, no direct contact)
-subfinder -d target.com -all -silent | tee subdomains.txt
+# Status, page title and technology for every subdomain, at 10 requests/second
+httpx -l subdomains.txt -silent -status-code -title -tech-detect -rate-limit 10 -o live.txt
 
-# With multiple sources
-amass enum -passive -d target.com | tee -a subdomains.txt
+# Only the responses worth a closer look: OK, unauthorized, forbidden
+httpx -l subdomains.txt -silent -mc 200,401,403 -rate-limit 10 -o interesting.txt
+
+# Just the URLs, for the tools below
+cut -d' ' -f1 live.txt > urls.txt
 ```
 
-#### Check Live Hosts Quick
+## Screenshot everything
+
 ```bash
-# Basic check
-cat subdomains.txt | httpx -silent -status-code
-
-# With details
-cat subdomains.txt | httpx -title -tech-detect -status-code
+gowitness scan file -f urls.txt    # one JPEG per URL, in ./screenshots
 ```
 
-#### Take Screenshots Quick
+## Scan ports
+
 ```bash
-# Install gowitness
-go install github.com/sensepost/gowitness@latest
+# nmap wants hostnames, not URLs: strip the scheme, port and path
+sed -E 's#^[a-z]+://##; s#[:/].*$##' urls.txt | sort -u > hosts.txt
 
-# Take screenshots
-gowitness file -f live_hosts.txt
+# The 100 most common ports, gently
+nmap -iL hosts.txt --top-ports 100 -T2 -oN ports.txt
+
+# Only the ports that should almost never face the internet
+nmap -iL hosts.txt -p 22,23,3389,3306,5432,1433,27017,6379,9200 --open -oN risky.txt
 ```
 
-#### Scan Ports Quick
+## Check for common exposures
+
 ```bash
-# Top 100 ports (respectful timing)
-nmap -iL hosts.txt --top-ports 100 -T2 --max-rate 50
+# Exposed config files, backups and debug pages (nuclei's "exposure" templates)
+nuclei -l urls.txt -tags exposure -rate-limit 10
+
+# Login and admin panels
+nuclei -l urls.txt -tags panel -rate-limit 10
 ```
 
----
+## Search third-party data
 
-## 🔴 Advanced Techniques
-
-### Automation Pipeline
 ```bash
-# Complete ASM pipeline in one command
-subfinder -d target.com -silent | httpx -silent | nuclei -t exposures/ -silent
+# Passive: Shodan's view of the domain (needs an API key: shodan init <key>)
+shodan search 'hostname:example.com' --fields ip_str,port,product
+
+# Passive: public code on GitHub that mentions the domain alongside a secret
+gh api -X GET search/code -f q='"example.com" password' --jq '.items[].html_url'
 ```
 
-### API Integration
+For more GitHub queries, see [GitHub Leak Queries](../examples/github_leak_queries.md).
+
+## Check cloud storage you're assessing
+
 ```bash
-# Shodan search
-shodan search "org:Target Corp" --fields ip_str,port,product
+# Does an S3 bucket allow anonymous listing?
+aws s3 ls s3://bucket-name --no-sign-request
 
-# GitHub recon
-gh api search/code -q "target.com" --jq '.items[].html_url'
+# Does an Azure blob container allow anonymous listing?
+curl -s "https://ACCOUNT.blob.core.windows.net/CONTAINER?restype=container&comp=list"
 ```
 
-### Cloud Enumeration
-```bash
-# AWS S3 buckets
-aws s3 ls s3://target-bucket --no-sign-request
+## Find more
 
-# Azure blob storage
-./gobuster dir -u https://targetcorp.blob.core.windows.net -w wordlist.txt
-```
+| You want | Go to |
+|---|---|
+| A command for a specific tool | [Commands](../resources/command_cheatsheet.md) |
+| To compare tools | [Recon tools](../tools/recon_tools.md) and [cloud tools](../tools/cloud_enum_tools.md) |
+| A procedure for a situation (incident, audit, acquisition) | [Scenarios](scenario-cards.md) |
+| A step-by-step job, such as a subdomain takeover sweep | [Workflows](../examples/practical_workflows.md) |
+| To run all of this as one script | [Automation Scripts](../scripts/README.md) |
+| Practice deciding what matters | [Labs](/labs) |
+| The legal and ethical rules | [Security Considerations](../resources/security_considerations.md) |
 
----
-
-## 📚 Complete Resources
-
-- **[Full Documentation](../README.md)** - Comprehensive ASM guide
-- **[Tool Guides](../tools/)** - Detailed tool documentation
-- **[Automation Scripts](../scripts/)** - Ready-to-use automation
-- **[Learning Path](../resources/learning_guide.md)** - Structured learning
-
----
-
-## 🆘 Need Help?
-
-- **Quick Start Issues?** Check [Troubleshooting](../getting-started.md#troubleshooting)
-- **Legal Questions?** Read [Security Considerations](../resources/security_considerations.md)
-- **Community Support:** [GitHub Discussions](https://github.com/Ap6pack/asm-cheatsheet/discussions)
+Questions, or found a command that doesn't work? Ask in [Discussions](https://github.com/Ap6pack/asm-cheatsheet/discussions), or [open an issue](https://github.com/Ap6pack/asm-cheatsheet/issues).

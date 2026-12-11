@@ -284,7 +284,7 @@ describe('step prose rendering', () => {
 
   it('points relative links at the site page a file is published as', () => {
     const src = 'examples/practical_workflows.md';
-    // Site pages have no heading ids, so the GitHub anchor is dropped.
+    // Pages built from parts of a file have no heading ids: the anchor is dropped.
     expect(resolveContentLink('../tools/modern_tools.md#alterx', src)).toBe('/tools');
     expect(resolveContentLink('change_tracking.md', src)).toBe(
       '/reference/change-tracking'
@@ -296,6 +296,10 @@ describe('step prose rendering', () => {
       '/guides/integrating_threat_intel'
     );
     expect(resolveContentLink('../resources/learning_guide.md', src)).toBe('/learn');
+    // Whole-file pages keep the anchor: their headings carry GitHub's ids.
+    expect(
+      resolveContentLink('../getting-started.md#4-read-the-results', 'scripts/README.md')
+    ).toBe('/reference/getting-started#4-read-the-results');
     // A directory link means its README.
     expect(resolveContentLink('scripts/', 'getting-started.md')).toBe(
       '/reference/automation-scripts'
@@ -329,6 +333,12 @@ describe('step prose rendering', () => {
     );
     expect(html).toContain('href="#-find-subdomains"');
     expect(html).toContain('<h3 id="-find-subdomains">');
+  });
+
+  it('renders GitHub-flavoured tables', async () => {
+    const html = await markdownToHtml('| Step | Tool |\n|---|---|\n| 1 | subfinder |');
+    expect(html).toContain('<table>');
+    expect(html).toContain('<td>subfinder</td>');
   });
 
   it('renders markdown and drops raw HTML', async () => {
