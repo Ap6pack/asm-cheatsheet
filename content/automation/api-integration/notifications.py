@@ -204,16 +204,16 @@ class ASMNotifications:
             
             if critical > 0:
                 severity = 'critical'
-                title = f"🚨 Critical Vulnerabilities Found"
+                title = "Critical Vulnerabilities Found"
             elif high > 0:
                 severity = 'high'
-                title = f"⚠️ High Severity Vulnerabilities Found"
+                title = "High Severity Vulnerabilities Found"
             elif medium > 0:
                 severity = 'medium'
-                title = f"⚡ Medium Severity Vulnerabilities Found"
+                title = "Medium Severity Vulnerabilities Found"
             else:
                 severity = 'info'
-                title = f"✅ No Significant Vulnerabilities Found"
+                title = "No Significant Vulnerabilities Found"
             
             message = f"Vulnerability scan completed with {critical} critical, {high} high, {medium} medium findings"
             
@@ -223,11 +223,11 @@ class ASMNotifications:
             
             if new_assets > 0:
                 severity = 'medium'
-                title = f"🆕 New Assets Discovered"
+                title = "🆕 New Assets Discovered"
                 message = f"Found {new_assets} new assets. Total: {total_assets}"
             else:
                 severity = 'info'
-                title = f"📊 Asset Discovery Complete"
+                title = "Asset Discovery Complete"
                 message = f"No new assets found. Total: {total_assets}"
             
         elif scan_type == 'credential_leak':
@@ -235,11 +235,11 @@ class ASMNotifications:
             
             if leaks > 0:
                 severity = 'critical'
-                title = f"🔓 Credential Leaks Detected"
+                title = "Credential Leaks Detected"
                 message = f"Found {leaks} potential credential exposures"
             else:
                 severity = 'info'
-                title = f"🔒 No Credential Leaks Found"
+                title = "No Credential Leaks Found"
                 message = "No exposed credentials detected"
         
         else:

@@ -2,9 +2,9 @@
 
 This comprehensive learning guide provides structured pathways for mastering Attack Surface Management, with difficulty indicators, prerequisites, time estimates, and cross-references to help you plan your learning journey.
 
-## 📊 Skill Level Assessment
+## Skill Level Assessment
 
-### 🟢 Beginner Level
+### Beginner Level
 **You are here if you:**
 - Have basic command line experience
 - Understand basic networking concepts (IP, DNS, HTTP)
@@ -13,7 +13,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 **Time to Intermediate:** 2-4 weeks with consistent practice
 
-### 🟡 Intermediate Level
+### Intermediate Level
 **You are here if you:**
 - Comfortable with multiple ASM tools
 - Can write basic automation scripts
@@ -22,20 +22,20 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 **Time to Advanced:** 1-3 months with focused learning
 
-### 🔴 Advanced Level
+### Advanced Level
 **You are here if you:**
 - Design and implement enterprise ASM programs
 - Develop custom tools and integrations
 - Lead security teams and make strategic decisions
 - Contribute to open-source security projects
 
-## 🎯 Learning Pathways
+## Learning Pathways
 
-### 🟢 Beginner Track: Foundation Building
+### Beginner Track: Foundation Building
 
 #### Module 1: ASM Fundamentals (2-3 hours)
 **Prerequisites:** Basic computer literacy
-**Difficulty:** 🟢 Beginner
+**Difficulty:** Beginner
 **Time Commitment:** 2-3 hours
 
 **Learning Objectives:**
@@ -61,7 +61,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 2: Environment Setup (1-2 hours)
 **Prerequisites:** Module 1 completed
-**Difficulty:** 🟢 Beginner
+**Difficulty:** Beginner
 **Time Commitment:** 1-2 hours
 
 **Learning Objectives:**
@@ -88,7 +88,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 3: Your First ASM Scan (1 hour)
 **Prerequisites:** Module 2 completed
-**Difficulty:** 🟢 Beginner
+**Difficulty:** Beginner
 **Time Commitment:** 1 hour
 
 **Learning Objectives:**
@@ -118,7 +118,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 4: Basic Tool Mastery (3-4 hours)
 **Prerequisites:** Module 3 completed
-**Difficulty:** 🟢 Beginner
+**Difficulty:** Beginner
 **Time Commitment:** 3-4 hours
 
 **Learning Objectives:**
@@ -158,7 +158,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 5: Legal and Ethical Foundations (1 hour)
 **Prerequisites:** Any previous module
-**Difficulty:** 🟢 Beginner
+**Difficulty:** Beginner
 **Time Commitment:** 1 hour
 
 **Learning Objectives:**
@@ -183,11 +183,11 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 ---
 
-### 🟡 Intermediate Track: Skill Development
+### Intermediate Track: Skill Development
 
 #### Module 6: Advanced Tool Usage (4-5 hours)
 **Prerequisites:** Beginner track completed
-**Difficulty:** 🟡 Intermediate
+**Difficulty:** Intermediate
 **Time Commitment:** 4-5 hours
 
 **Learning Objectives:**
@@ -223,7 +223,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 7: Automation and Scripting (5-6 hours)
 **Prerequisites:** Module 6 completed
-**Difficulty:** 🟡 Intermediate
+**Difficulty:** Intermediate
 **Time Commitment:** 5-6 hours
 
 **Learning Objectives:**
@@ -259,7 +259,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 8: Data Analysis and Reporting (3-4 hours)
 **Prerequisites:** Module 7 completed
-**Difficulty:** 🟡 Intermediate
+**Difficulty:** Intermediate
 **Time Commitment:** 3-4 hours
 
 **Learning Objectives:**
@@ -290,7 +290,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 9: Threat Intelligence Integration (3-4 hours)
 **Prerequisites:** Module 8 completed
-**Difficulty:** 🟡 Intermediate
+**Difficulty:** Intermediate
 **Time Commitment:** 3-4 hours
 
 **Learning Objectives:**
@@ -319,11 +319,11 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 ---
 
-### 🔴 Advanced Track: Mastery and Leadership
+### Advanced Track: Mastery and Leadership
 
 #### Module 10: Enterprise ASM Architecture (6-8 hours)
 **Prerequisites:** Intermediate track completed
-**Difficulty:** 🔴 Advanced
+**Difficulty:** Advanced
 **Time Commitment:** 6-8 hours
 
 **Learning Objectives:**
@@ -354,7 +354,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 11: Custom Tool Development (8-10 hours)
 **Prerequisites:** Module 10 completed
-**Difficulty:** 🔴 Advanced
+**Difficulty:** Advanced
 **Time Commitment:** 8-10 hours
 
 **Learning Objectives:**
@@ -389,7 +389,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Module 12: Program Management and Strategy (4-5 hours)
 **Prerequisites:** Module 11 completed
-**Difficulty:** 🔴 Advanced
+**Difficulty:** Advanced
 **Time Commitment:** 4-5 hours
 
 **Learning Objectives:**
@@ -422,7 +422,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 ---
 
-## 🔗 Cross-Reference Guide
+## Cross-Reference Guide
 
 ### Quick Navigation by Topic
 
@@ -479,9 +479,9 @@ Resources Directory
 └── This Guide → All Modules
 ```
 
-## 📅 Suggested Learning Schedules
+## Suggested Learning Schedules
 
-### 🏃‍♂️ Intensive Track (2 weeks full-time)
+### Intensive Track (2 weeks full-time)
 **Target:** Security professionals needing rapid ASM skills
 ```
 Week 1: Modules 1-5 (Foundation)
@@ -495,7 +495,7 @@ Week 2: Modules 6-9 (Intermediate)
 - Day 5: Modules 8-9 (Analysis and threat intel)
 ```
 
-### 🚶‍♂️ Part-Time Track (8 weeks, 5 hours/week)
+### Part-Time Track (8 weeks, 5 hours/week)
 **Target:** Working professionals learning ASM
 ```
 Weeks 1-2: Foundation (Modules 1-3)
@@ -504,7 +504,7 @@ Weeks 5-6: Intermediate Skills (Modules 6-7)
 Weeks 7-8: Advanced Topics (Modules 8-9)
 ```
 
-### 🎓 Academic Track (16 weeks, 3 hours/week)
+### Academic Track (16 weeks, 3 hours/week)
 **Target:** Students and gradual learners
 ```
 Weeks 1-4: Foundation (Modules 1-3)
@@ -513,7 +513,7 @@ Weeks 9-12: Intermediate (Modules 6-7)
 Weeks 13-16: Advanced (Modules 8-9)
 ```
 
-### 🏢 Enterprise Track (6 months)
+### Enterprise Track (6 months)
 **Target:** Building enterprise ASM capabilities
 ```
 Months 1-2: Foundation and Intermediate (Modules 1-9)
@@ -521,25 +521,25 @@ Months 3-4: Advanced Implementation (Modules 10-11)
 Months 5-6: Program Management (Module 12)
 ```
 
-## 🎯 Assessment and Certification
+## Assessment and Certification
 
 ### Self-Assessment Checklists
 
-#### 🟢 Beginner Certification
+#### Beginner Certification
 - [ ] Can explain ASM concepts clearly
 - [ ] Successfully completed first ASM scan
 - [ ] Comfortable with basic tools (Amass, httpx, nmap)
 - [ ] Understands legal and ethical requirements
 - [ ] Can interpret scan results
 
-#### 🟡 Intermediate Certification
+#### Intermediate Certification
 - [ ] Masters advanced tool configurations
 - [ ] Created functional automation scripts
 - [ ] Implemented change monitoring
 - [ ] Integrated threat intelligence
 - [ ] Generated professional reports
 
-#### 🔴 Advanced Certification
+#### Advanced Certification
 - [ ] Designed enterprise ASM architecture
 - [ ] Developed custom tools
 - [ ] Led ASM program implementation
@@ -576,7 +576,7 @@ Months 5-6: Program Management (Module 12)
 - Management dashboard
 - Team training materials
 
-## 📚 Additional Learning Resources
+## Additional Learning Resources
 
 ### Recommended Reading Order
 1. [Getting Started](../getting-started.md) - Your first scan, step by step

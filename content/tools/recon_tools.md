@@ -2,7 +2,7 @@
 
 These tools help identify external assets, perform passive enumeration, and uncover shadow IT.
 
-## 🔍 Subdomain Discovery Tools
+## Subdomain Discovery Tools
 
 ### Amass
 **Purpose:** Comprehensive DNS enumeration and network mapping  
@@ -121,7 +121,7 @@ virustotal:
   - VIRUSTOTAL_API_KEY
 ```
 
-## 🌐 Internet-Wide Scanning
+## Internet-Wide Scanning
 
 ### Shodan
 **Purpose:** Internet-connected device search engine  
@@ -228,7 +228,7 @@ for page in h.search("services.service_name: HTTP", per_page=100, pages=5):
         print(f"{host['ip']} - {host.get('location', {}).get('country', 'Unknown')}")
 ```
 
-## 🕵️ OSINT and Information Gathering
+## OSINT and Information Gathering
 
 ### theHarvester
 **Purpose:** Email, subdomain, and host OSINT gathering  
@@ -339,7 +339,7 @@ set FILENAME /tmp/report.html
 run
 ```
 
-## 🔧 Specialized Tools
+## Specialized Tools
 
 ### DNSRecon
 **Purpose:** DNS enumeration and zone transfer testing  
@@ -398,7 +398,7 @@ fierce --domain example.com --dns-servers 8.8.8.8,1.1.1.1
 fierce --domain example.com --wide
 ```
 
-## 🚨 Troubleshooting Common Issues
+## Troubleshooting Common Issues
 
 ### Installation Problems
 

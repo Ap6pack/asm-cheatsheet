@@ -20,7 +20,6 @@ export default async function CommandsPage() {
         name: cmd.name,
         kind: cmd.kind,
         category: cmd.category,
-        categoryEmoji: cmd.categoryEmoji,
         code: cmd.code,
         language: cmd.language,
         description: cmd.description,

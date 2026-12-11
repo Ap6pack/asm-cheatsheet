@@ -6,7 +6,7 @@ set -e
 
 # Legal warning
 cat << 'EOF'
-🚨 LEGAL WARNING 🚨
+LEGAL WARNING
 This script performs network reconnaissance that may be detected as malicious activity.
 Only use on domains you own or have explicit written permission to test.
 Unauthorized scanning may violate computer fraud laws in your jurisdiction.
@@ -23,15 +23,15 @@ fi
 
 # Authorization check
 echo ""
-echo "⚠️  AUTHORIZATION CHECK ⚠️"
+echo "AUTHORIZATION CHECK"
 echo "Do you own or have written permission to scan $DOMAIN? (y/N)"
 read -r auth_response
 if [[ ! "$auth_response" =~ ^[Yy]$ ]]; then
-    echo "❌ Scan aborted - Authorization required"
+    echo "Error: Scan aborted - Authorization required"
     echo "Only scan targets you own or have explicit permission to test"
     exit 1
 fi
-echo "✅ Authorization verified"
+echo "Authorization verified"
 
 echo "[+] Starting ASM scan for: $DOMAIN"
 echo "[+] Output directory: $OUTPUT_DIR"

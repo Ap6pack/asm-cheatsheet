@@ -1,6 +1,6 @@
 #!/bin/bash
 # BUG BOUNTY INTELLIGENT RECON
-# ⚠️ Stay inside the program's scope and follow its rules, including rate limits
+# Stay inside the program's scope and follow its rules, including rate limits
 PROGRAM="$1"
 SCOPE_FILE="$2"  # In-scope domains, plus !-prefixed out-of-scope hosts
 RATE_LIMIT="${RATE_LIMIT:-10}"  # Requests per second for httpx and nuclei
@@ -10,7 +10,7 @@ if [ -z "$PROGRAM" ] || [ ! -s "$SCOPE_FILE" ]; then
     exit 1
 fi
 for tool in subfinder httpx jq curl; do
-    command -v "$tool" &>/dev/null || { echo "❌ Missing required tool: $tool" >&2; exit 1; }
+    command -v "$tool" &>/dev/null || { echo "Error: Missing required tool: $tool" >&2; exit 1; }
 done
 
 # Smart subdomain enumeration with scope validation
@@ -174,7 +174,7 @@ EOF
     technology_targeting
     generate_test_plan
     
-    echo "[✓] Bug bounty recon complete. See ${BB_DIR}/TEST_PLAN.md"
+    echo "[+] Bug bounty recon complete. See ${BB_DIR}/TEST_PLAN.md"
 }
 
 bug_bounty_recon

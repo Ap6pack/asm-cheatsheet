@@ -93,7 +93,7 @@ def check_changes(urls_file, baseline_file='baseline.json', output_file='changes
                 print(f"    [!] CHANGE DETECTED: {url}")
                 print(f"        Content length delta: {change['content_length_change']} bytes")
             else:
-                print(f"    [✓] No changes detected")
+                print(f"    [+] No changes detected")
         else:
             print(f"    [+] New URL added to baseline")
         
@@ -118,7 +118,7 @@ def check_changes(urls_file, baseline_file='baseline.json', output_file='changes
         for change in changes:
             print(f"    - {change['url']}: {change['content_length_change']:+d} bytes")
     else:
-        print("\n[✓] No changes detected")
+        print("\n[+] No changes detected")
 
 def main():
     if len(sys.argv) < 2:

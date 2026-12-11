@@ -2,25 +2,25 @@
 
 Quick reference for common Attack Surface Management commands and techniques.
 
-## ⚠️ CRITICAL SECURITY WARNINGS
+## CRITICAL SECURITY WARNINGS
 
-**🚨 AUTHORIZATION REQUIRED**: Only scan domains and IP addresses you own or have explicit written permission to test.
+**AUTHORIZATION REQUIRED**: Only scan domains and IP addresses you own or have explicit written permission to test.
 
-**🚨 RATE LIMITING**: Always use appropriate delays and rate limiting to avoid overwhelming target systems.
+**RATE LIMITING**: Always use appropriate delays and rate limiting to avoid overwhelming target systems.
 
-**🚨 LEGAL COMPLIANCE**: Ensure all scanning activities comply with local laws and regulations.
+**LEGAL COMPLIANCE**: Ensure all scanning activities comply with local laws and regulations.
 
-**🚨 RESPONSIBLE DISCLOSURE**: Report any vulnerabilities found through proper channels.
+**RESPONSIBLE DISCLOSURE**: Report any vulnerabilities found through proper channels.
 
 ---
 
-## 🔍 Subdomain Discovery
+## Subdomain Discovery
 
 ### Amass
 
 OWASP's in-depth subdomain enumeration engine. Passive mode queries third-party sources without touching the target; active mode resolves and brute-forces and requires authorization.
 ```bash
-# ⚠️ ALWAYS verify you have permission to scan the target domain
+# ALWAYS verify you have permission to scan the target domain
 
 # Passive enumeration (RECOMMENDED - less intrusive)
 amass enum -passive -d example.com
@@ -76,7 +76,7 @@ certspotter example.com
 python3 ctfr.py -d example.com
 ```
 
-## 🌐 Web Service Discovery
+## Web Service Discovery
 
 ### httpx
 
@@ -121,14 +121,14 @@ cat subdomains.txt | httprobe -t 3000
 cat subdomains.txt | httprobe -c 50
 ```
 
-## 🔌 Port Scanning
+## Port Scanning
 
 ### Nmap
 
 The standard port and service scanner. Version detection (-sV) turns an open port into an identified, fingerprinted service you can act on.
 ```bash
-# ⚠️ WARNING: Port scanning can be detected and may be illegal without permission
-# ⚠️ ALWAYS ensure you have written authorization before scanning
+# WARNING: Port scanning can be detected and may be illegal without permission
+# ALWAYS ensure you have written authorization before scanning
 
 # Basic TCP scan (REQUIRES AUTHORIZATION)
 nmap -sS target.com
@@ -188,7 +188,7 @@ masscan -p1-65535 192.168.1.0/24 --rate=1000 -oG masscan.txt
 masscan -p80,443 192.168.1.0/24 --banners --rate=1000
 ```
 
-## 📸 Screenshots
+## Screenshots
 
 ### GoWitness
 
@@ -247,7 +247,7 @@ python3 EyeWitness.py -f urls.txt --timeout 30
 python3 EyeWitness.py -f urls.txt --user-agent "Custom-Bot"
 ```
 
-## 🔎 Search Engine Reconnaissance
+## Search Engine Reconnaissance
 
 ### Shodan
 
@@ -307,7 +307,7 @@ site:example.com filetype:xml | filetype:conf | filetype:cnf
 site:example.com filetype:sql | filetype:dbf | filetype:mdb
 ```
 
-## 🕵️ OSINT and Information Gathering
+## OSINT and Information Gathering
 
 ### theHarvester
 
@@ -363,7 +363,7 @@ whois -h whois.arin.net 8.8.8.8
 whois "Example Corp"
 ```
 
-## ☁️ Cloud Asset Discovery
+## Cloud Asset Discovery
 
 ### CloudEnum
 
@@ -396,7 +396,7 @@ curl -I https://example-bucket.s3.amazonaws.com/
 gobuster s3 -w bucket_names.txt
 ```
 
-## 🔧 Data Processing and Analysis
+## Data Processing and Analysis
 
 ### Text Processing
 
@@ -438,7 +438,7 @@ cat results.json | jq '. | length'
 cat results.json | jq -r '.[].domain' | sort -u
 ```
 
-## 🔄 Automation and Monitoring
+## Automation and Monitoring
 
 ### Cron Jobs
 
@@ -471,9 +471,9 @@ watch -n 5 'ps aux | grep nmap'
 watch -n 2 'netstat -tuln'
 ```
 
-## 🛡️ Security and Rate Limiting
+## Security and Rate Limiting
 
-### ⚠️ MANDATORY: Rate Limiting and Respectful Scanning
+### MANDATORY: Rate Limiting and Respectful Scanning
 
 Pacing controls that keep reconnaissance from degrading the systems you are testing. Aggressive scanning can amount to a denial of service even against authorized targets.
 
@@ -511,14 +511,14 @@ masscan -p80,443 192.168.1.0/24 --rate=100  # Very conservative rate
 Checks that confirm you are scanning assets you actually own or have written permission to test, before any traffic is sent.
 ```bash
 # ALWAYS verify authorization before scanning
-echo "⚠️  AUTHORIZATION CHECK ⚠️"
+echo "AUTHORIZATION CHECK"
 echo "Do you have written permission to scan $TARGET? (y/N)"
 read -r response
 if [[ ! "$response" =~ ^[Yy]$ ]]; then
-    echo "❌ Scanning aborted - Authorization required"
+    echo "Error: Scanning aborted - Authorization required"
     exit 1
 fi
-echo "✅ Proceeding with authorized scan..."
+echo "Proceeding with authorized scan..."
 ```
 
 ### Proxy Usage
@@ -535,7 +535,7 @@ curl --proxy socks5://127.0.0.1:9050 https://example.com
 wget --proxy=on --proxy-user=user --proxy-password=pass https://example.com
 ```
 
-## 📊 Reporting and Visualization
+## Reporting and Visualization
 
 ### Generate HTML Reports
 
@@ -559,16 +559,16 @@ echo "URL,Status,Title" > results.csv
 cat results.txt | awk '{print $1","$2","$3}' >> results.csv
 ```
 
-## ⚠️ Legal and Ethical Guidelines
+## Legal and Ethical Guidelines
 
 ### Before You Scan - MANDATORY CHECKLIST
 ```bash
 # 1. Verify ownership or authorization
-echo "✅ I own this domain/IP or have written permission"
-echo "✅ I have reviewed applicable laws and regulations"
-echo "✅ I will use respectful rate limiting"
-echo "✅ I will report findings responsibly"
-echo "✅ I will not exploit any vulnerabilities found"
+echo "[ ] I own this domain/IP or have written permission"
+echo "[ ] I have reviewed applicable laws and regulations"
+echo "[ ] I will use respectful rate limiting"
+echo "[ ] I will report findings responsibly"
+echo "[ ] I will not exploit any vulnerabilities found"
 ```
 
 ### Safe Practice Targets
@@ -594,7 +594,7 @@ localhost               # Local testing
 # 5. Cooperate with any investigation
 ```
 
-## 🚨 Common Troubleshooting
+## Common Troubleshooting
 
 ### Permission Issues
 

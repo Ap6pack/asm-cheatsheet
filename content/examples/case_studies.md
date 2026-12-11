@@ -1,10 +1,10 @@
-# 📚 ASM Case Studies
+# ASM Case Studies
 
 This document walks through scenarios showing how Attack Surface Management techniques apply in practice — the approach, what it uncovers, and the lessons along the way.
 
 > **These case studies are illustrative.** The organizations, figures, and outcomes are composites written to teach the techniques, not records of specific engagements.
 
-## 📋 Case Study Index
+## Case Study Index
 
 | Case Study | Industry | Challenge | Outcome |
 |------------|----------|-----------|---------|
@@ -716,7 +716,7 @@ for country in $COUNTRIES; do
     # Send alerts if violations found
     if [ -n "$VIOLATIONS" ]; then
         curl -X POST -H 'Content-type: application/json' \
-            --data "{\"text\":\"🚨 Security violations detected in $DOMAIN:$VIOLATIONS\"}" \
+            --data "{\"text\":\"Security violations detected in $DOMAIN:$VIOLATIONS\"}" \
             "$ALERT_WEBHOOK"
     fi
 done
@@ -786,16 +786,16 @@ check_gdpr_compliance() {
     
     # Check for privacy policy
     if curl -s "https://$domain/privacy" | grep -qi "gdpr\|data protection"; then
-        echo "✓ Privacy policy found"
+        echo "[+] Privacy policy found"
     else
-        echo "✗ Privacy policy missing or incomplete"
+        echo "[-] Privacy policy missing or incomplete"
     fi
     
     # Check for cookie consent
     if curl -s "https://$domain" | grep -qi "cookie.*consent"; then
-        echo "✓ Cookie consent mechanism found"
+        echo "[+] Cookie consent mechanism found"
     else
-        echo "✗ Cookie consent missing"
+        echo "[-] Cookie consent missing"
     fi
 }
 EOF

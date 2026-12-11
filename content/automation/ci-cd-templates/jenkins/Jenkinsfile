@@ -87,7 +87,7 @@ pipeline {
             }
             steps {
                 script {
-                    echo "🔍 Starting asset discovery for ${params.TARGET_DOMAIN}"
+                    echo "Starting asset discovery for ${params.TARGET_DOMAIN}"
                     
                     sh '''#!/bin/bash
                         set -e
@@ -101,7 +101,7 @@ pipeline {
                         
                         # Count and display results
                         SUBDOMAIN_COUNT=$(wc -l < ${SCAN_OUTPUT_DIR}/discovery/subdomains.txt)
-                        echo "✅ Discovered ${SUBDOMAIN_COUNT} subdomains"
+                        echo "Discovered ${SUBDOMAIN_COUNT} subdomains"
                         
                         # Save count for later stages
                         echo "${SUBDOMAIN_COUNT}" > ${SCAN_OUTPUT_DIR}/discovery/count.txt
@@ -126,10 +126,10 @@ pipeline {
             }
             post {
                 success {
-                    echo "✅ Asset discovery completed successfully"
+                    echo "Asset discovery completed successfully"
                 }
                 failure {
-                    echo "❌ Asset discovery failed"
+                    echo "Error: Asset discovery failed"
                 }
             }
         }
@@ -145,7 +145,7 @@ pipeline {
                     }
                     steps {
                         script {
-                            echo "🌐 Enumerating HTTP services"
+                            echo "Enumerating HTTP services"
                             
                             sh '''#!/bin/bash
                                 set -e
@@ -160,7 +160,7 @@ pipeline {
                                     > ${SCAN_OUTPUT_DIR}/enumeration/live_urls.txt
                                 
                                 LIVE_COUNT=$(wc -l < ${SCAN_OUTPUT_DIR}/enumeration/live_urls.txt)
-                                echo "✅ Found ${LIVE_COUNT} live HTTP services"
+                                echo "Found ${LIVE_COUNT} live HTTP services"
                             '''
                         }
                     }
@@ -178,7 +178,7 @@ pipeline {
                     }
                     steps {
                         script {
-                            echo "🔌 Scanning for open ports"
+                            echo "Scanning for open ports"
                             
                             sh '''#!/bin/bash
                                 set -e
@@ -190,7 +190,7 @@ pipeline {
                                     -o ${SCAN_OUTPUT_DIR}/enumeration/open_ports.txt
                                 
                                 PORT_COUNT=$(wc -l < ${SCAN_OUTPUT_DIR}/enumeration/open_ports.txt)
-                                echo "✅ Found ${PORT_COUNT} open ports"
+                                echo "Found ${PORT_COUNT} open ports"
                             '''
                         }
                     }
@@ -205,7 +205,7 @@ pipeline {
                     }
                     steps {
                         script {
-                            echo "🔧 Detecting technologies"
+                            echo "Detecting technologies"
                             
                             sh '''#!/bin/bash
                                 set -e
@@ -242,7 +242,7 @@ pipeline {
             }
             steps {
                 script {
-                    echo "🔍 Scanning for vulnerabilities"
+                    echo "Scanning for vulnerabilities"
                     
                     sh '''#!/bin/bash
                         set -e
@@ -270,13 +270,13 @@ pipeline {
                             echo "HIGH_VULNS=${HIGH_COUNT}" >> ${SCAN_OUTPUT_DIR}/vulnerabilities/summary.env
                             echo "MEDIUM_VULNS=${MEDIUM_COUNT}" >> ${SCAN_OUTPUT_DIR}/vulnerabilities/summary.env
                             
-                            echo "🔴 Critical: ${CRITICAL_COUNT}"
-                            echo "🟠 High: ${HIGH_COUNT}"
-                            echo "🟡 Medium: ${MEDIUM_COUNT}"
+                            echo "Critical: ${CRITICAL_COUNT}"
+                            echo "High: ${HIGH_COUNT}"
+                            echo "Medium: ${MEDIUM_COUNT}"
                             
                             # Fail if critical vulnerabilities found and configured to do so
                             if [ "${CRITICAL_COUNT}" -gt 0 ] && [ "${FAIL_ON_CRITICAL}" == "true" ]; then
-                                echo "❌ Critical vulnerabilities detected! Failing pipeline."
+                                echo "Error: Critical vulnerabilities detected! Failing pipeline."
                                 exit 1
                             fi
                         else
@@ -301,7 +301,7 @@ pipeline {
             }
             steps {
                 script {
-                    echo "📊 Generating security analysis report"
+                    echo "Generating security analysis report"
                     
                     sh '''#!/bin/bash
                         set -e
@@ -331,7 +331,7 @@ pipeline {
                         [ $SCORE -lt 0 ] && SCORE=0
                         
                         echo "SECURITY_SCORE=${SCORE}" >> ${SCAN_OUTPUT_DIR}/reports/score.env
-                        echo "🔒 Security Score: ${SCORE}/100"
+                        echo "Security Score: ${SCORE}/100"
                         
                         # Generate executive summary
                         cat > ${SCAN_OUTPUT_DIR}/reports/executive_summary.md << EOF
@@ -356,11 +356,11 @@ pipeline {
 ## Recommendations
 
 $(if [ "${CRITICAL_VULNS:-0}" -gt 0 ]; then
-    echo "⚠️ **URGENT**: Address critical vulnerabilities immediately"
+    echo "**URGENT**: Address critical vulnerabilities immediately"
 elif [ "${HIGH_VULNS:-0}" -gt 0 ]; then
-    echo "⚠️ Address high severity vulnerabilities as priority"
+    echo "Warning: Address high severity vulnerabilities as priority"
 else
-    echo "✅ No critical or high severity vulnerabilities detected"
+    echo "No critical or high severity vulnerabilities detected"
 fi)
 
 ## Report Links
@@ -448,7 +448,7 @@ EOF
                     // Send email notification for critical findings
                     if (criticalCount.toInteger() > 0) {
                         emailext(
-                            subject: "🚨 Critical Security Vulnerabilities Found - ${params.TARGET_DOMAIN}",
+                            subject: "Critical Security Vulnerabilities Found - ${params.TARGET_DOMAIN}",
                             body: '''${FILE,path="''' + "${SCAN_OUTPUT_DIR}/reports/executive_summary.md" + '''"}''',
                             to: '${DEFAULT_RECIPIENTS}',
                             mimeType: 'text/html',
@@ -484,7 +484,7 @@ EOF
             }
             steps {
                 script {
-                    echo "📝 Updating baseline for future comparisons"
+                    echo "Updating baseline for future comparisons"
                     
                     sh '''#!/bin/bash
                         # Update baseline with current findings
@@ -507,31 +507,31 @@ EOF
     
     post {
         always {
-            echo "🏁 ASM Security Pipeline completed"
+            echo "ASM Security Pipeline completed"
             
             // Clean up Docker containers
             sh 'docker system prune -f || true'
         }
         success {
-            echo "✅ Pipeline completed successfully"
+            echo "Pipeline completed successfully"
             
             // Update build description
             currentBuild.description = "Domain: ${params.TARGET_DOMAIN} | Score: Check Report"
         }
         failure {
-            echo "❌ Pipeline failed"
+            echo "Error: Pipeline failed"
             
             // Send failure notification
             if (params.SEND_NOTIFICATIONS) {
                 emailext(
-                    subject: "❌ ASM Pipeline Failed - ${params.TARGET_DOMAIN}",
+                    subject: "ASM Pipeline Failed - ${params.TARGET_DOMAIN}",
                     body: "The ASM security pipeline failed for ${params.TARGET_DOMAIN}. Check the logs for details.",
                     to: '${DEFAULT_RECIPIENTS}'
                 )
             }
         }
         unstable {
-            echo "⚠️ Pipeline completed with warnings"
+            echo "Warning: Pipeline completed with warnings"
         }
     }
 }

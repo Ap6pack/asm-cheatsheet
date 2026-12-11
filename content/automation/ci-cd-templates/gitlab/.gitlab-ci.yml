@@ -168,12 +168,12 @@ vulnerability_scan:
         echo "HIGH_VULNS=${HIGH_COUNT}" >> vuln.env
         
         if [ "$CRITICAL_COUNT" -gt 0 ]; then
-          echo "❌ Found $CRITICAL_COUNT critical vulnerabilities!"
+          echo "Error: Found $CRITICAL_COUNT critical vulnerabilities!"
           exit 1  # Fail the pipeline for critical vulnerabilities
         fi
         
         if [ "$HIGH_COUNT" -gt 0 ]; then
-          echo "⚠️ Found $HIGH_COUNT high severity vulnerabilities"
+          echo "Warning: Found $HIGH_COUNT high severity vulnerabilities"
         fi
       fi
   
@@ -236,7 +236,7 @@ analysis:
       [ $SCORE -lt 0 ] && SCORE=0
       
       echo "SECURITY_SCORE=${SCORE}" >> analysis.env
-      echo "🔒 Security Score: ${SCORE}/100"
+      echo "Security Score: ${SCORE}/100"
     
     # Generate markdown summary
     - |

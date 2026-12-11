@@ -79,7 +79,7 @@ distribute_requests() {
                 # Update proxy health based on response
                 if [[ $response -eq 200 || $response -eq 301 || $response -eq 302 ]]; then
                     [ "$selected_proxy" != "direct" ] && ((proxy_health[$selected_proxy]+=5))
-                    echo "[✓] $target - HTTP $response (via $selected_proxy)"
+                    echo "[+] $target - HTTP $response (via $selected_proxy)"
                     break
                 elif [[ $response -eq 429 || $response -eq 503 ]]; then
                     [ "$selected_proxy" != "direct" ] && ((proxy_health[$selected_proxy]-=20))
@@ -127,7 +127,7 @@ bypass_waf_headers() {
     for header in "${bypass_headers[@]}"; do
         response=$(curl -s -o /dev/null -w "%{http_code}" -H "$header" "$url")
         if [[ $response -eq 200 ]]; then
-            echo "[✓] Bypass successful with: $header"
+            echo "[+] Bypass successful with: $header"
             return 0
         fi
     done
@@ -365,7 +365,7 @@ alert_critical_change() {
     
     # Slack notification
     curl -X POST "$SLACK_WEBHOOK" -H 'Content-Type: application/json' -d "{
-        \"text\": \"🚨 Critical ASM Change Detected\",
+        \"text\": \"Critical ASM Change Detected\",
         \"attachments\": [{
             \"color\": \"danger\",
             \"title\": \"Asset: $asset\",

@@ -255,7 +255,7 @@ jobs:
           [ $SCORE -lt 0 ] && SCORE=0
           
           echo "::set-output name=score::$SCORE"
-          echo "🔒 Security Score: $SCORE/100"
+          echo "Security Score: $SCORE/100"
           
       - name: Create issue for critical findings
         if: steps.scoring.outputs.score < 60
@@ -263,7 +263,7 @@ jobs:
         with:
           script: |
             const score = ${{ steps.scoring.outputs.score }};
-            const title = `🚨 Critical Security Findings - Score: ${score}/100`;
+            const title = `Critical Security Findings - Score: ${score}/100`;
             const body = `
             ## ASM Security Alert
             

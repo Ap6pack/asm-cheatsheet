@@ -2,7 +2,7 @@
 
 Tools for discovering misconfigurations and exposed assets in cloud environments.
 
-## ☁️ Cloud Security Overview
+## Cloud Security Overview
 
 Cloud enumeration is critical for ASM because:
 - Cloud assets are often forgotten or misconfigured
@@ -11,7 +11,7 @@ Cloud enumeration is critical for ASM because:
 - Cloud services expand attack surface rapidly
 - Many organizations lack visibility into cloud assets
 
-## 🔍 CloudEnum
+## CloudEnum
 **Purpose:** Multi-cloud asset enumeration for AWS, Azure, and GCP  
 **Difficulty:** Beginner to Intermediate  
 **Link:** https://github.com/initstring/cloud_enum  
@@ -143,7 +143,7 @@ python3 cloud_enum.py -k company --gcp-only
 {keyword}-notification
 ```
 
-## 🛡️ Scout Suite
+## Scout Suite
 **Purpose:** Multi-cloud security auditing and misconfiguration detection  
 **Difficulty:** Intermediate to Advanced  
 **Link:** https://github.com/nccgroup/ScoutSuite  
@@ -216,7 +216,7 @@ scout aws --ruleset-name custom_rules.json
 scout aws --list-services
 ```
 
-## ⚔️ Pacu
+## Pacu
 **Purpose:** AWS exploitation framework for penetration testing  
 **Difficulty:** Advanced  
 **Link:** https://github.com/RhinoSecurityLabs/pacu  
@@ -293,7 +293,7 @@ export_keys
 import_keys
 ```
 
-## 🪣 S3 Bucket Tools
+## S3 Bucket Tools
 
 ### AWS CLI S3 Commands
 ```bash
@@ -337,7 +337,7 @@ bucket-stream --only-interesting
 bucket-stream --only-interesting > new_buckets.txt
 ```
 
-## 🔧 Advanced Cloud Enumeration
+## Advanced Cloud Enumeration
 
 ### Multi-Cloud Asset Discovery Script
 ```bash
@@ -507,7 +507,7 @@ if __name__ == "__main__":
     main()
 ```
 
-## 🚨 Troubleshooting
+## Troubleshooting
 
 ### Common Issues
 
@@ -587,7 +587,7 @@ export -f check_bucket
 cat bucket_names.txt | xargs -n1 -P20 -I {} bash -c 'check_bucket {}'
 ```
 
-## 📊 Integration Examples
+## Integration Examples
 
 ### Complete Cloud ASM Workflow
 ```bash

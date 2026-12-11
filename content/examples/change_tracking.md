@@ -342,7 +342,7 @@ send_slack_alert() {
 
 # Usage in monitoring scripts
 if [ "$CURRENT_HASH" != "$LAST_HASH" ]; then
-    send_slack_alert "🚨 Change detected on $URL at $DATE"
+    send_slack_alert "Change detected on $URL at $DATE"
 fi
 ```
 

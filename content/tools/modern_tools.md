@@ -4,7 +4,7 @@ The tools most external-attack-surface work runs on today. These are pipeline-fi
 utilities: each does one thing, reads from stdin, writes clean output, and chains
 into the next. Together they replace most of what used to take a monolithic scanner.
 
-> ⚠️ **Authorization first.** Everything here sends traffic to, or collects data about,
+> **Authorization first.** Everything here sends traffic to, or collects data about,
 > real systems. Only run these against assets you own or are explicitly authorized to
 > test. See [Security Considerations](../resources/security_considerations.md).
 
@@ -13,7 +13,7 @@ check there before relying on a specific flag in automation.
 
 ---
 
-## 🌐 HTTP Probing and Fingerprinting
+## HTTP Probing and Fingerprinting
 
 ### httpx
 
@@ -137,7 +137,7 @@ testssl.sh --file targets.txt --jsonfile-pretty tls_all.json
 
 ---
 
-## 🔍 DNS, Ports, and Network Mapping
+## DNS, Ports, and Network Mapping
 
 ### dnsx
 
@@ -406,7 +406,7 @@ cdncheck -i ips.txt -jsonl -silent
 
 ---
 
-## 🕸️ Crawling and Content Discovery
+## Crawling and Content Discovery
 
 ### katana
 
@@ -546,7 +546,7 @@ cat urls.txt | cariddi -s -e -plain -ot example
 
 ---
 
-## 🎯 Vulnerability Scanning
+## Vulnerability Scanning
 
 ### nuclei
 
@@ -648,7 +648,7 @@ subzy run --target app.example.com
 
 ---
 
-## 🔑 Secret and Credential Discovery
+## Secret and Credential Discovery
 
 ### TruffleHog
 
@@ -724,7 +724,7 @@ gitleaks detect --source . --config .gitleaks.toml
 
 ---
 
-## 🤖 Frameworks and Orchestration
+## Frameworks and Orchestration
 
 ### BBOT
 
@@ -816,7 +816,7 @@ subfinder -d example.com -silent | anew known-subs.txt | notify -bulk
 
 ---
 
-## ☁️ Cloud Asset Inventory
+## Cloud Asset Inventory
 
 ### cloudlist
 
@@ -852,7 +852,7 @@ comm -23 external-hosts.txt inventory.txt   # candidates for shadow IT
 
 ---
 
-## 🔗 Putting It Together
+## Putting It Together
 
 A complete external assessment using the tools above:
 

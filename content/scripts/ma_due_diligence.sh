@@ -1,6 +1,6 @@
 #!/bin/bash
 # M&A COMPREHENSIVE ASSET DISCOVERY
-# ⚠️ Only assess a target you have written authorization for
+# Only assess a target you have written authorization for
 TARGET_COMPANY="$1"
 DOMAINS_FILE="$2"  # File containing all known domains, one per line
 
@@ -9,7 +9,7 @@ if [ -z "$TARGET_COMPANY" ] || [ ! -s "$DOMAINS_FILE" ]; then
     exit 1
 fi
 for tool in subfinder httpx jq curl; do
-    command -v "$tool" &>/dev/null || { echo "❌ Missing required tool: $tool" >&2; exit 1; }
+    command -v "$tool" &>/dev/null || { echo "Error: Missing required tool: $tool" >&2; exit 1; }
 done
 
 # Assessment workspace and record
@@ -73,7 +73,7 @@ deep_subdomain_discovery() {
         
     } 2>&1 | tee "${output_dir}/discovery.log"
     
-    echo "[✓] Found $(wc -l < "${output_dir}/all_subdomains.txt") unique subdomains for ${domain}"
+    echo "[+] Found $(wc -l < "${output_dir}/all_subdomains.txt") unique subdomains for ${domain}"
 }
 
 # Parallel processing for multiple domains
@@ -258,7 +258,7 @@ Planning ranges only: replace them with your own estimates before the report lea
 4. Achieve compliance certifications
 EOF
     
-    echo "[✓] Security assessment complete. Score: ${score}/100"
+    echo "[+] Security assessment complete. Score: ${score}/100"
     echo "    Report: ${findings}"
 }
 
