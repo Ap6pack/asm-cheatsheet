@@ -270,7 +270,7 @@ export function extractModules(): LearningModule[] {
  * security-considerations reference page instead.
  */
 const NON_COMMAND_CATEGORIES = new Set([
-  'CRITICAL SECURITY WARNINGS',
+  'Before You Run Anything',
   'Legal and Ethical Guidelines',
 ]);
 

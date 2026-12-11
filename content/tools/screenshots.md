@@ -160,60 +160,18 @@ python3 EyeWitness.py -f urls.txt --show-selenium
 python3 EyeWitness.py -f urls.txt --cycle-through-elements
 ```
 
-## Aquatone
-**Purpose:** Domain flyover reconnaissance with screenshots  
-**Difficulty:** Beginner to Intermediate  
-**Link:** https://github.com/michenriksen/aquatone
+## Aquatone (unmaintained)
 
-**Installation:**
+Aquatone's last release was in 2019 and it no longer works reliably with current
+Chrome. Existing scripts that pipe hosts into `aquatone` can switch to gowitness:
+
 ```bash
-# Download binary
-wget https://github.com/michenriksen/aquatone/releases/download/v1.7.0/aquatone_linux_amd64_1.7.0.zip
-unzip aquatone_linux_amd64_1.7.0.zip
-sudo mv aquatone /usr/local/bin/
+# Before
+cat hosts.txt | aquatone -ports 80,443,8080,8443
 
-# Go installation
-go install github.com/michenriksen/aquatone@latest
-```
-
-**Basic Usage:**
-```bash
-# Pipe subdomains to aquatone
-cat subdomains.txt | aquatone
-
-# Specify ports
-cat subdomains.txt | aquatone -ports 80,443,8080,8443
-
-# Custom output directory
-cat subdomains.txt | aquatone -out aquatone_results
-```
-
-**Advanced Options:**
-```bash
-# Custom threads and timeout
-cat subdomains.txt | aquatone -threads 10 -timeout 30000
-
-# Custom Chrome path
-cat subdomains.txt | aquatone -chrome-path /usr/bin/google-chrome
-
-# Disable Chrome sandbox (for Docker)
-cat subdomains.txt | aquatone -scan-timeout 2000 -screenshot-timeout 50000
-
-# Custom resolution
-cat subdomains.txt | aquatone -resolution 1920,1080
-```
-
-**Integration with Other Tools:**
-```bash
-# Amass + Aquatone
-amass enum -d example.com > /dev/null
-amass subs -names -nocolor -d example.com | aquatone
-
-# Subfinder + httpx + Aquatone
-subfinder -d example.com -silent | httpx -silent | aquatone
-
-# Nmap + Aquatone
-nmap -p 80,443,8080,8443 --open 192.168.1.0/24 -oG - | grep "/open/" | awk '{print $2":"$5}' | sed 's/:.*\/.*\/.*:/:/g' | aquatone
+# After
+gowitness scan file -f hosts.txt -p 80 -p 443 -p 8080 -p 8443 --write-db
+gowitness report server
 ```
 
 ## Advanced Techniques

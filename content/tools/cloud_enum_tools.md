@@ -311,31 +311,34 @@ aws s3api get-bucket-policy --bucket bucket-name --no-sign-request
 ```
 
 ### S3Scanner
+
+S3Scanner 3 is a Go rewrite. The Python package on PyPI (`pip install s3scanner`) is
+the old 2.x release from 2021 and takes different arguments.
+
 ```bash
 # Install
-pip install s3scanner
+go install -v github.com/sa7mon/s3scanner@latest
 
-# Scan for open buckets
-s3scanner scan --buckets-file bucket_names.txt
+# Check one bucket: does it exist, and what can anonymous and authenticated users do?
+s3scanner -bucket bucket-name
 
-# Check specific bucket
-s3scanner scan --bucket bucket-name
+# Check every name in a file
+s3scanner -bucket-file bucket_names.txt -threads 8
 
-# Dump bucket contents
-s3scanner dump --bucket bucket-name
+# Also list the objects in readable buckets (slow on large buckets)
+s3scanner -bucket bucket-name -enumerate
+
+# Other S3-compatible providers: gcp, digitalocean, linode, dreamhost, scaleway, wasabi
+# (custom needs a config file)
+s3scanner -provider gcp -bucket-file bucket_names.txt
+
+# JSON lines, for jq
+s3scanner -bucket-file bucket_names.txt -json > s3scanner.jsonl
 ```
 
-### Bucket Stream
-```bash
-# Install
-go install github.com/eth0izzle/bucket-stream@latest
-
-# Monitor for new buckets
-bucket-stream --only-interesting
-
-# Save to file
-bucket-stream --only-interesting > new_buckets.txt
-```
+> Bucket Stream, which watched the CertStream feed for new bucket names, has not been
+> updated since 2020. For names tied to an organisation, generate candidates from its
+> domains and brand names and check them with S3Scanner or cloud_enum instead.
 
 ## Advanced Cloud Enumeration
 

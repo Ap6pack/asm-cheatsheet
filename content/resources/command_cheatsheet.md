@@ -2,15 +2,12 @@
 
 Quick reference for common Attack Surface Management commands and techniques.
 
-## CRITICAL SECURITY WARNINGS
+## Before You Run Anything
 
-**AUTHORIZATION REQUIRED**: Only scan domains and IP addresses you own or have explicit written permission to test.
-
-**RATE LIMITING**: Always use appropriate delays and rate limiting to avoid overwhelming target systems.
-
-**LEGAL COMPLIANCE**: Ensure all scanning activities comply with local laws and regulations.
-
-**RESPONSIBLE DISCLOSURE**: Report any vulnerabilities found through proper channels.
+- **Authorization.** Only scan domains and IP addresses you own or have written permission to test.
+- **Rate limits.** Use the delays and rate limits shown below so you don't overload the target.
+- **Law.** Make sure your testing complies with the laws that apply to you and to the target.
+- **Disclosure.** Report anything you find through the owner's disclosure process.
 
 ---
 
@@ -101,23 +98,6 @@ httpx -l subdomains.txt -o live_hosts.txt
 httpx -l subdomains.txt -json -o results.json
 ```
 
-### httprobe
-
-A minimal alternative to httpx that answers one question quickly: which of these hosts respond over HTTP/HTTPS?
-```bash
-# Basic probing
-cat subdomains.txt | httprobe
-
-# Custom ports
-cat subdomains.txt | httprobe -p http:8080 -p https:8443
-
-# Timeout settings
-cat subdomains.txt | httprobe -t 3000
-
-# Concurrent requests
-cat subdomains.txt | httprobe -c 50
-```
-
 ## Port Scanning
 
 ### Nmap
@@ -191,40 +171,24 @@ masscan -p80,443 192.168.1.0/24 --banners --rate=1000
 
 Captures screenshots of discovered web services in bulk so you can visually triage hundreds of hosts and spot login portals, default pages, and exposed dashboards.
 ```bash
-# Screenshot from file
-gowitness file -f urls.txt
+# Screenshot every URL in a file, recording results in SQLite
+gowitness scan file -f urls.txt --write-db
 
 # Single URL
-gowitness single https://example.com
+gowitness scan single -u https://example.com
 
-# Screenshot with custom resolution
-gowitness file -f urls.txt -X 1920 -Y 1080
+# Read targets from another tool's output
+httpx -l subdomains.txt -silent | gowitness scan file -f - --write-db
 
-# Custom timeout
-gowitness file -f urls.txt -T 30
+# Custom window size, timeout and user agent
+gowitness scan file -f urls.txt --chrome-window-x 1920 --chrome-window-y 1080 \
+  -T 30 --chrome-user-agent "Custom-Bot"
 
-# Custom user agent
-gowitness file -f urls.txt --user-agent "Custom-Bot"
+# Browse the results in a local web UI (http://127.0.0.1:7171)
+gowitness report server
 
-# Generate report
-gowitness report generate
-```
-
-### Aquatone
-
-Screenshots and clusters similar-looking web services together, which makes patterns across a large attack surface obvious at a glance.
-```bash
-# Basic screenshots
-cat hosts.txt | aquatone
-
-# Custom ports
-cat hosts.txt | aquatone -ports 80,443,8080,8443
-
-# Custom threads
-cat hosts.txt | aquatone -threads 5
-
-# Custom timeout
-cat hosts.txt | aquatone -timeout 300
+# Or package a static report as a ZIP
+gowitness report generate --zip-name report.zip
 ```
 
 ### EyeWitness

@@ -205,7 +205,8 @@ else
         
         # Add delay between screenshots to be respectful
         echo "   Taking screenshots with delays (being respectful)..." | tee -a assessment_log.txt
-        gowitness file -f <(cut -d' ' -f1 live_hosts.txt) --disable-logging --delay 2 || {
+        cut -d' ' -f1 live_hosts.txt | gowitness scan file -f - -s screenshots \
+            --screenshot-format png --delay 2 --write-db --quiet || {
             echo "Warning: Screenshot capture failed or interrupted" | tee -a assessment_log.txt
         }
         
@@ -214,7 +215,7 @@ else
         
         # Generate visual report if screenshots were taken
         if [[ $SCREENSHOT_COUNT -gt 0 ]]; then
-            gowitness report generate || echo "Warning: Report generation failed" | tee -a assessment_log.txt
+            gowitness report generate --zip-name gowitness-report.zip || echo "Warning: Report generation failed" | tee -a assessment_log.txt
         fi
     fi
 fi
@@ -349,7 +350,8 @@ while IFS= read -r domain; do
     
     # Screenshots
     mkdir -p "$BASELINE_DIR/${domain}_screenshots"
-    gowitness file -f <(cut -d' ' -f1 "$BASELINE_DIR/${domain}_live_hosts.txt") --screenshot-path "$BASELINE_DIR/${domain}_screenshots/"
+    cut -d' ' -f1 "$BASELINE_DIR/${domain}_live_hosts.txt" | \
+        gowitness scan file -f - -s "$BASELINE_DIR/${domain}_screenshots" --quiet
     
 done < data/domains.txt
 
