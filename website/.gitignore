@@ -8,6 +8,9 @@ public/scripts/
 public/search-data.json
 public/sitemap.xml
 
+# Written by the Next.js dev server
+AGENTS.md
+
 # Test output
 playwright-report/
 test-results/
