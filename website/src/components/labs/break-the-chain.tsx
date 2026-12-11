@@ -14,6 +14,7 @@ import { useProgressStore, useHydration } from "@/lib/stores";
 import { usePrefersReducedMotion } from "@/lib/utils/use-prefers-reduced-motion";
 import type { IncidentReplayLab } from "@/lib/content/types";
 import { AttackChain, type NodeState } from "@/components/labs/attack-chain";
+import { ShareResult } from "@/components/labs/share-result";
 import {
   computeContainment,
   type ContainmentResult,
@@ -342,6 +343,8 @@ function ResultCard({
           Try to stop the agent before it reaches your internal network.
         </p>
       )}
+
+      <ShareResult lab={lab} tier={result.tier} />
     </div>
   );
 }

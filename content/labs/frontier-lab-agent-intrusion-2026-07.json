@@ -2,6 +2,7 @@
   "slug": "frontier-lab-agent-intrusion-2026-07",
   "title": "Anatomy of a Frontier-Lab Agent Intrusion",
   "subtitle": "The July 2026 incident, reconstructed from Hugging Face's technical timeline",
+  "shareName": "the July 2026 Hugging Face agent intrusion",
   "category": "Incident Replay",
   "difficulty": "advanced",
   "estimatedMinutes": 25,

@@ -1198,6 +1198,12 @@ export function validateLab(
   }
   str('title');
   str('subtitle');
+  if (
+    lab.shareName !== undefined &&
+    (typeof lab.shareName !== 'string' || lab.shareName.length === 0)
+  ) {
+    fail('"shareName", when set, must be a non-empty string');
+  }
   str('category');
   str('summary');
 

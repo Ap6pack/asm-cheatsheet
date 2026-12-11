@@ -2,6 +2,7 @@
   "slug": "zeabur-shared-cluster-2026-08",
   "title": "One Customer's Chatbot to Every Customer's Secrets",
   "subtitle": "The August 2026 Zeabur breach, reconstructed from Zeabur's own incident report",
+  "shareName": "the August 2026 Zeabur breach",
   "category": "Incident Replay",
   "difficulty": "intermediate",
   "estimatedMinutes": 20,

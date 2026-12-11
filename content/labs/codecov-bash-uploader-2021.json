@@ -2,6 +2,7 @@
   "slug": "codecov-bash-uploader-2021",
   "title": "A Credential in a Docker Image",
   "subtitle": "The 2021 Codecov Bash Uploader supply-chain compromise",
+  "shareName": "the 2021 Codecov supply-chain attack",
   "category": "Incident Replay",
   "difficulty": "advanced",
   "estimatedMinutes": 18,

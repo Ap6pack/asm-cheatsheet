@@ -11,7 +11,11 @@ type EventProps = Record<string, string | number | boolean>;
 type PlausibleFn = (event: string, options?: { props?: EventProps }) => void;
 type UmamiTracker = { track: (event: string, data?: EventProps) => void };
 
-export type AnalyticsEvent = "Lab Completed" | "Quiz Submitted" | "Code Copied";
+export type AnalyticsEvent =
+  | "Lab Completed"
+  | "Quiz Submitted"
+  | "Code Copied"
+  | "Result Shared";
 
 export function track(event: AnalyticsEvent, props?: EventProps): void {
   if (typeof window === "undefined") return;

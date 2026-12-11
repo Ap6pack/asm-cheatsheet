@@ -34,9 +34,11 @@ describe("SEO metadata coverage", () => {
 
   it("the root layout sets metadataBase so OG image URLs are absolute", () => {
     const layout = readFileSync(path.join(APP_DIR, "layout.tsx"), "utf-8");
-    expect(layout).toMatch(/metadataBase/);
-    // Must be configurable per-deployment, not hardcoded to one host
-    expect(layout).toMatch(/NEXT_PUBLIC_SITE_URL/);
+    expect(layout).toMatch(/metadataBase: new URL\(SITE_URL\)/);
+    // Must be configurable per-deployment, not hardcoded to one host. The
+    // origin lives in lib/site.ts so share links use the same one.
+    const site = readFileSync(path.resolve(APP_DIR, "../lib/site.ts"), "utf-8");
+    expect(site).toMatch(/NEXT_PUBLIC_SITE_URL/);
   });
 
   it("ships a statically-generated Open Graph image", () => {

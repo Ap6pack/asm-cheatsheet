@@ -268,6 +268,11 @@ export interface LabBase {
   slug: string;
   title: string;
   subtitle: string;
+  /**
+   * How share text names the incident, e.g. "the 2019 Capital One breach".
+   * Optional; share text falls back to the title in quotes.
+   */
+  shareName?: string;
   category: string;
   difficulty: LabDifficulty;
   estimatedMinutes: number;
