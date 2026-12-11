@@ -1,6 +1,14 @@
-# 🧩 Attack Surface Management (ASM) Cheat Sheet
+# 🧩 ASM Cheatsheet: Attack Surface Management, Hands-On
 
-A tactical, practical community reference for Attack Surface Management. This guide provides real-world advice, open-source tooling, and automation concepts for discovering, analyzing, and managing digital exposures.
+**▶ Use it now at [asm-cheatsheet.vercel.app](https://asm-cheatsheet.vercel.app/?utm_source=github&utm_medium=readme)**: free, no sign-up, and your progress stays in your browser.
+
+Most attack surface management resources are lists of commands. This one also lets you practise the hard part: deciding what matters.
+
+- **[Incident-replay labs](https://asm-cheatsheet.vercel.app/labs?utm_source=github&utm_medium=readme)**: watch a real intrusion unfold step by step (the Capital One SSRF in 2019, the Codecov uploader in 2021), then try to break the attack chain.
+- **[Triage labs](https://asm-cheatsheet.vercel.app/labs?utm_source=github&utm_medium=readme)**: read real scanner output and pick out the findings that actually matter.
+- **[A 12-module learning path](https://asm-cheatsheet.vercel.app/learn?utm_source=github&utm_medium=readme)** with knowledge checks, plus a searchable [command reference](https://asm-cheatsheet.vercel.app/commands?utm_source=github&utm_medium=readme), [tool guides](https://asm-cheatsheet.vercel.app/tools?utm_source=github&utm_medium=readme), workflows and scenarios.
+
+This repository holds the site's source and all of its content as Markdown and JSON, so you can also read everything here.
 
 ## What is ASM?
 
@@ -41,7 +49,7 @@ Before diving into ASM, ensure you have:
 
 ### 🎯 Your First ASM Scan (5-minute walkthrough)
 
-**📖 New to ASM? Start with our [Complete Getting Started Guide](GETTING_STARTED.md) for a comprehensive 30-minute walkthrough!**
+**📖 New to ASM? Start with our [Complete Getting Started Guide](content/getting-started.md) for a comprehensive 30-minute walkthrough!**
 
 #### Step 1: Install Basic Tools
 ```bash
@@ -77,7 +85,7 @@ gowitness file -f live_hosts.txt
 
 ### 📚 Learning Paths
 
-**📖 [Complete Learning Guide](resources/learning_guide.md)** - Structured pathways with time estimates, prerequisites, and assessments
+**📖 [Complete Learning Guide](content/resources/learning_guide.md)** - Structured pathways with time estimates, prerequisites, and assessments
 
 #### 🟢 Beginner Track (2-4 weeks) - Start Here
 **Prerequisites:** Basic command line and networking knowledge  
@@ -87,7 +95,7 @@ gowitness file -f live_hosts.txt
 2. **Basic Port Scanning:** Understand service discovery with nmap
 3. **Web Application Discovery:** Find and screenshot web interfaces
 4. **Legal & Ethics:** Understand boundaries and responsible disclosure
-5. **Read:** [Building Your Own ASM Stack](guides/building_your_own_asm_stack.md)
+5. **Read:** [Building Your Own ASM Stack](content/guides/building_your_own_asm_stack.md)
 
 #### 🟡 Intermediate Track (1-3 months)
 **Prerequisites:** Beginner track completed  
@@ -144,9 +152,9 @@ gowitness file -f live_hosts.txt
 
 Once you've completed your first scan:
 1. Review the [Core ASM Components](#core-asm-components) below
-2. Explore specific tools in the [tools/](tools/) directory
-3. Follow detailed guides in [guides/](guides/)
-4. Check out practical examples in [examples/](examples/)
+2. Explore specific tools in the [tools/](content/tools/) directory
+3. Follow detailed guides in [guides/](content/guides/)
+4. Check out practical examples in [examples/](content/examples/)
 
 ---
 
@@ -163,7 +171,7 @@ Once you've completed your first scan:
 
 ## Recon & Discovery Tools
 
-See [tools/recon_tools.md](tools/recon_tools.md) for categorized tool listings with descriptions and links.
+See [tools/recon_tools.md](content/tools/recon_tools.md) for categorized tool listings with descriptions and links.
 
 ## Web Screenshot Tools
 
@@ -172,7 +180,7 @@ Screenshot web interfaces for visual diffing and alerting:
 - GoWitness
 - Aquatone
 
-More details in [tools/screenshots.md](tools/screenshots.md)
+More details in [tools/screenshots.md](content/tools/screenshots.md)
 
 ## ASM vs Vulnerability Management
 
@@ -216,11 +224,11 @@ More details in [tools/screenshots.md](tools/screenshots.md)
 | Scout Suite | Cloud misconfiguration scanner (multi-cloud)       |
 | CloudEnum   | Cloud asset enumeration for AWS, GCP, and Azure    |
 
-Full list available in the [tools](tools/) directory.
+Full list available in the [tools](content/tools/) directory.
 
 ## Build Your Own ASM Stack
 
-Check [guides/building_your_own_asm_stack.md](guides/building_your_own_asm_stack.md) to create a lightweight, extensible ASM pipeline using:
+Check [guides/building_your_own_asm_stack.md](content/guides/building_your_own_asm_stack.md) to create a lightweight, extensible ASM pipeline using:
 - Shodan API
 - Nmap and Masscan
 - Screenshot tooling
@@ -230,9 +238,9 @@ Check [guides/building_your_own_asm_stack.md](guides/building_your_own_asm_stack
 ## 🤖 Automation Scripts
 
 Ready-to-use automation scripts for common ASM workflows:
-- **[basic_asm_scan.sh](scripts/basic_asm_scan.sh)** - Complete domain assessment workflow
-- **[monitor_changes.py](scripts/monitor_changes.py)** - Website change detection and monitoring
-- **[Installation guides and examples](scripts/README.md)** - Setup instructions and usage examples
+- **[basic_asm_scan.sh](content/scripts/basic_asm_scan.sh)** - Complete domain assessment workflow
+- **[monitor_changes.py](content/scripts/monitor_changes.py)** - Website change detection and monitoring
+- **[Installation guides and examples](content/scripts/README.md)** - Setup instructions and usage examples
 
 ## 🚀 Project Roadmap
 
@@ -254,16 +262,16 @@ Ready-to-use automation scripts for common ASM workflows:
 ## 📚 Additional Resources
 
 Comprehensive reference materials and cheat sheets:
-- **[🚀 Getting Started Guide](GETTING_STARTED.md)** - Complete 30-minute walkthrough from zero to first scan
-- **[📖 Learning Guide](resources/learning_guide.md)** - Structured learning pathways with difficulty indicators, time estimates, and assessments
-- **[🔄 Practical Workflows](examples/practical_workflows.md)** - Step-by-step procedures for common ASM scenarios
-- **[📚 Case Studies](examples/case_studies.md)** - Illustrative scenarios showing ASM techniques applied end to end
-- **[🛡️ Security Considerations](resources/security_considerations.md)** - Legal, ethical, and technical security guidelines
-- **[🔧 Modern Tools Update 2025](resources/modern_tools_update.md)** - Latest tools and alternatives to legacy software
-- **[📋 Command Cheat Sheet](resources/command_cheatsheet.md)** - Quick reference for common commands
-- **[📚 Recommended Reading List](resources/reading_list.md)** - Curated books covering reconnaissance, OSINT, automation, and threat intelligence
+- **[🚀 Getting Started Guide](content/getting-started.md)** - Complete 30-minute walkthrough from zero to first scan
+- **[📖 Learning Guide](content/resources/learning_guide.md)** - Structured learning pathways with difficulty indicators, time estimates, and assessments
+- **[🔄 Practical Workflows](content/examples/practical_workflows.md)** - Step-by-step procedures for common ASM scenarios
+- **[📚 Case Studies](content/examples/case_studies.md)** - Illustrative scenarios showing ASM techniques applied end to end
+- **[🛡️ Security Considerations](content/resources/security_considerations.md)** - Legal, ethical, and technical security guidelines
+- **[🔧 Modern Tools Update 2025](content/resources/modern_tools_update.md)** - Latest tools and alternatives to legacy software
+- **[📋 Command Cheat Sheet](content/resources/command_cheatsheet.md)** - Quick reference for common commands
+- **[📚 Recommended Reading List](content/resources/reading_list.md)** - Curated books covering reconnaissance, OSINT, automation, and threat intelligence
 - **[📝 Changelog](CHANGELOG.md)** - Project history and version updates
 - **[📋 Implementation Strategy](IMPLEMENTATION_STRATEGY.md)** - Strategic roadmap for project expansion
-- **[📖 ASM Terminology Glossary](resources/README.md#asm-terminology-glossary)** - Key concepts and definitions
-- **[🌐 External Resources](resources/README.md#external-resources)** - Training, documentation, and community links
-- **[🔌 API Documentation](resources/README.md#api-documentation)** - Integration examples for popular services
+- **[📖 ASM Terminology Glossary](content/resources/README.md#asm-terminology-glossary)** - Key concepts and definitions
+- **[🌐 External Resources](content/resources/README.md#external-resources)** - Training, documentation, and community links
+- **[🔌 API Documentation](content/resources/README.md#api-documentation)** - Integration examples for popular services

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Check, Copy } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/utils/track";
 
 interface CopyButtonProps {
   code: string;
@@ -14,6 +15,8 @@ export function CopyButton({ code, className }: CopyButtonProps) {
   const [copied, setCopied] = React.useState(false);
 
   const handleCopy = React.useCallback(async () => {
+    // Plausible records the page with the event, which says what was copied.
+    track("Code Copied");
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);

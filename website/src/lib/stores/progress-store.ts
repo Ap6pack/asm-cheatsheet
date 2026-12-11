@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { track } from "@/lib/utils/track";
 
 interface WorkflowProgress {
   currentStep: number;
@@ -245,6 +246,12 @@ export const useProgressStore = create<ProgressState>()(
         score: number,
         totalQuestions: number
       ) => {
+        track("Quiz Submitted", {
+          module: moduleId,
+          passed:
+            totalQuestions > 0 &&
+            (score / totalQuestions) * 100 >= QUIZ_PASS_THRESHOLD,
+        });
         set((state) => {
           const existing = state.quizResults[moduleId];
           const now = new Date().toISOString();
@@ -288,6 +295,9 @@ export const useProgressStore = create<ProgressState>()(
       },
 
       markLabComplete: (slug: string) => {
+        // Counted once per browser: replays of a solved lab are not new
+        // completions.
+        if (!get().labProgress[slug]) track("Lab Completed", { lab: slug });
         set((state) => {
           if (state.labProgress[slug]) return state;
           return {
