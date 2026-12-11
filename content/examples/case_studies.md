@@ -940,7 +940,7 @@ the plan didn't call for was treated as a finding, not a curiosity.
 Retiring a legacy system meant more than switching it off. For each one the team
 confirmed that its DNS records were removed or repointed, its IP addresses no longer
 answered, and its certificates were not renewed. A
-[Subdomain Takeover Sweep](practical_workflows.md#-subdomain-takeover-sweep) ran after
+[Subdomain Takeover Sweep](practical_workflows.md#subdomain-takeover-sweep) ran after
 every wave, because retired systems leave behind exactly the dangling records that
 takeovers exploit.
 
