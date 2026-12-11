@@ -13,7 +13,7 @@ These tools help identify external assets, perform passive enumeration, and unco
 **Installation:**
 ```bash
 # Go installation
-go install -v github.com/owasp-amass/amass/v4/...@master
+go install -v github.com/owasp-amass/amass/v4/...@latest
 
 # Package managers
 sudo apt install amass          # Ubuntu/Debian

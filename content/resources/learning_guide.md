@@ -44,7 +44,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 - Identify the core components of an ASM program
 
 **Resources:**
-- [Main README - What is ASM?](../README.md#what-is-asm)
+- [Project overview - What is ASM?](../../README.md#overview)
 - [ASM Terminology Glossary](README.md#asm-terminology-glossary)
 
 **Hands-On Activities:**
@@ -70,7 +70,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 - Configure API keys for enhanced functionality
 
 **Resources:**
-- [Getting Started - Prerequisites](../README.md#prerequisites)
+- [Getting Started - Install the Tools](../getting-started.md#2-install-the-tools-10-minutes)
 - [Security Considerations](security_considerations.md#legal-and-ethical-framework)
 
 **Hands-On Activities:**
@@ -98,7 +98,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 - Understand scan output and results
 
 **Resources:**
-- [Your First ASM Scan](../README.md#your-first-asm-scan-5-minute-walkthrough)
+- [Getting Started - Run the Scan](../getting-started.md#3-run-the-scan-10-minutes)
 - [Recon Tools - Amass](../tools/recon_tools.md#amass)
 
 **Hands-On Activities:**
@@ -168,7 +168,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 **Resources:**
 - [Security Considerations - Legal Framework](security_considerations.md#legal-and-ethical-framework)
-- [Safe Practice Targets](../README.md#safe-practice-targets)
+- [Getting Started - Pick a Target](../getting-started.md#1-pick-a-target-youre-allowed-to-scan)
 
 **Hands-On Activities:**
 1. Review legal requirements in your jurisdiction (20 min)
@@ -196,7 +196,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 - Optimize performance and accuracy
 
 **Resources:**
-- [Recon Tools - Advanced Techniques](../tools/recon_tools.md#advanced-techniques)
+- [Recon Tools - Advanced Techniques](../tools/recon_tools.md)
 - [Cloud Enumeration Tools](../tools/cloud_enum_tools.md)
 - [Modern Tools Update](modern_tools_update.md)
 
@@ -234,7 +234,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 **Resources:**
 - [Automation Scripts](../scripts/README.md)
 - [Change Tracking Techniques](../examples/change_tracking.md)
-- [Security Considerations - Rate Limiting](security_considerations.md#rate-limiting-and-respectful-scanning)
+- [Security Considerations - Rate Limiting](security_considerations.md#1-rate-limiting-and-respectful-scanning)
 
 **Hands-On Activities:**
 1. **Basic Automation Script** (90 min)
@@ -269,7 +269,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 **Resources:**
 - [Building Your Own ASM Stack](../guides/building_your_own_asm_stack.md)
-- [Screenshot Tools - Report Generation](../tools/screenshots.md#report-generation)
+- [Screenshot Tools - Report Generation](../tools/screenshots.md)
 
 **Hands-On Activities:**
 1. **Data Processing** (90 min)
@@ -363,7 +363,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 - Implement novel reconnaissance techniques
 
 **Resources:**
-- [Modern Tools - Emerging Technologies](modern_tools_update.md#emerging-technologies-2024-2025)
+- [Modern Tools - Emerging Technologies](modern_tools_update.md#emerging-technologies)
 - [Security Considerations - Tool Development](security_considerations.md#tool-specific-security-configurations)
 
 **Hands-On Activities:**
@@ -427,8 +427,8 @@ This comprehensive learning guide provides structured pathways for mastering Att
 ### Quick Navigation by Topic
 
 #### Subdomain Discovery
-- **Beginner:** [Module 3 - First Scan](#module-3-your-first-asm-scan-1-hour) → [Recon Tools](../tools/recon_tools.md#subdomain-discovery-tools)
-- **Intermediate:** [Module 6 - Advanced Tools](#module-6-advanced-tool-usage-4-5-hours) → [Command Cheat Sheet](command_cheatsheet.md#subdomain-discovery)
+- **Beginner:** [Module 3 - First Scan](#module-3-your-first-asm-scan-1-hour) → [Recon Tools](../tools/recon_tools.md)
+- **Intermediate:** [Module 6 - Advanced Tools](#module-6-advanced-tool-usage-4-5-hours) → [Command Cheat Sheet](command_cheatsheet.md)
 - **Advanced:** [Module 11 - Custom Tools](#module-11-custom-tool-development-8-10-hours) → [Modern Tools](modern_tools_update.md#subdomain-discovery---next-generation)
 
 #### Automation
@@ -438,7 +438,7 @@ This comprehensive learning guide provides structured pathways for mastering Att
 
 #### Cloud Security
 - **Beginner:** [Module 4 - Tool Mastery](#module-4-basic-tool-mastery-3-4-hours) → [Cloud Tools Overview](../tools/cloud_enum_tools.md)
-- **Intermediate:** [Module 6 - Advanced Tools](#module-6-advanced-tool-usage-4-5-hours) → [Cloud Enumeration](../tools/cloud_enum_tools.md#advanced-cloud-enumeration)
+- **Intermediate:** [Module 6 - Advanced Tools](#module-6-advanced-tool-usage-4-5-hours) → [Cloud Enumeration](../tools/cloud_enum_tools.md)
 - **Advanced:** [Module 10 - Enterprise](#module-10-enterprise-asm-architecture-6-8-hours) → [Cloud-Native ASM](modern_tools_update.md#cloud-native-asm)
 
 #### Legal and Ethics
@@ -579,7 +579,7 @@ Months 5-6: Program Management (Module 12)
 ## 📚 Additional Learning Resources
 
 ### Recommended Reading Order
-1. [Main README](../README.md) - Overview and getting started
+1. [Getting Started](../getting-started.md) - Your first scan, step by step
 2. [Security Considerations](security_considerations.md) - Legal and ethical foundation
 3. [Recon Tools](../tools/recon_tools.md) - Tool-specific guidance
 4. [Command Cheat Sheet](command_cheatsheet.md) - Quick reference

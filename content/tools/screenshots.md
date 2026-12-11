@@ -2,7 +2,7 @@
 
 Automated screenshot tools to visualize exposed web interfaces and detect changes over time.
 
-## 📸 Screenshot Tools Overview
+## Screenshot Tools Overview
 
 Screenshot tools are essential for ASM because they:
 - Provide visual context for discovered assets
@@ -11,7 +11,7 @@ Screenshot tools are essential for ASM because they:
 - Support bulk processing of large host lists
 - Generate reports with visual evidence
 
-## 🚀 GoWitness
+## GoWitness
 **Purpose:** Fast, lightweight screenshot tool written in Go  
 **Difficulty:** Beginner  
 **Link:** https://github.com/sensepost/gowitness
@@ -81,7 +81,7 @@ gowitness report convert --from-file gowitness.sqlite3 --to-file results.jsonl
 gowitness report migrate
 ```
 
-## 👁️ EyeWitness
+## EyeWitness
 **Purpose:** Comprehensive web application screenshot tool with reporting  
 **Difficulty:** Intermediate  
 **Link:** https://github.com/FortyNorthSecurity/EyeWitness
@@ -160,7 +160,7 @@ python3 EyeWitness.py -f urls.txt --show-selenium
 python3 EyeWitness.py -f urls.txt --cycle-through-elements
 ```
 
-## 🌊 Aquatone
+## Aquatone
 **Purpose:** Domain flyover reconnaissance with screenshots  
 **Difficulty:** Beginner to Intermediate  
 **Link:** https://github.com/michenriksen/aquatone
@@ -215,7 +215,7 @@ subfinder -d example.com -silent | httpx -silent | aquatone
 nmap -p 80,443,8080,8443 --open 192.168.1.0/24 -oG - | grep "/open/" | awk '{print $2":"$5}' | sed 's/:.*\/.*\/.*:/:/g' | aquatone
 ```
 
-## 🔧 Advanced Techniques
+## Advanced Techniques
 
 ### Automated Change Detection
 ```bash
@@ -339,7 +339,7 @@ if __name__ == '__main__':
     main()
 ```
 
-## 🚨 Troubleshooting
+## Troubleshooting
 
 ### Common Issues
 
@@ -413,7 +413,7 @@ done
 gowitness scan file -f urls.txt --chrome-window-x 800 --chrome-window-y 600
 ```
 
-## 📊 Integration Examples
+## Integration Examples
 
 ### Complete ASM Workflow
 ```bash

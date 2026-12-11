@@ -1,8 +1,8 @@
 # ASM Resources and References
 
-This directory contains additional reference materials, cheat sheets, and external resources to support your Attack Surface Management activities.
+Reference material that supports the rest of the project: a glossary, quick lookup tables, external resources and API examples.
 
-## 📚 Contents
+## Contents
 
 - [ASM Terminology Glossary](#asm-terminology-glossary)
 - [Quick Reference Cheat Sheets](#quick-reference-cheat-sheets)
@@ -52,19 +52,19 @@ This directory contains additional reference materials, cheat sheets, and extern
 
 ## Learning Resources
 
-### 📖 Comprehensive Guides
+### Comprehensive Guides
 - **[Learning Guide](learning_guide.md)** - Structured learning pathways with difficulty indicators, time estimates, and assessments
 - **[Security Considerations](security_considerations.md)** - Legal, ethical, and technical security guidelines
-- **[Modern Tools Update 2025](modern_tools_update.md)** - Latest tools and alternatives to legacy software
+- **[Modern ASM Tooling](modern_tools_update.md)** - Newer tools and replacements for legacy ones
 - **[Command Cheat Sheet](command_cheatsheet.md)** - Quick reference for common commands
 
-### 🔄 Practical Implementation
+### Practical Implementation
 - **[Practical Workflows](../examples/practical_workflows.md)** - Step-by-step procedures for common ASM scenarios
 - **[Case Studies](../examples/case_studies.md)** - Illustrative scenarios showing ASM techniques applied end to end
 - **[Change Tracking Techniques](../examples/change_tracking.md)** - Monitor changes in your attack surface
 - **[GitHub Leak Queries](../examples/github_leak_queries.md)** - Find exposed credentials and sensitive data
 
-### 🚀 Getting Started
+### Getting Started
 - **[Complete Getting Started Guide](../getting-started.md)** - 30-minute walkthrough from zero to first scan
 - **[Automation Scripts](../scripts/README.md)** - Ready-to-use scripts for common ASM tasks
 - **[Tool Documentation](../tools/)** - Comprehensive guides for ASM tools
@@ -136,14 +136,13 @@ ns1, ns2, dns, backup, old, new, beta, demo, sandbox
 
 - [OWASP Testing Guide](https://owasp.org/www-project-web-security-testing-guide/)
 - [NIST Cybersecurity Framework](https://www.nist.gov/cyberframework)
-- [SANS Reading Room](https://www.sans.org/reading-room/)
+- [SANS White Papers](https://www.sans.org/white-papers/)
 - [MITRE ATT&CK Framework](https://attack.mitre.org/)
 
 ### Training and Certification
 
 - [SANS SEC487: Open-Source Intelligence (OSINT) Gathering and Analysis](https://www.sans.org/cyber-security-courses/open-source-intelligence-gathering/)
-- [eLearnSecurity Web Application Penetration Tester (eWPT)](https://elearnsecurity.com/product/ewpt-certification/)
-- [Offensive Security Certified Professional (OSCP)](https://www.offensive-security.com/pwk-oscp/)
+- [OffSec PEN-200 / OSCP](https://www.offsec.com/courses/pen-200/)
 
 ### Communities and Forums
 
@@ -171,25 +170,22 @@ curl "https://api.shodan.io/shodan/host/search?key=YOUR_API_KEY&query=apache"
 curl "https://api.shodan.io/shodan/host/8.8.8.8?key=YOUR_API_KEY"
 ```
 
-### VirusTotal API
+### VirusTotal API (v3)
 
 ```bash
-# Check URL reputation
-curl -X POST "https://www.virustotal.com/vtapi/v2/url/report" \
-  -d "apikey=YOUR_API_KEY&resource=http://example.com"
+# Domain report
+curl -H "x-apikey: $VT_API_KEY" "https://www.virustotal.com/api/v3/domains/example.com"
 
-# Check domain reputation
-curl "https://www.virustotal.com/vtapi/v2/domain/report?apikey=YOUR_API_KEY&domain=example.com"
+# URL report: v3 identifies a URL by its unpadded base64url encoding
+URL_ID=$(printf '%s' "http://example.com" | base64 | tr '+/' '-_' | tr -d '=')
+curl -H "x-apikey: $VT_API_KEY" "https://www.virustotal.com/api/v3/urls/$URL_ID"
 ```
 
 ### Certificate Transparency
 
 ```bash
 # Search crt.sh for certificates
-curl "https://crt.sh/?q=%.example.com&output=json"
-
-# Facebook CT API
-curl "https://graph.facebook.com/certificates?query=example.com"
+curl "https://crt.sh/?q=%25.example.com&output=json"
 ```
 
 ## Legal and Compliance
@@ -228,22 +224,9 @@ curl "https://graph.facebook.com/certificates?query=example.com"
 
 ## Community Resources
 
-### 🤝 Contributing and Community
-- **[Contributing Guide](../CONTRIBUTING.md)** - How to contribute content, tools, and improvements
-- **[Contributors](../CONTRIBUTORS.md)** - Recognition for community members
-- **GitHub Issues** - Bug reports, feature requests, questions
-- **GitHub Discussions** - General community conversation
-
-### 📅 Learning Schedules
-- **Intensive Track (2 weeks)** - For security professionals needing rapid ASM skills
-- **Part-Time Track (8 weeks)** - For working professionals learning gradually
-- **Academic Track (16 weeks)** - For students with extended timelines
-- **Enterprise Track (6 months)** - For building organizational ASM capabilities
-
-### 🎯 Skill Assessments
-- **🟢 Beginner Certification** - Basic ASM concepts and tools
-- **🟡 Intermediate Certification** - Advanced configurations and automation
-- **🔴 Advanced Certification** - Enterprise architecture and custom development
+- **[Contributing Guide](../../CONTRIBUTING.md)** - How to contribute content, tools and improvements
+- **[GitHub Issues](https://github.com/Ap6pack/asm-cheatsheet/issues)** - Bug reports and content corrections
+- **[GitHub Discussions](https://github.com/Ap6pack/asm-cheatsheet/discussions)** - Questions and general conversation
 
 ## Contributing to Resources
 
@@ -262,7 +245,7 @@ To add new resources:
 - Include brief descriptions of why each resource is useful
 - Organize content logically within existing categories
 - Test all commands and examples before submitting
-- Follow our [Contributing Guide](../CONTRIBUTING.md) for detailed submission process
+- Follow the [Contributing Guide](../../CONTRIBUTING.md) for the submission process
 
 ### Priority Contribution Areas
 
@@ -270,4 +253,3 @@ To add new resources:
 2. **Case Studies** - Illustrative scenarios showing ASM techniques applied end to end
 3. **Automation Scripts** - Practical automation for common ASM tasks
 4. **Learning Materials** - Tutorials, exercises, and educational content
-5. **Translations** - Making ASM accessible globally

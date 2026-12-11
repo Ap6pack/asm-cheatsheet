@@ -2,7 +2,7 @@
 
 This document outlines critical security, legal, and ethical considerations when conducting Attack Surface Management activities.
 
-## ⚖️ Legal and Ethical Framework
+## Legal and Ethical Framework
 
 ### 1. Authorization Requirements
 
@@ -66,7 +66,7 @@ Day 180:  Extended timeline for critical infrastructure
    - Screenshot evidence with timestamps
    - Maintain chain of custody for findings
 
-## 🛡️ Technical Security Considerations
+## Technical Security Considerations
 
 ### 1. Rate Limiting and Respectful Scanning
 
@@ -218,7 +218,7 @@ cleanup_old_data() {
 }
 ```
 
-## 🚨 Operational Security (OpSec)
+## Operational Security (OpSec)
 
 ### 1. Infrastructure Isolation
 
@@ -302,7 +302,7 @@ distribute_scan() {
 }
 ```
 
-## 📋 Compliance Frameworks
+## Compliance Frameworks
 
 ### 1. ISO 27001 Alignment
 
@@ -371,7 +371,7 @@ recovery_procedures() {
 }
 ```
 
-## 🔧 Tool-Specific Security Configurations
+## Tool-Specific Security Configurations
 
 ### 1. Nmap Security Settings
 
@@ -455,7 +455,7 @@ setup_api_keys() {
 }
 ```
 
-## 📚 Legal Resources and References
+## Legal Resources and References
 
 ### 1. Legal Consultation
 
@@ -484,7 +484,7 @@ setup_api_keys() {
 - **ACLU** - American Civil Liberties Union
 - **Local bar associations** - Cybersecurity law specialists
 
-## 🎯 Best Practices Summary
+## Best Practices Summary
 
 ### 1. Pre-Engagement Checklist
 - [ ] Written authorization obtained
@@ -507,7 +507,7 @@ setup_api_keys() {
 - [ ] Lessons learned capture
 - [ ] Tool and process improvement
 
-## 🚨 Emergency Procedures
+## Emergency Procedures
 
 ### 1. If You Discover Critical Vulnerabilities
 

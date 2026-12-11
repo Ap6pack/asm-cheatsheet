@@ -43,11 +43,11 @@ const SITE_ROUTES: Record<string, string> = {
 const REPO_ROOT_FILES = new Set([
   'README.md',
   'CONTRIBUTING.md',
-  'CONTRIBUTORS.md',
+  'CODE_OF_CONDUCT.md',
   'CHANGELOG.md',
   'SECURITY.md',
+  'SUPPORT.md',
   'LICENSE',
-  'IMPLEMENTATION_STRATEGY.md',
 ]);
 
 let referenceRoutes: Record<string, string> | undefined;

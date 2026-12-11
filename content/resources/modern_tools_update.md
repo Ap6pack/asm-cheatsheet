@@ -1,4 +1,4 @@
-# Modern ASM Tools Update 2025
+# Modern ASM Tooling
 
 This document provides updates on modern ASM tools, newer alternatives to legacy tools, and emerging technologies in the attack surface management space.
 
@@ -14,7 +14,7 @@ This document provides updates on modern ASM tools, newer alternatives to legacy
 # Install latest version
 go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
 
-# Enhanced features in 2024/2025
+# All sources, recursively
 subfinder -d example.com -all -recursive -o subdomains.txt
 
 # New passive sources integration
@@ -37,7 +37,7 @@ chaos -key YOUR_API_KEY -d example.com
 ```
 
 #### Amass v4+ (Major Updates)
-**What's New in 2024/2025:**
+**What changed in v4:**
 ```bash
 # New architecture with better performance
 amass enum -passive -d example.com -timeout 30
@@ -70,7 +70,7 @@ httpx -l subdomains.txt -match-code 200,403 -filter-code 404
 subfinder -d example.com -silent | httpx -silent -tech-detect
 ```
 
-#### Katana (Web Crawler - 2024)
+#### Katana (web crawler)
 **Purpose:** Modern web crawler replacing older tools
 ```bash
 # Install
@@ -117,7 +117,7 @@ rustscan -a example.com -- -sV -sC
 rustscan -a example.com -p 1-65535 --ulimit 5000
 ```
 
-### Cloud Enumeration - 2025 Updates
+### Cloud Enumeration
 
 #### CloudFox (AWS Focus)
 **Purpose:** Modern AWS enumeration and privilege escalation
@@ -140,10 +140,10 @@ cloudfox aws --profile default permissions
 pip install scoutsuite
 
 # Enhanced reporting
-scout aws --report-name company_audit_2025 --exceptions exceptions.json
+scout aws --report-name company_audit --exceptions exceptions.json
 
 # Custom rules
-scout aws --ruleset custom_rules_2025.json
+scout aws --ruleset custom_rules.json
 
 # Multiple accounts
 scout aws --profile prod --profile dev --profile staging
@@ -200,7 +200,7 @@ theHarvester -d example.com -b anubis,binaryedge,bufferoverun
 theHarvester -d example.com -b shodan -k YOUR_SHODAN_KEY
 ```
 
-## 🔄 Deprecated Tools and Replacements
+## Deprecated Tools and Replacements
 
 ### Legacy Tools to Avoid
 
@@ -261,7 +261,7 @@ ffuf -w params.txt -u https://example.com/page?FUZZ=value
 ffuf -w subdomains.txt -u https://FUZZ.example.com
 ```
 
-## 🚀 Emerging Technologies (2024-2025)
+## Emerging Technologies
 
 ### AI-Powered Reconnaissance
 
@@ -386,7 +386,7 @@ subfinder -d example.com -s crtsh -v
 > reports zero results, and only shows the error (`unexpected status code 502`)
 > with `-v`. Re-run with `-v` before trusting an empty result.
 
-## 📊 Modern Workflow Integration
+## Modern Workflow Integration
 
 ### CI/CD Integration
 
@@ -477,7 +477,7 @@ spec:
           restartPolicy: OnFailure
 ```
 
-## 🔧 Tool Configuration Updates
+## Tool Configuration Updates
 
 ### Modern API Integrations
 
@@ -534,7 +534,7 @@ class ModernCTScanner:
             return await response.json()
 ```
 
-## 📈 Performance Improvements
+## Performance Improvements
 
 ### Parallel Processing Examples
 
@@ -599,9 +599,9 @@ class AsyncASMScanner:
             return results
 ```
 
-## 🎯 Best Practices for Modern ASM
+## Best Practices for Modern ASM
 
-### 1. Tool Selection Criteria (2025)
+### 1. Tool Selection Criteria
 - **Active maintenance** - Regular updates and bug fixes
 - **Community support** - Active GitHub issues and discussions
 - **Performance** - Efficient resource usage

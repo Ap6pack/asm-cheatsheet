@@ -1,10 +1,10 @@
-# 🔴 Advanced ASM Techniques
+# Advanced ASM Techniques
 
 **Enterprise-grade strategies for sophisticated attack surface management**
 
 ---
 
-## 🛡️ WAF & Rate Limiting Bypass Techniques
+## WAF & Rate Limiting Bypass Techniques
 
 ### Intelligent Request Distribution
 ```bash
@@ -177,7 +177,7 @@ find_origin_server() {
 
 ---
 
-## 🔄 Continuous Monitoring Architecture
+## Continuous Monitoring Architecture
 
 ### Enterprise-Scale Change Detection System
 ```bash
@@ -397,7 +397,7 @@ alert_critical_change() {
 
 ---
 
-## 🤖 Machine Learning for Anomaly Detection
+## Machine Learning for Anomaly Detection
 
 ### Behavioral Analysis Pipeline
 ```python
@@ -582,7 +582,7 @@ if __name__ == "__main__":
 
 ---
 
-## 🌐 Multi-Cloud Asset Discovery
+## Multi-Cloud Asset Discovery
 
 ### Unified Cloud Enumeration Framework
 ```bash

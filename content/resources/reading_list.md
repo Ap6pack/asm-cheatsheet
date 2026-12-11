@@ -1,10 +1,10 @@
-# 📚 Recommended Reading List for Attack Surface Management (ASM)
+# Recommended Reading List for Attack Surface Management (ASM)
 
 This curated list covers reconnaissance, OSINT, threat intelligence, vulnerability management, and automation — all crucial topics for modern ASM strategies.
 
 ---
 
-## 🔍 Reconnaissance and Enumeration
+## Reconnaissance and Enumeration
 
 - **[The Hacker Playbook 3](https://www.amazon.com/dp/1980901759/?tag=inovatesecuri-20)** – Peter Kim  
   Advanced red teaming strategies, recon workflows, and attack simulation techniques.
@@ -20,7 +20,7 @@ This curated list covers reconnaissance, OSINT, threat intelligence, vulnerabili
 
 ---
 
-## 🌐 OSINT and Passive Intelligence
+## OSINT and Passive Intelligence
 
 - **[Open Source Intelligence Techniques](https://www.amazon.com/dp/1985550293/?tag=inovatesecuri-20)** – Michael Bazzell  
   Covers internet investigation, profiling, and OSINT tool usage.
@@ -33,7 +33,7 @@ This curated list covers reconnaissance, OSINT, threat intelligence, vulnerabili
 
 ---
 
-## ⚙️ Automation and Scripting
+## Automation and Scripting
 
 - **[Black Hat Python](https://www.amazon.com/dp/1718504549/?tag=inovatesecuri-20)** – Justin Seitz  
   Learn to build your own recon bots, scanners, and parsing scripts.
@@ -43,7 +43,7 @@ This curated list covers reconnaissance, OSINT, threat intelligence, vulnerabili
 
 ---
 
-## 🧠 Threat Intelligence and Defensive ASM
+## Threat Intelligence and Defensive ASM
 
 - **[The Practice of Network Security Monitoring](https://www.amazon.com/dp/1593275099/?tag=inovatesecuri-20)** – Richard Bejtlich  
   Learn how monitoring correlates with exposure and risk surface visibility.
@@ -56,7 +56,7 @@ This curated list covers reconnaissance, OSINT, threat intelligence, vulnerabili
 
 ---
 
-## 🛡️ Risk and Vulnerability Management
+## Risk and Vulnerability Management
 
 - **[Practical Vulnerability Management](https://www.amazon.com/dp/1718500829/?tag=inovatesecuri-20)** – Andrew Magnusson  
   Practical guidance on prioritizing, remediating, and tracking vulnerabilities within an organization.

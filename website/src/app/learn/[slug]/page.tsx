@@ -41,6 +41,7 @@ function resolveResourceUrl(url: string): { href: string; external: boolean } {
     "../examples/practical_workflows.md": "/workflows",
     "../examples/case_studies.md": "/case-studies",
     "../README.md": "/",
+    "../../README.md": "/",
     "README.md": "/reference/quick-reference",
   };
 
