@@ -1,0 +1,35 @@
+import { getGameLevels } from "@/lib/content/loader";
+import { Campaign } from "@/components/game/campaign";
+
+export const metadata = {
+  title: "Shadow Hunt - Learn ASM by Playing",
+  description:
+    "A browser game about attack surface management: type real recon commands into a simulated terminal, light up a fictional company's hidden assets, and beat an attacker to them.",
+};
+
+export default async function PlayPage() {
+  const levels = await getGameLevels();
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold">Shadow Hunt</h1>
+        <p className="mt-2 max-w-2xl text-[var(--muted-foreground)]">
+          Map a company&apos;s attack surface by typing the same commands analysts use: subfinder, httpx, dig, nmap and
+          crt.sh. Every host you find lights up the map. Earn XP, stars and badges, collect tools, and finish by racing an
+          attacker to the weak spots. It all runs in your browser against a fictional company, so nothing real is touched.
+        </p>
+      </div>
+      <Campaign
+        levels={levels.map((l) => ({
+          slug: l.slug,
+          number: l.number,
+          title: l.title,
+          tagline: l.tagline,
+          par: l.par,
+          unlocks: l.unlocks ?? [],
+          race: !!l.race,
+        }))}
+      />
+    </div>
+  );
+}

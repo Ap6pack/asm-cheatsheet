@@ -1,0 +1,189 @@
+"use client";
+
+import Link from "next/link";
+import { Lock, Play, Star, Flame } from "lucide-react";
+import { cn } from "@/lib/utils/cn";
+import { useGameStore, totalXp, useHydration } from "@/lib/stores";
+import { rankFor, RANKS } from "@/lib/game/level";
+import { ACHIEVEMENTS } from "@/lib/game/achievements";
+import { TOOL_CATALOG } from "@/lib/game/tools/catalog";
+import { ToolCardView } from "./tool-card";
+
+export interface CampaignLevel {
+  slug: string;
+  number: number;
+  title: string;
+  tagline: string;
+  par: number;
+  unlocks: string[];
+  race: boolean;
+}
+
+/** The World 1 hub: rank, the level path, your tool collection and badges. */
+export function Campaign({ levels }: { levels: CampaignLevel[] }) {
+  const hydrated = useHydration();
+  const store = useGameStore();
+  const xp = hydrated ? totalXp(store) : 0;
+  const rank = rankFor(xp);
+  const done = (slug: string) => hydrated && !!store.levels[slug];
+  const unlockedTools = new Set(levels.filter((l, i) => i === 0 || done(levels[i - 1].slug)).flatMap((l) => l.unlocks));
+  const totalStars = hydrated ? Object.values(store.levels).reduce((s, l) => s + l.stars, 0) : 0;
+  const nextLevel = levels.find((l) => !done(l.slug));
+
+  return (
+    <div className="space-y-8">
+      {/* Player card */}
+      <section className="grid gap-4 rounded-xl border border-[var(--border)] bg-gradient-to-br from-slate-900 via-slate-950 to-cyan-950 p-5 text-slate-100 md:grid-cols-[1fr_auto]">
+        <div>
+          <p className="text-xs uppercase tracking-widest text-cyan-300">Your rank</p>
+          <p className="text-2xl font-bold">{hydrated ? rank.title : "…"}</p>
+          <div className="mt-2 h-2.5 max-w-md overflow-hidden rounded-full bg-slate-800" role="progressbar" aria-label="XP towards next rank" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(rank.progress * 100)}>
+            <div className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400" style={{ width: `${rank.progress * 100}%` }} />
+          </div>
+          <p className="mt-1 text-sm text-slate-400">
+            {xp} XP{rank.next ? ` · ${rank.next.xp - xp} to ${rank.next.title}` : " · top rank reached"}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">Ranks: {RANKS.map((r) => r.title).join(" → ")}</p>
+        </div>
+        <div className="flex items-center gap-6 text-center">
+          <div>
+            <p className="flex items-center justify-center gap-1 text-2xl font-bold">
+              <Star className="h-5 w-5 fill-amber-400 text-amber-400" aria-hidden /> {totalStars}
+            </p>
+            <p className="text-xs text-slate-400">of {levels.length * 3} stars</p>
+          </div>
+          <div>
+            <p className="flex items-center justify-center gap-1 text-2xl font-bold">
+              <Flame className="h-5 w-5 text-orange-400" aria-hidden /> {hydrated ? store.streak.count : 0}
+            </p>
+            <p className="text-xs text-slate-400">day streak</p>
+          </div>
+          {nextLevel && (
+            <Link
+              href={`/play/${nextLevel.slug}`}
+              className="inline-flex items-center gap-2 rounded-lg bg-cyan-500 px-4 py-2 font-semibold text-slate-950 hover:bg-cyan-400"
+            >
+              <Play className="h-4 w-4" aria-hidden /> {done(levels[0].slug) ? "Continue" : "Start"}
+            </Link>
+          )}
+        </div>
+      </section>
+
+      {/* Level path */}
+      <section aria-labelledby="levels-heading">
+        <h2 id="levels-heading" className="mb-3 text-xl font-semibold">
+          World 1: Bramblebean Coffee
+        </h2>
+        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {levels.map((l, i) => {
+            const record = hydrated ? store.levels[l.slug] : undefined;
+            const open = i === 0 || done(levels[i - 1].slug);
+            const body = (
+              <>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                    Level {l.number}
+                    {l.race && " · Boss"}
+                  </span>
+                  <span className="flex" aria-label={`${record?.stars ?? 0} of 3 stars`}>
+                    {[0, 1, 2].map((s) => (
+                      <Star key={s} aria-hidden className={cn("h-4 w-4", s < (record?.stars ?? 0) ? "fill-amber-400 text-amber-400" : "text-slate-400/50")} />
+                    ))}
+                  </span>
+                </div>
+                <h3 className="mt-1 flex items-center gap-2 text-lg font-bold">
+                  {!open && <Lock className="h-4 w-4" aria-label="Locked" />}
+                  {l.title}
+                </h3>
+                <p className="text-sm text-[var(--muted-foreground)]">{l.tagline}</p>
+                <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+                  {l.unlocks.length > 0 && <>Unlocks <span className="font-mono">{l.unlocks.join(", ")}</span> · </>}
+                  Par {l.par}
+                  {record && <> · Best {record.commands} commands</>}
+                </p>
+              </>
+            );
+            return (
+              <li key={l.slug}>
+                {open ? (
+                  <Link
+                    href={`/play/${l.slug}`}
+                    className={cn(
+                      "block h-full rounded-xl border p-4 transition hover:-translate-y-0.5 hover:border-[var(--primary)] hover:shadow-md",
+                      l.race ? "border-red-500/40 bg-red-500/5" : "border-[var(--border)] bg-[var(--background-card)]",
+                      nextLevel?.slug === l.slug && "ring-2 ring-[var(--primary)]"
+                    )}
+                  >
+                    {body}
+                  </Link>
+                ) : (
+                  <div className="h-full rounded-xl border border-dashed border-[var(--border)] p-4 opacity-60">{body}</div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      {/* Tool collection */}
+      <section aria-labelledby="tools-heading">
+        <h2 id="tools-heading" className="mb-1 text-xl font-semibold">
+          Tool collection
+        </h2>
+        <p className="mb-3 text-sm text-[var(--muted-foreground)]">Each level adds a card. Passive tools never touch the target; active ones do, so they need scope.</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {TOOL_CATALOG.filter((t) => !t.basic).map((t) => (
+            <ToolCardView key={t.name} card={t} locked={!hydrated || !unlockedTools.has(t.name)} />
+          ))}
+        </div>
+      </section>
+
+      {/* Badges */}
+      <section aria-labelledby="badges-heading">
+        <h2 id="badges-heading" className="mb-3 text-xl font-semibold">
+          Badges {hydrated ? Object.keys(store.achievements).length : 0}/{ACHIEVEMENTS.length}
+        </h2>
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {ACHIEVEMENTS.map((a) => {
+            const earned = hydrated && !!store.achievements[a.id];
+            return (
+              <li
+                key={a.id}
+                className={cn(
+                  "flex items-center gap-3 rounded-lg border p-3",
+                  earned ? "border-amber-400/50 bg-amber-400/10" : "border-[var(--border)] opacity-60"
+                )}
+              >
+                <span className={cn("text-2xl", !earned && "grayscale")} aria-hidden>
+                  {a.icon}
+                </span>
+                <div className="min-w-0">
+                  <p className="font-semibold">
+                    {a.title} <span className="font-mono text-xs text-amber-500">+{a.xp}</span>
+                    <span className="sr-only">{earned ? " (earned)" : " (not earned yet)"}</span>
+                  </p>
+                  <p className="text-xs text-[var(--muted-foreground)]">{a.description}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {hydrated && Object.keys(store.levels).length > 0 && (
+        <p className="text-center text-xs text-[var(--muted-foreground)]">
+          Progress is saved in this browser only.{" "}
+          <button
+            type="button"
+            className="underline hover:text-[var(--foreground)]"
+            onClick={() => {
+              if (window.confirm("Reset all Shadow Hunt progress: XP, stars and badges?")) store.reset();
+            }}
+          >
+            Reset progress
+          </button>
+        </p>
+      )}
+    </div>
+  );
+}

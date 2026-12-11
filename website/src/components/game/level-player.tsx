@@ -1,0 +1,533 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { CheckCircle2, Circle, Lightbulb, RotateCcw, Star, Volume2, VolumeX, Lock, Skull, Swords } from "lucide-react";
+import { cn } from "@/lib/utils/cn";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useGameStore, totalXp, useHydration } from "@/lib/stores";
+import { usePrefersReducedMotion } from "@/lib/utils/use-prefers-reduced-motion";
+import { createShellState, runCommand, COMMANDS, type ShellState } from "@/lib/game/shell";
+import {
+  applyEvents,
+  callAvailable,
+  levelStatus,
+  makeCall,
+  newRun,
+  raceState,
+  rankFor,
+  XP,
+  type LevelRun,
+  type Reward,
+} from "@/lib/game/level";
+import { ACHIEVEMENTS, type Achievement } from "@/lib/game/achievements";
+import { toolCard } from "@/lib/game/tools/catalog";
+import { playSfx, type Sfx } from "@/lib/game/sound";
+import type { GameLevel, GameWorld } from "@/lib/game/types";
+import { track } from "@/lib/utils/track";
+import { Terminal, type TerminalEntry } from "./terminal";
+import { AttackMap } from "./attack-map";
+import { HostPanel } from "./host-panel";
+import { MiniMarkdown } from "./mini-markdown";
+import { ToolCardView } from "./tool-card";
+
+export interface LevelSummary {
+  slug: string;
+  number: number;
+  title: string;
+}
+
+interface Toast {
+  id: number;
+  text: string;
+  xp: number;
+  tone: "good" | "shadow" | "bad" | "gold" | "danger";
+}
+
+let toastId = 0;
+
+function summarise(rewards: Reward[]): Toast[] {
+  const toasts: Toast[] = [];
+  const assets = rewards.filter((r) => r.kind === "asset");
+  const shadows = rewards.filter((r) => r.kind === "shadow");
+  if (assets.length) {
+    toasts.push({ id: ++toastId, tone: "good", xp: assets.length * XP.asset, text: assets.length === 1 ? `New asset: ${assets[0].host}` : `${assets.length} new assets` });
+  }
+  if (shadows.length) {
+    toasts.push({ id: ++toastId, tone: "shadow", xp: shadows.length * XP.shadow, text: shadows.length === 1 ? "Shadow asset!" : `${shadows.length} shadow assets!` });
+  }
+  for (const r of rewards) {
+    if (r.kind === "asset" || r.kind === "shadow") continue;
+    const tone = r.kind === "penalty" || r.kind === "wrong" ? "bad" : r.kind === "objective" ? "gold" : "good";
+    const text = r.kind === "objective" ? `Objective: ${r.label}` : r.kind === "penalty" ? `${r.label} −1 star` : r.label;
+    toasts.push({ id: ++toastId, tone, xp: r.xp, text });
+  }
+  return toasts;
+}
+
+const TOAST_CLASS: Record<Toast["tone"], string> = {
+  good: "border-cyan-400/60 bg-cyan-950/90 text-cyan-100",
+  shadow: "border-purple-400/60 bg-purple-950/90 text-purple-100",
+  bad: "border-rose-400/60 bg-rose-950/90 text-rose-100",
+  gold: "border-amber-400/70 bg-amber-950/90 text-amber-100",
+  danger: "border-red-500/70 bg-red-950/95 text-red-100",
+};
+
+export function LevelPlayer({ level, world, levels }: { level: GameLevel; world: GameWorld; levels: LevelSummary[] }) {
+  const hydrated = useHydration();
+  const reducedMotion = usePrefersReducedMotion();
+  const store = useGameStore();
+  const index = levels.findIndex((l) => l.slug === level.slug);
+  const prevLevel = index > 0 ? levels[index - 1] : null;
+  const nextLevel = levels[index + 1] ?? null;
+  const locked = hydrated && prevLevel !== null && !store.levels[prevLevel.slug];
+
+  const fresh = React.useCallback(
+    () => ({
+      shell: createShellState(world, level.tools, level.files),
+      run: newRun(level),
+      entries: [
+        {
+          id: 0,
+          command: "",
+          lines: [
+            { text: `Level ${level.number}: ${level.title}. Type help for your tools, or click a host on the map.`, kind: "info" as const },
+          ],
+        },
+      ] as TerminalEntry[],
+    }),
+    [world, level]
+  );
+
+  const [game, setGame] = React.useState(fresh);
+  const [selected, setSelected] = React.useState<string | null>(null);
+  const [draft, setDraft] = React.useState<{ text: string; nonce: number } | null>(null);
+  const [toasts, setToasts] = React.useState<Toast[]>([]);
+  const [showIntro, setShowIntro] = React.useState(true);
+  const [showResult, setShowResult] = React.useState(false);
+  const [hints, setHints] = React.useState<string[]>([]);
+  const [newBadges, setNewBadges] = React.useState<Achievement[]>([]);
+  const entryId = React.useRef(1);
+
+  const { shell, run, entries } = game;
+  const status = levelStatus(level, run);
+  const race = raceState(level, run);
+  const score = run.xp + (status.complete ? status.stars * XP.starBonus : 0);
+  const best = store.levels[level.slug]?.xp ?? 0;
+  const displayXp = hydrated ? totalXp(store) - best + Math.max(best, score) : 0;
+  const rank = rankFor(displayXp);
+
+  const sfx = (s: Sfx) => {
+    if (!store.muted) playSfx(s);
+  };
+
+  const pushToasts = (items: Toast[]) => {
+    if (items.length === 0) return;
+    setToasts((t) => [...t, ...items].slice(-6));
+    for (const item of items) {
+      setTimeout(() => setToasts((t) => t.filter((x) => x.id !== item.id)), reducedMotion ? 4000 : 2600);
+    }
+  };
+
+  /** Everything that happens after the run changes: badges, ranks, the end. */
+  const settle = (prevRun: LevelRun, nextRun: LevelRun, rewards: Reward[], nextShell: ShellState) => {
+    const before = levelStatus(level, prevRun);
+    const after = levelStatus(level, nextRun);
+    const toastsOut = summarise(rewards);
+
+    // Race ticker.
+    const prevRace = raceState(level, prevRun);
+    const nextRace = raceState(level, nextRun);
+    if (level.race && prevRace && nextRace && nextRace.done > prevRace.done) {
+      for (const step of level.race.steps.slice(prevRace.done, nextRace.done)) {
+        toastsOut.push({ id: ++toastId, tone: "danger", xp: 0, text: `⚔ ${step.text}` });
+      }
+    }
+
+    // Badges.
+    const stars: Record<string, number> = Object.fromEntries(Object.entries(store.levels).map(([k, v]) => [k, v.stars]));
+    if (after.complete) stars[level.slug] = Math.max(stars[level.slug] ?? 0, after.stars);
+    const ctx = { level, run: nextRun, status: after, stars, levelCount: levels.length, streak: store.streak.count };
+    const earned = ACHIEVEMENTS.filter((a) => !store.achievements[a.id] && a.check(ctx));
+    const fresh: Achievement[] = [];
+    for (const a of earned) if (store.award(a.id)) fresh.push(a);
+    for (const a of fresh) toastsOut.push({ id: ++toastId, tone: "gold", xp: a.xp, text: `${a.icon} Badge: ${a.title}` });
+
+    // Rank up?
+    const nextScore = nextRun.xp + (after.complete ? after.stars * XP.starBonus : 0);
+    const badgeXp = fresh.reduce((s, a) => s + a.xp, 0);
+    const nextTotal = totalXp(store) - best + Math.max(best, nextScore) + badgeXp;
+    const nextRank = rankFor(nextTotal);
+    if (hydrated && nextRank.index > rank.index) {
+      toastsOut.push({ id: ++toastId, tone: "gold", xp: 0, text: `⬆ Rank up! You're now ${nextRank.title}` });
+    }
+
+    pushToasts(toastsOut);
+
+    if (after.lost && !before.lost) {
+      sfx("lose");
+      setShowResult(true);
+    } else if (after.complete && !before.complete) {
+      store.completeLevel(level.slug, { stars: after.stars, xp: nextScore, commands: nextShell.commandCount });
+      setNewBadges((b) => [...b, ...fresh]);
+      track("Game Level Completed", { level: level.slug, stars: after.stars });
+      sfx("win");
+      setShowResult(true);
+    } else {
+      if (fresh.length) setNewBadges((b) => [...b, ...fresh]);
+      if (nextRank.index > rank.index) sfx("levelup");
+      else if (rewards.some((r) => r.kind === "objective")) sfx("objective");
+      else if (rewards.some((r) => r.kind === "penalty" || r.kind === "wrong")) sfx("wrong");
+      else if (rewards.some((r) => r.kind === "shadow" || r.kind === "combo" || r.kind === "call")) sfx("xp");
+      else if (rewards.some((r) => r.kind === "asset")) sfx("reveal");
+    }
+  };
+
+  const finished = status.complete || status.lost;
+
+  const onRun = (input: string) => {
+    if (finished) return;
+    if (shell.commandCount === 0 && input.trim()) store.touchStreak();
+    const res = runCommand(world, shell, input);
+    const applied = applyEvents(world, level, run, res.events, res.state);
+    const entry: TerminalEntry = { id: entryId.current++, command: input, lines: res.lines };
+    setGame({ shell: res.state, run: applied.run, entries: res.clear ? [] : [...entries, entry] });
+    settle(run, applied.run, applied.rewards, res.state);
+  };
+
+  const onCall = (host: string, verdict: "finding" | "fine") => {
+    if (finished) return;
+    const made = makeCall(level, run, host, verdict, shell);
+    if (!made) return;
+    setGame({ ...game, run: made.run });
+    settle(run, made.run, made.rewards, shell);
+  };
+
+  const restart = () => {
+    setGame(fresh());
+    setSelected(null);
+    setHints([]);
+    setShowResult(false);
+    setNewBadges([]);
+  };
+
+  const type = (text: string) => setDraft((d) => ({ text, nonce: (d?.nonce ?? 0) + 1 }));
+
+  const pendingCalls = (level.calls ?? []).filter((c) => !run.calls[c.host] && callAvailable(c, run)).map((c) => c.host);
+  const completions = [
+    ...Object.keys(COMMANDS),
+    ...Object.keys(shell.files),
+    ...run.revealed,
+    world.rootDomain,
+  ];
+
+  if (locked) {
+    return (
+      <div className="mx-auto max-w-md space-y-4 rounded-xl border border-[var(--border)] bg-[var(--background-card)] p-8 text-center">
+        <Lock className="mx-auto h-10 w-10 text-[var(--muted-foreground)]" aria-hidden />
+        <h1 className="text-2xl font-bold">Level {level.number} is locked</h1>
+        <p className="text-[var(--muted-foreground)]">Finish {prevLevel!.title} first.</p>
+        <Button asChild>
+          <Link href={`/play/${prevLevel!.slug}`}>Play {prevLevel!.title}</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {/* HUD */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-[var(--border)] bg-[var(--background-card)] px-4 py-2">
+        <div className="min-w-0">
+          <div className="text-xs uppercase tracking-wide text-[var(--muted-foreground)]">
+            <Link href="/play" className="hover:underline">World 1</Link> · Level {level.number}
+          </div>
+          <h1 className="truncate text-lg font-bold leading-tight">{level.title}</h1>
+        </div>
+        <div className="flex min-w-[180px] flex-1 items-center gap-2" title={`${displayXp} XP`}>
+          <span className="whitespace-nowrap rounded-full bg-[var(--primary)]/15 px-2 py-0.5 text-xs font-semibold text-[var(--primary)]">
+            {hydrated ? rank.title : "…"}
+          </span>
+          <div
+            className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--background-elevated)]"
+            role="progressbar"
+            aria-label="XP towards next rank"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(rank.progress * 100)}
+          >
+            <div className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-500" style={{ width: `${rank.progress * 100}%` }} />
+          </div>
+          <span className="whitespace-nowrap font-mono text-xs tabular-nums">{displayXp} XP</span>
+        </div>
+        <div className="flex items-center gap-3 text-sm">
+          <span className="font-mono tabular-nums" title="Commands run / par for three stars">
+            ⌨ {shell.commandCount}/{level.par}
+          </span>
+          <span className="flex" aria-label={`${status.stars} stars so far`}>
+            {status.starChecks.map((s, i) => (
+              <Star
+                key={i}
+                aria-hidden
+                className={cn(
+                  "h-4 w-4",
+                  (i === 1 && (run.scopeBlocks.length > 0 || status.wrongCalls > 0)) || (i === 2 && shell.commandCount > level.par)
+                    ? "text-slate-600"
+                    : "fill-amber-400 text-amber-400"
+                )}
+              />
+            ))}
+          </span>
+          <Button variant="ghost" size="icon" onClick={store.toggleMuted} aria-label={store.muted ? "Unmute sound" : "Mute sound"}>
+            {store.muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          </Button>
+          <Button variant="ghost" size="icon" onClick={restart} aria-label="Restart level">
+            <RotateCcw className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+
+      {race && (
+        <div className="rounded-lg border border-red-500/40 bg-red-950/40 px-4 py-2 text-sm text-red-100" aria-live="polite">
+          <div className="mb-1 flex items-center gap-2 font-semibold">
+            <Swords className="h-4 w-4" aria-hidden /> Attacker progress
+          </div>
+          <div className="flex gap-1" aria-hidden>
+            {level.race!.steps.map((s, i) => (
+              <div key={i} className={cn("h-2 flex-1 rounded", i < race.done ? (s.exploits ? "bg-red-500" : "bg-red-400/70") : "bg-red-900/60")} />
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-red-200">
+            {race.breached
+              ? `Breached: ${race.breached}`
+              : race.next
+                ? `Next move after command ${race.next.at}: ${race.next.text.replace(/…$/, "")}`
+                : "The attacker is out of moves."}
+          </p>
+        </div>
+      )}
+
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="relative h-[340px] sm:h-[420px]">
+          <Toasts toasts={toasts} reducedMotion={reducedMotion} />
+          <AttackMap
+            world={world}
+            run={run}
+            selected={selected}
+            onSelect={setSelected}
+            pendingCalls={pendingCalls}
+            breached={race?.breached ?? null}
+            reducedMotion={reducedMotion}
+          />
+        </div>
+        <div className="flex flex-col gap-3">
+          <section aria-labelledby="objectives-heading" className="rounded-lg border border-[var(--border)] bg-[var(--background-card)] p-3">
+            <h2 id="objectives-heading" className="mb-2 text-sm font-semibold">
+              Objectives {status.objectivesDone}/{level.objectives.length}
+            </h2>
+            <ul className="space-y-2">
+              {level.objectives.map((o) => {
+                const done = run.completed.includes(o.id);
+                const hintOpen = hints.includes(o.id);
+                return (
+                  <li key={o.id} className="text-sm">
+                    <div className="flex items-start gap-2">
+                      {done ? (
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-label="Done" />
+                      ) : (
+                        <Circle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--muted-foreground)]" aria-label="Not done" />
+                      )}
+                      <span className={cn("flex-1", done && "text-[var(--muted-foreground)] line-through")}>{o.text}</span>
+                      <span className="font-mono text-xs text-amber-500">+{o.xp}</span>
+                    </div>
+                    {!done && (
+                      <div className="ml-6 mt-1">
+                        {hintOpen ? (
+                          <div className="rounded bg-[var(--background-elevated)] p-2 text-xs">
+                            <p>{o.hint}</p>
+                            {o.command && (
+                              <button type="button" className="mt-1 font-medium text-[var(--primary)] hover:underline" onClick={() => type(o.command!)}>
+                                Type it for me
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+                            onClick={() => setHints((h) => [...h, o.id])}
+                          >
+                            <Lightbulb className="h-3 w-3" aria-hidden /> Hint
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+          <HostPanel
+            world={world}
+            level={level}
+            run={run}
+            host={selected}
+            tools={level.tools}
+            onType={type}
+            onCall={onCall}
+            disabled={finished}
+          />
+        </div>
+      </div>
+
+      <div className="h-[300px] sm:h-[340px]">
+        <Terminal entries={entries} onRun={onRun} completions={completions} history={shell.history} draft={draft} disabled={finished} />
+      </div>
+
+      {/* Briefing */}
+      <Dialog open={showIntro} onOpenChange={setShowIntro}>
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              Level {level.number}: {level.title}
+            </DialogTitle>
+            <DialogDescription>{level.tagline}</DialogDescription>
+          </DialogHeader>
+          <MiniMarkdown text={level.briefing} className="text-sm leading-relaxed" />
+          {level.unlocks && level.unlocks.length > 0 && (
+            <div>
+              <p className="mb-2 text-sm font-semibold text-amber-500">✨ New tool{level.unlocks.length > 1 ? "s" : ""} unlocked!</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {level.unlocks.map((name) => {
+                  const card = toolCard(name);
+                  return card ? <ToolCardView key={name} card={card} className={cn(!reducedMotion && "game-pop")} /> : null;
+                })}
+              </div>
+            </div>
+          )}
+          <p className="text-xs text-[var(--muted-foreground)]">
+            Bramblebean Coffee is fictional. Everything runs in your browser against a simulated internet; nothing is sent anywhere.
+          </p>
+          <DialogFooter>
+            <Button
+              onClick={() => {
+                setShowIntro(false);
+                setTimeout(() => document.getElementById("game-terminal-input")?.focus(), 50);
+              }}
+            >
+              Start hunting
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Results */}
+      <Dialog open={showResult} onOpenChange={setShowResult}>
+        <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
+          {status.lost ? (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Skull className="h-5 w-5 text-red-500" aria-hidden /> The attacker got there first
+                </DialogTitle>
+                <DialogDescription>
+                  They reached {race?.breached} before you reported it. Every command buys them a move: discover and probe in as few commands as you can, then make your calls.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button onClick={restart}>
+                  <RotateCcw className="mr-2 h-4 w-4" aria-hidden /> Try again
+                </Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <>
+              <DialogHeader>
+                <DialogTitle>Level complete!</DialogTitle>
+                <DialogDescription>
+                  {score} XP this run{best > score ? ` (your best is ${best})` : ""}.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="flex justify-center gap-3 py-2" aria-label={`${status.stars} of 3 stars`}>
+                {[0, 1, 2].map((i) => (
+                  <Star
+                    key={i}
+                    aria-hidden
+                    className={cn("h-12 w-12", i < status.stars ? "fill-amber-400 text-amber-400" : "text-slate-600", i < status.stars && !reducedMotion && "game-star")}
+                    style={{ animationDelay: `${i * 0.25}s` }}
+                  />
+                ))}
+              </div>
+              <ul className="space-y-1 text-sm">
+                {status.starChecks.map((s) => (
+                  <li key={s.label} className="flex items-center gap-2">
+                    {s.met ? <CheckCircle2 className="h-4 w-4 text-emerald-500" aria-label="Met" /> : <Circle className="h-4 w-4 text-slate-500" aria-label="Not met" />}
+                    {s.label}
+                  </li>
+                ))}
+              </ul>
+              {newBadges.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {newBadges.map((b) => (
+                    <span key={b.id} className="rounded-full border border-amber-400/60 bg-amber-400/10 px-3 py-1 text-sm">
+                      <span aria-hidden>{b.icon}</span> {b.title}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <MiniMarkdown text={level.debrief} className="rounded-lg bg-[var(--background-elevated)] p-3 text-sm leading-relaxed" />
+              {level.learnMore.length > 0 && (
+                <p className="text-sm">
+                  Learn more:{" "}
+                  {level.learnMore.map((m, i) => (
+                    <React.Fragment key={m.href}>
+                      {i > 0 && " · "}
+                      <Link href={m.href} className="text-[var(--primary)] hover:underline">
+                        {m.label}
+                      </Link>
+                    </React.Fragment>
+                  ))}
+                </p>
+              )}
+              <DialogFooter className="gap-2">
+                <Button variant="outline" onClick={restart}>
+                  Replay for more stars
+                </Button>
+                {nextLevel ? (
+                  <Button asChild>
+                    <Link href={`/play/${nextLevel.slug}`}>Next: {nextLevel.title}</Link>
+                  </Button>
+                ) : (
+                  <Button asChild>
+                    <Link href="/play">Back to the campaign</Link>
+                  </Button>
+                )}
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function Toasts({ toasts, reducedMotion }: { toasts: Toast[]; reducedMotion: boolean }) {
+  return (
+    <div className="pointer-events-none absolute right-2 top-7 z-20 flex w-64 flex-col items-end gap-1.5" aria-live="polite" role="status">
+      {toasts.map((t) => (
+        <div
+          key={t.id}
+          className={cn(
+            "flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium shadow-xl backdrop-blur",
+            TOAST_CLASS[t.tone],
+            !reducedMotion && "game-rise"
+          )}
+        >
+          <span>{t.text}</span>
+          {t.xp > 0 && <span className="font-mono font-bold text-amber-300">+{t.xp}</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
