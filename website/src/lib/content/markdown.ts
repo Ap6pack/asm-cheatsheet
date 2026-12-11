@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
+import remarkGfm from 'remark-gfm';
 import remarkRehype from 'remark-rehype';
 import rehypeStringify from 'rehype-stringify';
 import rehypeSlug from 'rehype-slug';
@@ -68,15 +69,24 @@ function getReferenceRoutes(): Record<string, string> {
   return referenceRoutes;
 }
 
-/** The site page a content file is published as, if it is published. */
-function siteRouteFor(contentPath: string): string | undefined {
+/**
+ * The site page a content file is published as, if it is published.
+ * `wholeFile` is true when the page renders the whole file, so its headings
+ * (and GitHub-style anchors into them) exist on the page.
+ */
+function siteRouteFor(
+  contentPath: string
+): { route: string; wholeFile: boolean } | undefined {
   // A directory link (`../scripts/`) means the directory's README.
   const file = contentPath.endsWith('/') || !path.posix.extname(contentPath)
     ? path.posix.join(contentPath, 'README.md')
     : contentPath;
   const guide = /^guides\/([^/]+)\.md$/.exec(file);
-  if (guide) return `/guides/${guide[1]}`;
-  return getReferenceRoutes()[file] ?? SITE_ROUTES[file];
+  if (guide) return { route: `/guides/${guide[1]}`, wholeFile: true };
+  const reference = getReferenceRoutes()[file];
+  if (reference) return { route: reference, wholeFile: true };
+  const route = SITE_ROUTES[file];
+  return route ? { route, wholeFile: false } : undefined;
 }
 
 /**
@@ -99,9 +109,11 @@ export function resolveContentLink(url: string, sourcePath: string): string {
   if (isDir && !resolved.endsWith('/')) resolved += '/';
 
   if (!resolved.startsWith('../')) {
-    const route = siteRouteFor(resolved);
-    // Site pages carry no heading ids, so a GitHub-style #anchor is dropped.
-    if (route) return route;
+    const site = siteRouteFor(resolved);
+    // Pages that render a whole file keep GitHub-style heading ids, so an
+    // anchor still lands on its section. Pages built from parts of a file
+    // (workflows, case studies) don't have them: drop the anchor.
+    if (site) return site.wholeFile ? site.route + hash : site.route;
   }
 
   // A link that climbs out of content/ (e.g. ../../CONTRIBUTING.md) points at
@@ -134,7 +146,9 @@ export async function markdownToHtml(
   markdown: string,
   options: MarkdownToHtmlOptions = {}
 ): Promise<string> {
-  const processor = unified().use(remarkParse);
+  // GitHub-flavoured markdown: tables, strikethrough, task lists and bare
+  // URLs as links, matching how the same files render on GitHub.
+  const processor = unified().use(remarkParse).use(remarkGfm);
   if (options.sourcePath) processor.use(rewriteLinks(options.sourcePath));
   const result = await processor
     .use(remarkRehype)
