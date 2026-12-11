@@ -15,9 +15,10 @@ done
 # Assessment workspace and record
 MA_DIR="MA_${TARGET_COMPANY// /_}_$(date +%Y%m%d_%H%M%S)"
 mkdir -p "${MA_DIR}"/{discovery,analysis,evidence,reports}
+mapfile -t DOMAINS < <(grep -v '^[[:space:]]*$' "$DOMAINS_FILE")
 jq -n --arg company "$TARGET_COMPANY" --arg start "$(date -Iseconds)" \
     '{company: $company, start_time: $start, domains: $ARGS.positional}' \
-    --args $(grep -v '^\s*$' "$DOMAINS_FILE") > "${MA_DIR}/assessment.json"
+    --args "${DOMAINS[@]}" > "${MA_DIR}/assessment.json"
 
 # Comprehensive subdomain enumeration
 deep_subdomain_discovery() {
@@ -35,8 +36,10 @@ deep_subdomain_discovery() {
         timeout 300 subfinder -d "${domain}" -all -silent -o "${output_dir}/subfinder.txt" < /dev/null > /dev/null
         
         echo "[2/8] Amass passive..." >&2
-        command -v amass &>/dev/null && \
-            timeout 600 amass enum -passive -d "${domain}" -o "${output_dir}/amass_passive.txt" < /dev/null > /dev/null
+        if command -v amass &>/dev/null; then
+            timeout 600 amass enum -d "${domain}" < /dev/null > /dev/null
+            amass subs -names -d "${domain}" -o "${output_dir}/amass_passive.txt"
+        fi
         
         echo "[3/8] Certificate Transparency..." >&2
         # crt.sh is often slow or down; a failed lookup leaves an empty file
@@ -81,7 +84,7 @@ while IFS= read -r domain; do
     [ -z "$domain" ] && continue
     deep_subdomain_discovery "${domain}" &
     # Limit parallel jobs to prevent resource exhaustion
-    [ $(jobs -r | wc -l) -ge 5 ] && wait -n
+    [ "$(jobs -r | wc -l)" -ge 5 ] && wait -n
 done < "${DOMAINS_FILE}"
 wait
 

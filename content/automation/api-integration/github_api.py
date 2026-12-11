@@ -10,7 +10,6 @@ import json
 import time
 import argparse
 import requests
-from datetime import datetime, timedelta
 
 class GitHubASM:
     def __init__(self, token=None):
@@ -22,26 +21,26 @@ class GitHubASM:
             "Accept": "application/vnd.github.v3+json"
         }
         self.base_url = "https://api.github.com"
-    
+
     def search_code(self, query, org=None, limit=100):
         """Search for code containing specific patterns"""
         if org:
             query = f"{query} org:{org}"
-        
+
         url = f"{self.base_url}/search/code"
         params = {"q": query, "per_page": 100}
         results = []
-        
+
         while len(results) < limit:
             response = requests.get(url, headers=self.headers, params=params)
-            
+
             if response.status_code == 200:
                 data = response.json()
                 results.extend(data['items'])
-                
+
                 if 'next' not in response.links or len(results) >= limit:
                     break
-                    
+
                 url = response.links['next']['url']
                 time.sleep(2)  # Rate limiting
             elif response.status_code == 403:
@@ -49,9 +48,9 @@ class GitHubASM:
                 time.sleep(60)
             else:
                 break
-        
+
         return results[:limit]
-    
+
     def search_secrets(self, domain):
         """Search for potential secrets related to domain"""
         patterns = [
@@ -70,7 +69,7 @@ class GitHubASM:
             f'"{domain}" ftp://',
             f'"{domain}" ssh://'
         ]
-        
+
         all_results = []
         for pattern in patterns:
             print(f"Searching for: {pattern}")
@@ -85,21 +84,21 @@ class GitHubASM:
                     'score': result['score']
                 })
             time.sleep(3)  # Rate limiting
-        
+
         return all_results
-    
+
     def search_organization_repos(self, org):
         """Get all repositories for an organization"""
         url = f"{self.base_url}/orgs/{org}/repos"
         params = {"per_page": 100, "type": "all"}
         repos = []
-        
+
         while url:
             response = requests.get(url, headers=self.headers, params=params)
-            
+
             if response.status_code == 200:
                 repos.extend(response.json())
-                
+
                 if 'next' in response.links:
                     url = response.links['next']['url']
                     params = {}  # Clear params for next page
@@ -107,7 +106,7 @@ class GitHubASM:
                     break
             else:
                 break
-        
+
         return [{
             'name': repo['name'],
             'full_name': repo['full_name'],
@@ -118,13 +117,13 @@ class GitHubASM:
             'language': repo['language'],
             'size': repo['size']
         } for repo in repos]
-    
+
     def search_user_activity(self, username):
         """Get recent activity for a user"""
         url = f"{self.base_url}/users/{username}/events/public"
         params = {"per_page": 100}
         response = requests.get(url, headers=self.headers, params=params)
-        
+
         if response.status_code == 200:
             events = response.json()
             return [{
@@ -134,21 +133,21 @@ class GitHubASM:
                 'payload': event.get('payload', {})
             } for event in events]
         return []
-    
+
     def search_gists(self, query):
         """Search public gists for sensitive data"""
         # Note: GitHub doesn't have a gist search API, using code search
         gist_query = f"{query} filename:gist"
         return self.search_code(gist_query, limit=50)
-    
+
     def check_repo_security(self, owner, repo):
         """Check repository security settings"""
         repo_url = f"{self.base_url}/repos/{owner}/{repo}"
         vuln_url = f"{self.base_url}/repos/{owner}/{repo}/vulnerability-alerts"
-        
+
         repo_response = requests.get(repo_url, headers=self.headers)
         vuln_response = requests.get(vuln_url, headers=self.headers)
-        
+
         if repo_response.status_code == 200:
             repo_data = repo_response.json()
             return {
@@ -163,7 +162,7 @@ class GitHubASM:
                 'updated': repo_data['updated_at']
             }
         return None
-    
+
     def find_exposed_configs(self, org=None):
         """Search for exposed configuration files"""
         config_patterns = [
@@ -182,15 +181,15 @@ class GitHubASM:
             'filename:.aws/credentials',
             'filename:firebase.json'
         ]
-        
+
         exposed_configs = []
         for pattern in config_patterns:
             if org:
                 pattern = f"{pattern} org:{org}"
-            
+
             print(f"Searching for: {pattern}")
             results = self.search_code(pattern, limit=10)
-            
+
             for result in results:
                 exposed_configs.append({
                     'type': pattern.split('filename:')[1].split()[0],
@@ -200,9 +199,9 @@ class GitHubASM:
                     'url': result['html_url']
                 })
             time.sleep(3)
-        
+
         return exposed_configs
-    
+
     def export_results(self, data, filename):
         """Export results to JSON file"""
         with open(filename, 'w') as f:
@@ -219,12 +218,12 @@ def main():
     parser.add_argument('--configs', action='store_true', help='Find exposed configs')
     parser.add_argument('--repo-security', help='Check repo security (format: owner/repo)')
     parser.add_argument('--output', default='github_results.json', help='Output file')
-    
+
     args = parser.parse_args()
-    
+
     try:
         gh = GitHubASM()
-        
+
         if args.search:
             results = gh.search_code(args.search, org=args.org)
         elif args.secrets:
@@ -241,13 +240,13 @@ def main():
         else:
             parser.print_help()
             sys.exit(1)
-        
+
         if results:
             gh.export_results(results, args.output)
             print(f"Found {len(results) if isinstance(results, list) else 1} results")
         else:
             print("No results found")
-            
+
     except Exception as e:
         print(f"Error: {e}")
         sys.exit(1)

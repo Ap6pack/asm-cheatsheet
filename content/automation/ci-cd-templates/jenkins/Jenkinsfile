@@ -95,7 +95,7 @@ pipeline {
                         # Parallel subdomain discovery
                         {
                             subfinder -d "${TARGET_DOMAIN}" -all -silent
-                            amass enum -passive -d "${TARGET_DOMAIN}" -silent
+                            amass enum -d "${TARGET_DOMAIN}" > /dev/null && amass subs -names -nocolor -d "${TARGET_DOMAIN}"
                             curl -s "https://crt.sh/?q=%.${TARGET_DOMAIN}&output=json" | jq -r ".[].name_value" || true
                         } | sort -u > ${SCAN_OUTPUT_DIR}/discovery/subdomains.txt
                         

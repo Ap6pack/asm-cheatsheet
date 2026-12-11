@@ -15,7 +15,8 @@ done
 
 # Smart subdomain enumeration with scope validation
 bug_bounty_recon() {
-    local BB_DIR="bugbounty_${PROGRAM}_$(date +%Y%m%d_%H%M%S)"
+    local BB_DIR
+    BB_DIR="bugbounty_${PROGRAM}_$(date +%Y%m%d_%H%M%S)"
     mkdir -p "${BB_DIR}"/{recon,targets,payloads,reports}
     
     # Parse scope rules
@@ -42,7 +43,10 @@ bug_bounty_recon() {
         
         {
             subfinder -d "${domain}" -all -silent < /dev/null
-            command -v amass &>/dev/null && amass enum -passive -d "${domain}" -silent < /dev/null
+            if command -v amass &>/dev/null; then
+                amass enum -d "${domain}" < /dev/null > /dev/null
+                amass subs -names -nocolor -d "${domain}"
+            fi
             # crt.sh is often slow or down; a failed lookup must not stop the others
             curl -s --max-time 120 "https://crt.sh/?q=%25.${domain}&output=json" | \
                 jq -r '.[].name_value' 2>/dev/null
@@ -166,7 +170,7 @@ EOF
     
     while IFS= read -r domain; do
         smart_enumeration "$domain" &
-        [ $(jobs -r | wc -l) -ge 10 ] && wait -n
+        [ "$(jobs -r | wc -l)" -ge 10 ] && wait -n
     done < "${BB_DIR}/in_scope.txt"
     wait
     

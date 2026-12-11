@@ -94,7 +94,7 @@ distribute_requests() {
         ) &
         
         # Manage concurrent connections
-        while [ $(jobs -r | wc -l) -ge $max_concurrent ]; do
+        while [ "$(jobs -r | wc -l)" -ge "$max_concurrent" ]; do
             sleep 0.1
         done
         
@@ -281,7 +281,7 @@ realtime_discovery_pipeline() {
             # Multiple discovery sources in parallel
             {
                 subfinder -d "$domain" -silent
-                amass enum -passive -d "$domain" -silent
+                amass enum -d "$domain" > /dev/null && amass subs -names -nocolor -d "$domain"
                 curl -s "https://crt.sh/?q=%.$domain&output=json" | jq -r '.[].name_value'
             } | sort -u | while read -r subdomain; do
                 # Check if new

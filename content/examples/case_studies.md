@@ -51,7 +51,8 @@ for domain in $COMPANY_DOMAINS; do
     jq -r '.[].name_value' | sort -u > "${domain}_ct.txt"
     
     # Passive DNS
-    amass enum -passive -d "$domain" -timeout 30 -o "${domain}_amass.txt"
+    amass enum -d "$domain" -timeout 30 > /dev/null
+    amass subs -names -d "$domain" -o "${domain}_amass.txt"
     
     # Cloud-specific enumeration
     python3 cloud_enum.py -k bigbank --aws --azure --gcp
@@ -211,7 +212,8 @@ for domain in $TARGET_DOMAINS; do
     
     # Multiple discovery methods
     subfinder -d "$domain" -all -silent > "discovery/${domain}_subs.txt"
-    amass enum -passive -d "$domain" -timeout 15 -o "discovery/${domain}_amass.txt"
+    amass enum -d "$domain" -timeout 15 > /dev/null
+    amass subs -names -d "$domain" -o "discovery/${domain}_amass.txt"
     
     # Certificate transparency
     curl -s "https://crt.sh/?q=%.${domain}&output=json" | \
@@ -873,7 +875,8 @@ for domain in $AGENCY_DOMAINS; do
     echo "Discovering legacy assets for: $domain"
     
     # Passive discovery (no active scanning of .gov)
-    amass enum -passive -d "$domain" -timeout 30 -o "discovery/${domain}_assets.txt"
+    amass enum -d "$domain" -timeout 30 > /dev/null
+    amass subs -names -d "$domain" -o "discovery/${domain}_assets.txt"
     
     # Certificate transparency
     curl -s "https://crt.sh/?q=%.${domain}&output=json" | \

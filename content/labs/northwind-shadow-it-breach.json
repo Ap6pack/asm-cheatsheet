@@ -42,7 +42,7 @@
       "id": "e01", "t": "2026-03-15T08:00:00Z", "phaseId": "recon", "stageId": "stage-1", "actions": 700,
       "title": "Certificate-transparency sweep", "blastRadius": "public internet", "ignites": ["ct-logs"],
       "detail": "Starting from just the company name, the attacker queries certificate-transparency logs and passive DNS for anything ending in northwind.example — no packet ever touches Northwind.",
-      "commands": ["curl -s 'https://crt.sh/?q=%25.northwind.example&output=json'", "amass enum -passive -d northwind.example"]
+      "commands": ["curl -s 'https://crt.sh/?q=%25.northwind.example&output=json'", "amass enum -d northwind.example"]
     },
     {
       "id": "e02", "t": "2026-03-15T08:40:00Z", "phaseId": "recon", "stageId": "stage-1", "actions": 500,

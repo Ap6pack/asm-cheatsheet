@@ -18,28 +18,25 @@ Quick reference for common Attack Surface Management commands and techniques.
 
 ### Amass
 
-OWASP's in-depth subdomain enumeration engine. Passive mode queries third-party sources without touching the target; active mode resolves and brute-forces and requires authorization.
+OWASP's in-depth subdomain enumeration engine (v5). Enumeration is passive by default: it queries third-party sources without touching the target. `-active` and `-brute` send traffic to the target's DNS and need authorization. Results go to Amass's asset database, so `amass subs` prints them.
 ```bash
 # ALWAYS verify you have permission to scan the target domain
 
-# Passive enumeration (RECOMMENDED - less intrusive)
-amass enum -passive -d example.com
+# Passive enumeration (the default; recommended)
+amass enum -d example.com
 
-# Active enumeration with brute force (USE WITH CAUTION)
-# Only use on domains you own - can be detected as malicious activity
-amass enum -active -d example.com -brute
+# Write the discovered names to a file
+amass subs -names -d example.com -o subdomains.txt
 
-# Use specific data sources
-amass enum -passive -d example.com -src crtsh,hackertarget
+# Active enumeration with brute force (use with caution)
+# Only on domains you own or are authorized to test: it is easy to detect
+amass enum -active -brute -d example.com
 
-# Output to file
-amass enum -passive -d example.com -o subdomains.txt
+# Only query specific data sources
+amass enum -d example.com -include crtsh,hackertarget
 
 # Verbose output
-amass enum -passive -d example.com -v
-
-# Rate-limited scanning (RECOMMENDED for active scans)
-amass enum -active -d example.com -max-dns-queries 200
+amass enum -d example.com -v
 ```
 
 ### Subfinder
@@ -448,7 +445,7 @@ Schedules recurring scans so discovery becomes continuous monitoring rather than
 crontab -e
 
 # Daily subdomain discovery
-0 2 * * * /path/to/amass enum -passive -d example.com -o /path/to/daily_subdomains.txt
+0 2 * * * /path/to/amass enum -d example.com > /dev/null && /path/to/amass subs -names -d example.com -o /path/to/daily_subdomains.txt
 
 # Weekly port scan
 0 3 * * 0 /usr/bin/nmap -iL /path/to/hosts.txt -oA /path/to/weekly_scan
@@ -493,8 +490,8 @@ for url in $(cat urls.txt); do
 done
 
 # Rate limiting with specific tools
-# Amass rate limiting
-amass enum -passive -d example.com -max-dns-queries 100
+# Amass: stay passive (the default) and cap the run time in minutes
+amass enum -d example.com -timeout 30
 
 # Nmap rate limiting
 nmap --max-rate 50 --scan-delay 1s target.com

@@ -59,7 +59,8 @@ DOMAIN_RE="${DOMAIN//./\\.}"
 {
     timeout 120 subfinder -d "${DOMAIN}" -all -silent < /dev/null &
     if command -v amass &>/dev/null; then
-        timeout 120 amass enum -passive -d "${DOMAIN}" -timeout 2 < /dev/null &
+        { timeout 120 amass enum -d "${DOMAIN}" -timeout 2 < /dev/null > /dev/null
+          amass subs -names -nocolor -d "${DOMAIN}"; } &
     fi
     # crt.sh is often slow or down; a failed lookup must not stop the others
     timeout 120 curl -s "https://crt.sh/?q=%25.${DOMAIN}&output=json" | \
@@ -203,9 +204,10 @@ done
 # Assessment workspace and record
 MA_DIR="MA_${TARGET_COMPANY// /_}_$(date +%Y%m%d_%H%M%S)"
 mkdir -p "${MA_DIR}"/{discovery,analysis,evidence,reports}
+mapfile -t DOMAINS < <(grep -v '^[[:space:]]*$' "$DOMAINS_FILE")
 jq -n --arg company "$TARGET_COMPANY" --arg start "$(date -Iseconds)" \
     '{company: $company, start_time: $start, domains: $ARGS.positional}' \
-    --args $(grep -v '^\s*$' "$DOMAINS_FILE") > "${MA_DIR}/assessment.json"
+    --args "${DOMAINS[@]}" > "${MA_DIR}/assessment.json"
 
 # Comprehensive subdomain enumeration
 deep_subdomain_discovery() {
@@ -223,8 +225,10 @@ deep_subdomain_discovery() {
         timeout 300 subfinder -d "${domain}" -all -silent -o "${output_dir}/subfinder.txt" < /dev/null > /dev/null
         
         echo "[2/8] Amass passive..." >&2
-        command -v amass &>/dev/null && \
-            timeout 600 amass enum -passive -d "${domain}" -o "${output_dir}/amass_passive.txt" < /dev/null > /dev/null
+        if command -v amass &>/dev/null; then
+            timeout 600 amass enum -d "${domain}" < /dev/null > /dev/null
+            amass subs -names -d "${domain}" -o "${output_dir}/amass_passive.txt"
+        fi
         
         echo "[3/8] Certificate Transparency..." >&2
         # crt.sh is often slow or down; a failed lookup leaves an empty file
@@ -269,7 +273,7 @@ while IFS= read -r domain; do
     [ -z "$domain" ] && continue
     deep_subdomain_discovery "${domain}" &
     # Limit parallel jobs to prevent resource exhaustion
-    [ $(jobs -r | wc -l) -ge 5 ] && wait -n
+    [ "$(jobs -r | wc -l)" -ge 5 ] && wait -n
 done < "${DOMAINS_FILE}"
 wait
 ```
@@ -501,7 +505,8 @@ done
 
 # Smart subdomain enumeration with scope validation
 bug_bounty_recon() {
-    local BB_DIR="bugbounty_${PROGRAM}_$(date +%Y%m%d_%H%M%S)"
+    local BB_DIR
+    BB_DIR="bugbounty_${PROGRAM}_$(date +%Y%m%d_%H%M%S)"
     mkdir -p "${BB_DIR}"/{recon,targets,payloads,reports}
     
     # Parse scope rules
@@ -528,7 +533,10 @@ bug_bounty_recon() {
         
         {
             subfinder -d "${domain}" -all -silent < /dev/null
-            command -v amass &>/dev/null && amass enum -passive -d "${domain}" -silent < /dev/null
+            if command -v amass &>/dev/null; then
+                amass enum -d "${domain}" < /dev/null > /dev/null
+                amass subs -names -nocolor -d "${domain}"
+            fi
             # crt.sh is often slow or down; a failed lookup must not stop the others
             curl -s --max-time 120 "https://crt.sh/?q=%25.${domain}&output=json" | \
                 jq -r '.[].name_value' 2>/dev/null
@@ -652,7 +660,7 @@ EOF
     
     while IFS= read -r domain; do
         smart_enumeration "$domain" &
-        [ $(jobs -r | wc -l) -ge 10 ] && wait -n
+        [ "$(jobs -r | wc -l)" -ge 10 ] && wait -n
     done < "${BB_DIR}/in_scope.txt"
     wait
     
@@ -695,7 +703,8 @@ DOMAINS_FILE="$2"              # In-scope root domains, one per line
 COMPLIANCE_TYPE="${3:-SOC2}"   # SOC2, PCI-DSS, HIPAA, etc.
 
 compliance_audit() {
-    local AUDIT_DIR="compliance_${COMPLIANCE_TYPE}_$(date +%Y%m%d)"
+    local AUDIT_DIR
+    AUDIT_DIR="compliance_${COMPLIANCE_TYPE}_$(date +%Y%m%d)"
     mkdir -p "${AUDIT_DIR}"/{evidence/tls,reports}
     
     # Asset inventory: the in-scope domains, their subdomains, and what serves HTTP(S)

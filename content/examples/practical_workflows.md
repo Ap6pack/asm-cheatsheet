@@ -84,7 +84,8 @@ if ! command -v amass &> /dev/null; then
 else
     echo "   Running amass (passive only)..." | tee -a assessment_log.txt
     # Use passive only to avoid triggering security alerts
-    amass enum -passive -d "$DOMAIN" -o subdomains_amass.txt || echo "Warning: amass failed" | tee -a assessment_log.txt
+    { amass enum -d "$DOMAIN" > /dev/null && \
+        amass subs -names -d "$DOMAIN" -o subdomains_amass.txt; } || echo "Warning: amass failed" | tee -a assessment_log.txt
 fi
 
 # Certificate transparency search
@@ -500,7 +501,8 @@ EOF
 # Rapid subdomain discovery
 echo "Rapid asset discovery..."
 subfinder -d "$AFFECTED_DOMAIN" -all -silent > subdomains.txt
-amass enum -passive -d "$AFFECTED_DOMAIN" -timeout 5 -o subdomains_amass.txt
+amass enum -d "$AFFECTED_DOMAIN" -timeout 5 > /dev/null
+amass subs -names -d "$AFFECTED_DOMAIN" -o subdomains_amass.txt
 
 # Combine results
 cat subdomains*.txt | sort -u > all_assets.txt
@@ -621,7 +623,8 @@ while IFS= read -r domain; do
     
     # Multiple subdomain sources
     subfinder -d "$domain" -all -silent > "discovery/${domain}_subfinder.txt"
-    amass enum -active -d "$domain" -brute -o "discovery/${domain}_amass.txt"
+    amass enum -active -brute -d "$domain" > /dev/null
+    amass subs -names -d "$domain" -o "discovery/${domain}_amass.txt"
     
     # Certificate transparency
     curl -s "https://crt.sh/?q=%.${domain}&output=json" | jq -r '.[].name_value' | sort -u > "discovery/${domain}_ct.txt"
@@ -842,7 +845,8 @@ while IFS= read -r domain; do
     
     # Passive sources
     subfinder -d "$domain" -all -silent > "recon/${domain}_subfinder.txt"
-    amass enum -passive -d "$domain" -o "recon/${domain}_amass.txt"
+    amass enum -d "$domain" > /dev/null
+    amass subs -names -d "$domain" -o "recon/${domain}_amass.txt"
     
     # Certificate transparency
     curl -s "https://crt.sh/?q=%.${domain}&output=json" | jq -r '.[].name_value' | sort -u > "recon/${domain}_ct.txt"

@@ -16,7 +16,7 @@
     },
     {
       "id": "m2-q2",
-      "question": "Which language toolchain do you need installed to run `go install github.com/owasp-amass/amass/v4/...@master`?",
+      "question": "Which language toolchain do you need installed to run `go install -v github.com/owasp-amass/amass/v5/cmd/amass@latest`?",
       "options": [
         "Go",
         "Node.js",

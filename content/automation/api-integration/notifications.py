@@ -5,6 +5,7 @@ Send alerts via Slack, Teams, Email, and webhooks
 """
 
 import os
+import sys
 import json
 import smtplib
 import argparse
@@ -22,13 +23,13 @@ class ASMNotifications:
         self.smtp_user = os.environ.get('SMTP_USER')
         self.smtp_password = os.environ.get('SMTP_PASSWORD')
         self.discord_webhook = os.environ.get('DISCORD_WEBHOOK')
-    
+
     def send_slack(self, title, message, severity='info', details=None):
         """Send notification to Slack"""
         if not self.slack_webhook:
             print("Slack webhook not configured")
             return False
-        
+
         color_map = {
             'critical': 'danger',
             'high': 'warning',
@@ -36,7 +37,7 @@ class ASMNotifications:
             'low': 'good',
             'info': '#36a64f'
         }
-        
+
         payload = {
             "attachments": [{
                 "color": color_map.get(severity, 'good'),
@@ -46,7 +47,7 @@ class ASMNotifications:
                 "ts": int(datetime.now().timestamp())
             }]
         }
-        
+
         if details:
             fields = []
             for key, value in details.items():
@@ -56,16 +57,16 @@ class ASMNotifications:
                     "short": True
                 })
             payload["attachments"][0]["fields"] = fields
-        
+
         response = requests.post(self.slack_webhook, json=payload)
         return response.status_code == 200
-    
+
     def send_teams(self, title, message, severity='info', details=None):
         """Send notification to Microsoft Teams"""
         if not self.teams_webhook:
             print("Teams webhook not configured")
             return False
-        
+
         color_map = {
             'critical': 'FF0000',
             'high': 'FF9900',
@@ -73,14 +74,14 @@ class ASMNotifications:
             'low': '00FF00',
             'info': '0078D4'
         }
-        
+
         sections = [{
             "activityTitle": title,
             "activitySubtitle": f"Severity: {severity.upper()}",
             "text": message,
             "markdown": True
         }]
-        
+
         if details:
             facts = []
             for key, value in details.items():
@@ -89,7 +90,7 @@ class ASMNotifications:
                     "value": str(value)
                 })
             sections[0]["facts"] = facts
-        
+
         payload = {
             "@type": "MessageCard",
             "@context": "http://schema.org/extensions",
@@ -97,28 +98,28 @@ class ASMNotifications:
             "summary": title,
             "sections": sections
         }
-        
+
         response = requests.post(self.teams_webhook, json=payload)
         return response.status_code == 200
-    
+
     def send_email(self, to_email, subject, body, html=False):
         """Send email notification"""
         if not self.smtp_user or not self.smtp_password:
             print("SMTP credentials not configured")
             return False
-        
+
         msg = MIMEMultipart('alternative')
         msg['From'] = self.smtp_user
         msg['To'] = to_email
         msg['Subject'] = f"[ASM Alert] {subject}"
-        
+
         if html:
             part = MIMEText(body, 'html')
         else:
             part = MIMEText(body, 'plain')
-        
+
         msg.attach(part)
-        
+
         try:
             with smtplib.SMTP(self.smtp_server, self.smtp_port) as server:
                 server.starttls()
@@ -128,13 +129,13 @@ class ASMNotifications:
         except Exception as e:
             print(f"Email error: {e}")
             return False
-    
+
     def send_discord(self, title, message, severity='info', details=None):
         """Send notification to Discord"""
         if not self.discord_webhook:
             print("Discord webhook not configured")
             return False
-        
+
         color_map = {
             'critical': 0xFF0000,
             'high': 0xFF9900,
@@ -142,7 +143,7 @@ class ASMNotifications:
             'low': 0x00FF00,
             'info': 0x0099FF
         }
-        
+
         embed = {
             "title": title,
             "description": message,
@@ -150,7 +151,7 @@ class ASMNotifications:
             "timestamp": datetime.utcnow().isoformat(),
             "footer": {"text": "ASM Security Scanner"}
         }
-        
+
         if details:
             fields = []
             for key, value in details.items():
@@ -160,11 +161,11 @@ class ASMNotifications:
                     "inline": True
                 })
             embed["fields"] = fields
-        
+
         payload = {"embeds": [embed]}
         response = requests.post(self.discord_webhook, json=payload)
         return response.status_code == 204
-    
+
     def send_webhook(self, url, data):
         """Send custom webhook notification"""
         try:
@@ -173,7 +174,7 @@ class ASMNotifications:
         except Exception as e:
             print(f"Webhook error: {e}")
             return False
-    
+
     def send_all(self, title, message, severity='info', details=None, email_to=None):
         """Send notification to all configured channels"""
         results = {}
@@ -194,14 +195,14 @@ class ASMNotifications:
             results['email'] = self.send_email(email_to, title, body)
 
         return results
-    
+
     def format_scan_results(self, scan_type, findings):
         """Format scan results for notifications"""
         if scan_type == 'vulnerability':
             critical = findings.get('critical', 0)
             high = findings.get('high', 0)
             medium = findings.get('medium', 0)
-            
+
             if critical > 0:
                 severity = 'critical'
                 title = "Critical Vulnerabilities Found"
@@ -214,13 +215,13 @@ class ASMNotifications:
             else:
                 severity = 'info'
                 title = "No Significant Vulnerabilities Found"
-            
+
             message = f"Vulnerability scan completed with {critical} critical, {high} high, {medium} medium findings"
-            
+
         elif scan_type == 'asset_discovery':
             new_assets = findings.get('new_assets', 0)
             total_assets = findings.get('total_assets', 0)
-            
+
             if new_assets > 0:
                 severity = 'medium'
                 title = "🆕 New Assets Discovered"
@@ -229,10 +230,10 @@ class ASMNotifications:
                 severity = 'info'
                 title = "Asset Discovery Complete"
                 message = f"No new assets found. Total: {total_assets}"
-            
+
         elif scan_type == 'credential_leak':
             leaks = findings.get('leaks', 0)
-            
+
             if leaks > 0:
                 severity = 'critical'
                 title = "Credential Leaks Detected"
@@ -241,17 +242,17 @@ class ASMNotifications:
                 severity = 'info'
                 title = "No Credential Leaks Found"
                 message = "No exposed credentials detected"
-        
+
         else:
             severity = 'info'
             title = "ASM Scan Complete"
             message = json.dumps(findings)
-        
+
         return title, message, severity
 
 def main():
     parser = argparse.ArgumentParser(description='ASM Notification System')
-    parser.add_argument('--channel', choices=['slack', 'teams', 'email', 'discord', 'all'], 
+    parser.add_argument('--channel', choices=['slack', 'teams', 'email', 'discord', 'all'],
                        default='all', help='Notification channel')
     parser.add_argument('--title', required=True, help='Notification title')
     parser.add_argument('--message', required=True, help='Notification message')
@@ -263,11 +264,11 @@ def main():
     parser.add_argument('--scan-results', help='Scan results file (JSON)')
     parser.add_argument('--scan-type', choices=['vulnerability', 'asset_discovery', 'credential_leak'],
                        help='Type of scan for formatting')
-    
+
     args = parser.parse_args()
-    
+
     notifier = ASMNotifications()
-    
+
     # Process scan results if provided
     if args.scan_results and args.scan_type:
         with open(args.scan_results, 'r') as f:
@@ -277,18 +278,18 @@ def main():
         title = args.title
         message = args.message
         severity = args.severity
-    
+
     # Parse additional details
     details = None
     if args.details:
         try:
             details = json.loads(args.details)
-        except:
+        except json.JSONDecodeError:
             details = {"details": args.details}
-    
+
     # Send notifications
     success = False
-    
+
     if args.channel == 'slack':
         success = notifier.send_slack(title, message, severity, details)
     elif args.channel == 'teams':
@@ -301,7 +302,7 @@ def main():
         results = notifier.send_all(title, message, severity, details)
         success = any(results.values())
         print(f"Notification results: {results}")
-    
+
     if args.webhook_url:
         webhook_data = {
             "title": title,
@@ -311,7 +312,7 @@ def main():
             "timestamp": datetime.utcnow().isoformat()
         }
         success = notifier.send_webhook(args.webhook_url, webhook_data)
-    
+
     if success:
         print("Notification sent successfully")
     else:

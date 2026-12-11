@@ -35,7 +35,8 @@ DOMAIN_RE="${DOMAIN//./\\.}"
 {
     timeout 120 subfinder -d "${DOMAIN}" -all -silent < /dev/null &
     if command -v amass &>/dev/null; then
-        timeout 120 amass enum -passive -d "${DOMAIN}" -timeout 2 < /dev/null &
+        { timeout 120 amass enum -d "${DOMAIN}" -timeout 2 < /dev/null > /dev/null
+          amass subs -names -nocolor -d "${DOMAIN}"; } &
     fi
     # crt.sh is often slow or down; a failed lookup must not stop the others
     timeout 120 curl -s "https://crt.sh/?q=%25.${DOMAIN}&output=json" | \

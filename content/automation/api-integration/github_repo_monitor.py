@@ -162,7 +162,7 @@ class GitHubRepoMonitor:
             'user': i['user']['login'],
             'created': i['created_at'],
             'updated': i['updated_at'],
-            'labels': [l['name'] for l in i.get('labels', [])],
+            'labels': [label['name'] for label in i.get('labels', [])],
             'url': i['html_url']
         } for i in data]
 

@@ -206,7 +206,8 @@ cat subdomains.txt | aquatone -resolution 1920,1080
 **Integration with Other Tools:**
 ```bash
 # Amass + Aquatone
-amass enum -passive -d example.com | aquatone
+amass enum -d example.com > /dev/null
+amass subs -names -nocolor -d example.com | aquatone
 
 # Subfinder + httpx + Aquatone
 subfinder -d example.com -silent | httpx -silent | aquatone
@@ -428,7 +429,7 @@ cd "$OUTPUT_DIR"
 
 echo "[+] Discovering subdomains..."
 subfinder -d "$DOMAIN" -silent > subdomains.txt
-amass enum -passive -d "$DOMAIN" >> subdomains.txt
+amass enum -d "$DOMAIN" > /dev/null && amass subs -names -nocolor -d "$DOMAIN" >> subdomains.txt
 sort -u subdomains.txt > unique_subdomains.txt
 
 echo "[+] Finding live hosts..."

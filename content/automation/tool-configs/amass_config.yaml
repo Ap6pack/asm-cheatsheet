@@ -1,0 +1,43 @@
+# Amass v5 configuration for external attack surface discovery.
+#
+# Copy to ~/.config/amass/config.yaml (Amass creates a default there on first
+# run), or pass it explicitly:
+#
+#   amass enum -d example.com -config amass_config.yaml
+#
+# The format follows resources/config.yaml in the Amass v5 source. Amass v3's
+# INI format and v4's layout are not accepted.
+
+scope:
+  # Root domains you own or are authorized to assess. Passing -d on the
+  # command line adds to this list.
+  domains:
+    - example.com
+  # Ports probed for services when you run an active enumeration (-active).
+  ports:
+    - 80
+    - 443
+    - 8000
+    - 8080
+    - 8443
+  # Subdomains to leave out, such as third-party hosted services you have no
+  # authority to assess.
+  # blacklist:
+  #   - status.example.com
+
+options:
+  # Data source credentials live in a separate file so this one can be
+  # committed. Relative paths resolve from this file's directory.
+  datasources: "./amass_datasources.yaml"
+
+  # DNS brute forcing and name alterations send queries that reach the
+  # target's own name servers. Keep them off unless that is in scope.
+  bruteforce:
+    enabled: false
+  alterations:
+    enabled: false
+
+  default_transform_values:
+    ttl: 1440        # minutes before a source is queried again (1 day)
+    confidence: 50
+    priority: 5

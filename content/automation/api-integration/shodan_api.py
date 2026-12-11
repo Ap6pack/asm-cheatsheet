@@ -8,7 +8,6 @@ import os
 import sys
 import json
 import argparse
-from datetime import datetime
 import shodan
 
 class ShodanASM:
@@ -17,7 +16,7 @@ class ShodanASM:
         if not self.api_key:
             raise ValueError("Shodan API key required. Set SHODAN_API_KEY environment variable.")
         self.api = shodan.Shodan(self.api_key)
-    
+
     def search_organization(self, org_name, limit=100):
         """Search for assets belonging to an organization"""
         try:
@@ -27,7 +26,7 @@ class ShodanASM:
         except shodan.APIError as e:
             print(f"Error: {e}")
             return []
-    
+
     def search_domain(self, domain, limit=100):
         """Search for assets on a specific domain"""
         try:
@@ -37,7 +36,7 @@ class ShodanASM:
         except shodan.APIError as e:
             print(f"Error: {e}")
             return []
-    
+
     def search_network(self, cidr, limit=100):
         """Search for assets in a network range"""
         try:
@@ -47,7 +46,7 @@ class ShodanASM:
         except shodan.APIError as e:
             print(f"Error: {e}")
             return []
-    
+
     def get_host_details(self, ip):
         """Get detailed information about a host"""
         try:
@@ -64,7 +63,7 @@ class ShodanASM:
         except shodan.APIError as e:
             print(f"Error fetching host {ip}: {e}")
             return None
-    
+
     def search_vulnerabilities(self, cve_id):
         """Search for hosts with specific CVE"""
         try:
@@ -74,7 +73,7 @@ class ShodanASM:
         except shodan.APIError as e:
             print(f"Error: {e}")
             return []
-    
+
     def monitor_domain(self, domain):
         """Set up monitoring for a domain"""
         try:
@@ -87,7 +86,7 @@ class ShodanASM:
         except shodan.APIError as e:
             print(f"Error creating monitor: {e}")
             return None
-    
+
     def _parse_results(self, results):
         """Parse Shodan search results"""
         parsed = []
@@ -103,7 +102,7 @@ class ShodanASM:
                 'timestamp': item.get('timestamp')
             })
         return parsed
-    
+
     def _extract_services(self, host):
         """Extract service information from host data"""
         services = []
@@ -116,7 +115,7 @@ class ShodanASM:
                 'cpe': item.get('cpe', [])
             })
         return services
-    
+
     def export_results(self, data, filename):
         """Export results to JSON file"""
         with open(filename, 'w') as f:
@@ -133,12 +132,12 @@ def main():
     parser.add_argument('--monitor', help='Set up monitoring for domain')
     parser.add_argument('--output', default='shodan_results.json', help='Output file')
     parser.add_argument('--limit', type=int, default=100, help='Result limit')
-    
+
     args = parser.parse_args()
-    
+
     try:
         scanner = ShodanASM()
-        
+
         if args.org:
             results = scanner.search_organization(args.org, args.limit)
         elif args.domain:
@@ -154,13 +153,13 @@ def main():
         else:
             parser.print_help()
             sys.exit(1)
-        
+
         if results:
             scanner.export_results(results, args.output)
             print(f"Found {len(results) if isinstance(results, list) else 1} results")
         else:
             print("No results found")
-            
+
     except Exception as e:
         print(f"Error: {e}")
         sys.exit(1)

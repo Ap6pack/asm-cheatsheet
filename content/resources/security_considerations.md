@@ -396,43 +396,23 @@ nmap_evasion() {
 ### 2. Subdomain Enumeration Security
 
 ```bash
-# Rate-limited subdomain enumeration
+# Low-impact subdomain enumeration
 safe_subdomain_enum() {
     local domain="$1"
-    
-    # Amass with rate limiting
-    amass enum -passive -d "$domain" \
-        -config <(cat << EOF
-[scope]
-[scope.blacklisted]
-[scope.domains]
-[scope.ips]
-[scope.cidrs]
 
-[data_sources]
-[data_sources.AlienVault]
-[data_sources.AlienVault.Credentials]
-apikey = $ALIENVAULT_API_KEY
+    # Passive sources only: nothing is sent to the target's own servers.
+    # Amass v5 is passive by default; leave out -active and -brute.
+    amass enum -d "$domain" -timeout 30 > /dev/null
+    amass subs -names -d "$domain" -o "${domain}_amass.txt"
 
-[data_sources.Shodan]
-[data_sources.Shodan.Credentials]
-apikey = $SHODAN_API_KEY
-
-[bruteforcing]
-enabled = false
-recursive = false
-minimum_for_recursive = 0
-
-[alterations]
-enabled = false
-minimum_for_alterations = 0
-
-[settings]
-maximum_dns_queries = 100
-EOF
-    )
+    # subfinder: cap requests per second to third-party sources
+    subfinder -d "$domain" -all -silent -rl 10 -o "${domain}_subfinder.txt"
 }
 ```
+
+API keys for Amass belong in `~/.config/amass/datasources.yaml` (mode `0600`),
+not on the command line, where they show up in shell history and process
+listings.
 
 ### 3. API Security Best Practices
 

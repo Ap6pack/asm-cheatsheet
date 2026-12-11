@@ -42,10 +42,11 @@ mkdir -p "$OUTPUT_DIR"
 # Step 1: Subdomain Discovery
 echo "[+] Step 1: Discovering subdomains..."
 if command -v amass &> /dev/null; then
-    amass enum -passive -d "$DOMAIN" -o "$OUTPUT_DIR/subdomains.txt"
+    amass enum -d "$DOMAIN" > /dev/null
+    amass subs -names -d "$DOMAIN" -o "$OUTPUT_DIR/subdomains.txt"
     echo "    Found $(wc -l < "$OUTPUT_DIR/subdomains.txt") subdomains"
 else
-    echo "    [!] Amass not found. Install with: go install github.com/owasp-amass/amass/v4/...@master"
+    echo "    [!] Amass not found. Install with: go install -v github.com/owasp-amass/amass/v5/cmd/amass@latest"
 fi
 
 # Step 2: Find Live Hosts
