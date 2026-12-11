@@ -42,6 +42,31 @@ test.describe("Labs", () => {
     });
   });
 
+  test("a result can be shared, and the shared link lands on its result page", async ({
+    page,
+  }) => {
+    await page.goto(FLAGSHIP);
+    await page.getByText("Isolate the evaluation sandbox").click();
+    await page.getByRole("button", { name: /Run intrusion/i }).click();
+    await expect(page.getByText(/Contained at the source/i)).toBeVisible({
+      timeout: 10000,
+    });
+
+    await expect(page.getByText("Share your result")).toBeVisible();
+    const x = page.getByRole("link", { name: "X", exact: true });
+    const href = await x.getAttribute("href");
+    const shared = new URL(new URL(href!).searchParams.get("url")!);
+    expect(shared.pathname).toBe(`${FLAGSHIP}/result/a-plus`);
+
+    // The shared page shows the grade and leads back into the lab
+    await page.goto(shared.pathname);
+    await expect(
+      page.getByRole("heading", { name: /Contained at the source/i })
+    ).toBeVisible();
+    await page.getByRole("link", { name: /Try to break the chain/i }).click();
+    await expect(page).toHaveURL(new RegExp(`${FLAGSHIP}$`));
+  });
+
   test("Watch mode shows the timeline replay and reaches completion", async ({
     page,
   }) => {

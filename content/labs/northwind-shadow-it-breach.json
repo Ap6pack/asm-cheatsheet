@@ -2,6 +2,7 @@
   "slug": "northwind-shadow-it-breach",
   "title": "Shadow IT to Customer Data at Northwind",
   "subtitle": "A fictional external-to-internal breach for training",
+  "shareName": "the fictional Northwind breach",
   "category": "Incident Replay",
   "difficulty": "intermediate",
   "estimatedMinutes": 15,

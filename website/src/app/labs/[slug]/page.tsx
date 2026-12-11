@@ -26,6 +26,13 @@ export async function generateMetadata({
   return {
     title: `${lab.title} - Labs`,
     description: lab.subtitle,
+    // Without these, link previews fall back to the site-wide title.
+    openGraph: { title: lab.title, description: lab.subtitle, type: "article" },
+    twitter: {
+      card: "summary_large_image",
+      title: lab.title,
+      description: lab.subtitle,
+    },
   };
 }
 
