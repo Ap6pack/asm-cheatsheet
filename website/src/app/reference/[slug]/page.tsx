@@ -44,7 +44,7 @@ export default async function ReferenceDetailPage({
         </p>
       </div>
       <Separator />
-      <MDXRenderer content={page.content} />
+      <MDXRenderer content={page.content} sourcePath={page.file} />
       <Separator />
       <footer className="flex justify-end">
         <EditOnGitHub contentPath={page.file} />

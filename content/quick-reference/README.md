@@ -5,9 +5,9 @@
 ## 📋 Quick Navigation
 
 ### By Experience Level
-- 🟢 **[Beginner? Start Here](#beginner-start-here)** - Your first ASM scan in 5 minutes
-- 🟡 **[Practitioner Resources](#practitioner-resources)** - Ready-to-use commands and scripts
-- 🔴 **[Advanced Techniques](#advanced-techniques)** - Enterprise and automation solutions
+- 🟢 **[Beginner? Start Here](#-beginner-start-here)** - Your first ASM scan in 5 minutes
+- 🟡 **[Practitioner Resources](#-practitioner-resources)** - Ready-to-use commands and scripts
+- 🔴 **[Advanced Techniques](#-advanced-techniques)** - Enterprise and automation solutions
 
 ### By Task
 - 🔍 **[Find Subdomains](#find-subdomains-quick)** - Quick subdomain discovery

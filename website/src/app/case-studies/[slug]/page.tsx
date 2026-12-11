@@ -83,7 +83,7 @@ export default async function CaseStudyDetailPage({
       <Separator />
 
       {/* Full case study content rendered as markdown with syntax-highlighted code blocks */}
-      <MDXRenderer content={cs.content} />
+      <MDXRenderer content={cs.content} sourcePath="examples/case_studies.md" />
     </div>
   );
 }

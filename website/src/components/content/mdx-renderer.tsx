@@ -3,6 +3,11 @@ import { CodeBlock } from "./code-block";
 
 interface MDXRendererProps {
   content: string;
+  /**
+   * The markdown's file, relative to content/. Relative links in it are then
+   * pointed at the matching site page, or at the file on GitHub.
+   */
+  sourcePath?: string;
 }
 
 function extractCodeBlocks(markdown: string): {
@@ -40,7 +45,7 @@ function extractCodeBlocks(markdown: string): {
   return { segments };
 }
 
-export async function MDXRenderer({ content }: MDXRendererProps) {
+export async function MDXRenderer({ content, sourcePath }: MDXRendererProps) {
   const { segments } = extractCodeBlocks(content);
 
   const rendered = await Promise.all(
@@ -54,7 +59,7 @@ export async function MDXRenderer({ content }: MDXRendererProps) {
           />
         );
       }
-      const html = await markdownToHtml(segment.html);
+      const html = await markdownToHtml(segment.html, { sourcePath });
       return (
         <div
           key={`html-${index}`}

@@ -45,7 +45,7 @@ test.describe("Workflow and scenario steps", () => {
     // The markdown link renders as a link, not as raw [text](url)
     await expect(
       page.getByRole("link", { name: "Modern ASM Toolchain" })
-    ).toHaveAttribute("href", /content\/tools\/modern_tools\.md$/);
+    ).toHaveAttribute("href", "/tools");
     await expect(page.getByText("](../tools")).toHaveCount(0);
   });
 

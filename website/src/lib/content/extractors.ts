@@ -25,7 +25,7 @@ import type {
 } from './types';
 
 // Base content directory - try multiple locations to support local dev and Vercel
-function getContentDir(): string {
+export function getContentDir(): string {
   const candidates = [
     // Vercel: content copied into website/content during build
     path.resolve(process.cwd(), 'content'),
