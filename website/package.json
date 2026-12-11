@@ -2,15 +2,30 @@
   "name": "asm-cheatsheet",
   "version": "0.1.0",
   "private": true,
+  "description": "Hands-on Attack Surface Management training: incident-replay labs, triage labs, a learning path and a searchable reference.",
+  "homepage": "https://asm-cheatsheet.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ap6pack/asm-cheatsheet.git",
+    "directory": "website"
+  },
+  "bugs": {
+    "url": "https://github.com/Ap6pack/asm-cheatsheet/issues"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.28.0",
   "scripts": {
-    "predev": "npx tsx scripts/generate-search-data.ts",
+    "generate": "tsx scripts/generate-search-data.ts",
+    "predev": "tsx scripts/generate-search-data.ts",
     "dev": "next dev",
-    "prebuild": "npx tsx scripts/generate-search-data.ts",
+    "prebuild": "tsx scripts/generate-search-data.ts",
     "build": "next build",
-    "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "validate:content": "npx tsx scripts/validate-content.ts",
+    "validate:content": "tsx scripts/validate-content.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test"
@@ -78,6 +93,7 @@
     "jsdom": "^30.1.0",
     "postcss": "^8.5.28",
     "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.0",
     "vite": "^8.3.0",
     "vitest": "^5.0.1"

@@ -3,7 +3,7 @@
  * - search-data.json for client-side search
  * - sitemap.xml for SEO
  * - public/scripts/: the downloadable scripts from content/scripts/
- * Run with: npx tsx scripts/generate-search-data.ts
+ * Run with: pnpm generate (also runs automatically before dev and build)
  */
 import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
