@@ -207,7 +207,7 @@ describe("extractLabs (real content)", () => {
     );
     expect(figures).toEqual({
       "capital-one-ssrf-2019": "106M",
-      "frontier-lab-agent-intrusion-2026-07": "~17,600",
+      "frontier-lab-agent-intrusion-2026-07": "5",
       "zeabur-shared-cluster-2026-08": "3.2M",
     });
   });
