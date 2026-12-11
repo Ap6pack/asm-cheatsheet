@@ -55,7 +55,7 @@ Reference material that supports the rest of the project: a glossary, quick look
 ### Comprehensive Guides
 - **[Learning Guide](learning_guide.md)** - Structured learning pathways with difficulty indicators, time estimates, and assessments
 - **[Security Considerations](security_considerations.md)** - Legal, ethical, and technical security guidelines
-- **[Modern ASM Tooling](modern_tools_update.md)** - Newer tools and replacements for legacy ones
+- **[Tooling Changes and Migrations](modern_tools_update.md)** - Current releases, breaking changes and replacements for retired tools
 - **[Command Cheat Sheet](command_cheatsheet.md)** - Quick reference for common commands
 
 ### Practical Implementation

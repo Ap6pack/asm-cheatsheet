@@ -1,623 +1,214 @@
-# Modern ASM Tooling
-
-This document provides updates on modern ASM tools, newer alternatives to legacy tools, and emerging technologies in the attack surface management space.
-
-## 🆕 Modern Tool Alternatives
-
-### Subdomain Discovery - Next Generation
-
-#### ProjectDiscovery Suite (Recommended)
-**Modern replacement for:** Traditional subdomain enumeration tools
-
-**Subfinder v2.6+**
-```bash
-# Install latest version
-go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
-
-# All sources, recursively
-subfinder -d example.com -all -recursive -o subdomains.txt
-
-# New passive sources integration
-subfinder -d example.com -sources shodan,censys,virustotal,securitytrails
-
-# JSON output with metadata
-subfinder -d example.com -json -o results.json
-```
-
-**Chaos (ProjectDiscovery)**
-```bash
-# Install
-go install -v github.com/projectdiscovery/chaos-client/cmd/chaos@latest
-
-# Massive subdomain dataset
-chaos -d example.com -o chaos_subdomains.txt
-
-# API integration
-chaos -key YOUR_API_KEY -d example.com
-```
-
-#### Amass v4+ (Major Updates)
-**What changed in v4:**
-```bash
-# New architecture with better performance
-amass enum -passive -d example.com -timeout 30
-
-# Enhanced data sources
-amass enum -passive -d example.com -src crtsh,hackertarget,virustotal,securitytrails,chaos
-
-# Better output formats
-amass enum -passive -d example.com -json output.json
-
-# Improved visualization
-amass viz -d3 -d example.com
-```
-
-### Web Discovery - Modern Approaches
-
-#### httpx v1.3+ (Replaces httprobe)
-**Enhanced Features:**
-```bash
-# Advanced probing with technology detection
-httpx -l subdomains.txt -tech-detect -status-code -title
-
-# Response analysis
-httpx -l subdomains.txt -content-length -response-time -jarm
-
-# Advanced filtering
-httpx -l subdomains.txt -match-code 200,403 -filter-code 404
-
-# Pipeline integration
-subfinder -d example.com -silent | httpx -silent -tech-detect
-```
-
-#### Katana (web crawler)
-**Purpose:** Modern web crawler replacing older tools
-```bash
-# Install
-go install github.com/projectdiscovery/katana/cmd/katana@latest
-
-# Advanced crawling
-katana -u https://example.com -depth 3 -js-crawl
-
-# API endpoint discovery
-katana -u https://example.com -field endpoint -silent
-
-# Integration with other tools
-echo "https://example.com" | katana -silent | httpx -silent
-```
-
-### Port Scanning - Modern Alternatives
-
-#### Naabu (Fast Port Scanner)
-**Modern replacement for:** Masscan in many scenarios
-```bash
-# Install
-go install -v github.com/projectdiscovery/naabu/v2/cmd/naabu@latest
-
-# Fast scanning with better accuracy
-naabu -host example.com -top-ports 1000
-
-# Integration with nmap
-naabu -host example.com -nmap-cli 'nmap -sV -sC'
-
-# Multiple hosts
-naabu -list hosts.txt -port 80,443,8080,8443
-```
-
-#### RustScan (Rust-based Scanner)
-**Modern alternative to:** Traditional port scanners
-```bash
-# Install
-cargo install rustscan
-
-# Ultra-fast scanning
-rustscan -a example.com -- -sV -sC
-
-# Batch scanning
-rustscan -a example.com -p 1-65535 --ulimit 5000
-```
-
-### Cloud Enumeration
-
-#### CloudFox (AWS Focus)
-**Purpose:** Modern AWS enumeration and privilege escalation
-```bash
-# Install
-go install github.com/BishopFox/cloudfox@latest
-
-# AWS enumeration
-cloudfox aws --profile default all-checks
-
-# Specific checks
-cloudfox aws --profile default principals
-cloudfox aws --profile default permissions
-```
-
-#### ScoutSuite v5.12+ (Multi-Cloud)
-**Enhanced Features:**
-```bash
-# Install latest
-pip install scoutsuite
-
-# Enhanced reporting
-scout aws --report-name company_audit --exceptions exceptions.json
-
-# Custom rules
-scout aws --ruleset custom_rules.json
-
-# Multiple accounts
-scout aws --profile prod --profile dev --profile staging
-```
-
-#### Prowler v3+ (Cloud Security)
-**Modern replacement for:** Basic cloud auditing tools
-```bash
-# Install
-pip install prowler
-
-# AWS comprehensive scan
-prowler aws
-
-# Specific compliance frameworks
-prowler aws --compliance cis_2.0 --compliance pci_3.2.1
-
-# Output formats
-prowler aws --output-formats json,csv,html
-```
-
-### OSINT - Modern Platforms
-
-#### Spiderfoot v4+ (Automated OSINT)
-**Enhanced automation:**
-```bash
-# Install
-pip install spiderfoot
-
-# Web interface
-spiderfoot -l 127.0.0.1:5001
-
-# CLI scanning
-spiderfoot -s example.com -t DOMAIN_NAME -o json
-```
-
-#### Maltego CE 4.5+ (Visual OSINT)
-**Modern features:**
-- Enhanced data sources
-- Better API integrations
-- Improved visualization
-- Cloud-based transforms
-
-#### TheHarvester v4+ (Updated)
-**New data sources and features:**
-```bash
-# Enhanced sources
-theHarvester -d example.com -b all -f results.html
-
-# New sources: anubis, baidu, binaryedge, bufferoverun
-theHarvester -d example.com -b anubis,binaryedge,bufferoverun
-
-# API integration improvements
-theHarvester -d example.com -b shodan -k YOUR_SHODAN_KEY
-```
-
-## Deprecated Tools and Replacements
-
-### Legacy Tools to Avoid
-
-#### Aquatone (Deprecated 2023)
-**Status:** No longer maintained
-**Replacement:** GoWitness or EyeWitness
-```bash
-# Instead of Aquatone, use:
-gowitness file -f urls.txt
-# or
-python3 EyeWitness.py -f urls.txt
-```
-
-#### Sublist3r (Outdated)
-**Status:** Limited sources, slow updates
-**Replacement:** Subfinder or Amass
-```bash
-# Instead of Sublist3r, use:
-subfinder -d example.com -all
-# or
-amass enum -passive -d example.com
-```
-
-#### Knockpy (Outdated)
-**Status:** Limited functionality
-**Replacement:** Modern subdomain tools
-```bash
-# Instead of Knockpy, use:
-subfinder -d example.com | httpx -silent
-```
-
-### Tools with Modern Alternatives
-
-#### Dirb/Dirbuster → Feroxbuster
-```bash
-# Install feroxbuster (Rust-based, faster)
-cargo install feroxbuster
-
-# Modern directory brute forcing
-feroxbuster -u https://example.com -w /path/to/wordlist
-
-# Advanced features
-feroxbuster -u https://example.com -x php,html,js -t 50
-```
-
-#### Gobuster → Ffuf
-```bash
-# Install ffuf (Go-based, more flexible)
-go install github.com/ffuf/ffuf@latest
-
-# Directory fuzzing
-ffuf -w /path/to/wordlist -u https://example.com/FUZZ
-
-# Parameter fuzzing
-ffuf -w params.txt -u https://example.com/page?FUZZ=value
-
-# Subdomain fuzzing
-ffuf -w subdomains.txt -u https://FUZZ.example.com
-```
-
-## Emerging Technologies
-
-### AI-Powered Reconnaissance
-
-#### GPT-Assisted OSINT
-```python
-# Example: AI-powered subdomain generation
-import openai
-
-def generate_subdomains(company_name, industry):
-    prompt = f"""
-    Generate potential subdomain names for {company_name} in the {industry} industry.
-    Consider common patterns like: dev, staging, api, admin, test, etc.
-    """
-    
-    response = openai.Completion.create(
-        engine="gpt-4",
-        prompt=prompt,
-        max_tokens=200
-    )
-    
-    return response.choices[0].text.strip().split('\n')
-```
-
-#### Machine Learning for Asset Classification
-```python
-# Example: ML-based service classification
-from sklearn.ensemble import RandomForestClassifier
-import pandas as pd
-
-def classify_services(port_scan_results):
-    # Train model on known service patterns
-    model = RandomForestClassifier()
-    
-    # Features: port, banner, response_time, etc.
-    features = extract_features(port_scan_results)
-    
-    # Predict service types
-    predictions = model.predict(features)
-    
-    return predictions
-```
-
-### Container and Kubernetes Discovery
-
-#### Peirates (Kubernetes Penetration Testing)
-```bash
-# Install
-go install github.com/inguardians/peirates@latest
-
-# Kubernetes enumeration
-peirates
-```
-
-#### Kube-hunter (Kubernetes Security)
-```bash
-# Install
-pip install kube-hunter
-
-# Network scanning for K8s
-kube-hunter --remote some.ip.add.ress
-
-# Pod scanning
-kube-hunter --pod
-```
-
-### API Discovery and Testing
-
-#### Arjun (HTTP Parameter Discovery)
-```bash
-# Install
-pip install arjun
-
-# Parameter discovery
-arjun -u https://example.com/api/endpoint
-
-# Wordlist-based discovery
-arjun -u https://example.com/api -w params.txt
-```
-
-#### Postman/Newman (API Testing Automation)
-```bash
-# Install Newman
-npm install -g newman
-
-# Automated API testing
-newman run api_collection.json -e environment.json
-```
-
-### Certificate Transparency Evolution
-
-#### CertStream (Real-time CT Monitoring)
-```python
-import certstream
-
-def print_callback(message, context):
-    if message['message_type'] == "certificate_update":
-        all_domains = message['data']['leaf_cert']['all_domains']
-        for domain in all_domains:
-            if 'target-company' in domain:
-                print(f"New certificate: {domain}")
-
-certstream.listen_for_events(print_callback)
-```
-
-#### Subfinder (CT-Only Search)
-To search certificate transparency logs on their own, restrict subfinder to its
-crt.sh source (no API key needed):
+# Tooling Changes and Migrations
+
+What has changed in the ASM tool landscape, and how to move existing scripts onto current
+releases. For how to use each tool, see [Modern Tools](../tools/modern_tools.md) and
+[Reconnaissance Tools](../tools/recon_tools.md).
+
+*Last reviewed: December 2026.* Release numbers below come from each project's package
+registry on that date. Check them again before you pin anything.
+
+## Current Releases
+
+| Tool | Latest release | Install |
+|---|---|---|
+| Amass | v5.1.3 (Oct 2026) | `go install -v github.com/owasp-amass/amass/v5/cmd/amass@latest` |
+| subfinder | v2.17.0 (Oct 2026) | `go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest` |
+| dnsx | v1.3.1 (Aug 2026) | `go install -v github.com/projectdiscovery/dnsx/cmd/dnsx@latest` |
+| httpx | v1.13.1 (Dec 2026) | `go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest` |
+| naabu | v2.8.0 (Dec 2026) | `go install -v github.com/projectdiscovery/naabu/v2/cmd/naabu@latest` |
+| tlsx | v1.5.2 (Dec 2026) | `go install -v github.com/projectdiscovery/tlsx/cmd/tlsx@latest` |
+| katana | v1.9.0 (Dec 2026) | `go install -v github.com/projectdiscovery/katana/cmd/katana@latest` |
+| nuclei | v3.11.1 (Aug 2026) | `go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest` |
+| gowitness | 3.x (Oct 2026) | `go install github.com/sensepost/gowitness@latest` |
+| ffuf | v2.3.0 (Sep 2026) | `go install github.com/ffuf/ffuf/v2@latest` |
+| gobuster | v3.8.2 (Sep 2025) | `go install github.com/OJ/gobuster/v3@latest` |
+| TruffleHog | v3.100.1 (Nov 2026) | `go install github.com/trufflesecurity/trufflehog/v3@latest` |
+| BBOT | 3.1.0 (Nov 2026) | `pipx install bbot` |
+| Prowler | 5.55.0 (Dec 2026) | `pipx install prowler` |
+| Trivy | v0.77.0 (Dec 2026) | See the [install guide](https://trivy.dev/latest/getting-started/installation/) |
+
+Several of these releases (Amass, httpx, katana, tlsx) need Go 1.27 to build. Any Go from
+1.21 on downloads the toolchain a module asks for, unless your distribution's package sets
+`GOTOOLCHAIN=local`. If `go install` reports that it needs a newer Go, install the current
+release from [go.dev/dl](https://go.dev/dl/). naabu also needs the libpcap headers
+(`sudo apt install libpcap-dev`).
+
+## Breaking Changes
+
+### Amass 4 to 5
+
+Amass 5 keeps everything it finds in an asset database. `amass enum` collects; it no longer
+prints results or writes them to a file, and `-o`, `-json`, `-src` and `-ip` are gone from
+`enum`. Read results back with `amass subs`.
 
 ```bash
-# Install
-go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
+# Amass 4
+amass enum -passive -d example.com -o subdomains.txt
 
-# Hostnames from certificates logged for the domain
-subfinder -d example.com -s crtsh -o ct_results.txt
+# Amass 5: enum is passive by default; subs reads the results
+amass enum -d example.com -timeout 30
+amass subs -names -d example.com -o subdomains.txt
 
-# Check the source actually answered: a failed source still reports "Found 0"
-subfinder -d example.com -s crtsh -v
+# Names with their IP addresses
+amass subs -names -ip -d example.com
 ```
 
-> **"Found 0 subdomains" can mean crt.sh failed.** crt.sh is often overloaded and
-> returns errors for domains with large certificate histories. subfinder still
-> reports zero results, and only shows the error (`unexpected status code 502`)
-> with `-v`. Re-run with `-v` before trusting an empty result.
+The INI config file is replaced by two YAML files: `config.yaml` for scope and options, and
+`datasources.yaml` for API keys. See
+[amass_config.yaml](../automation/tool-configs/amass_config.yaml) and
+[amass_datasources.yaml](../automation/tool-configs/amass_datasources.yaml).
+
+### Nuclei 2 to 3
+
+- `-json` is gone. Use `-jsonl` (or `-j`) for JSON Lines output, and `-jsonl-export` to
+  write a file alongside normal output.
+- Template types that run code or read local files are off by default. Enable them only
+  when you need them: `-code`, `-file`, `-headless`, `-dast`.
+- Templates update separately from the binary: run `nuclei -ut` before a scheduled scan.
+
+A config file with only valid v3 keys is in
+[nuclei_config.yaml](../automation/tool-configs/nuclei_config.yaml).
+
+### gowitness 2 to 3
+
+Every scan now starts with `gowitness scan`, results go to a writer you choose, and
+screenshots are JPEG unless you ask for PNG.
+
+| gowitness 2 | gowitness 3 |
+|---|---|
+| `gowitness single https://example.com` | `gowitness scan single -u https://example.com` |
+| `gowitness file -f urls.txt` | `gowitness scan file -f urls.txt --write-db` |
+| `gowitness nmap -f scan.xml` | `gowitness scan nmap -f scan.xml --write-db` |
+| `--disable-logging` | `--quiet` |
+| PNG screenshots | Add `--screenshot-format png` if later steps expect PNG |
+
+Browse results with `gowitness report server`. `gowitness report migrate` upgrades a
+database written by version 2.
+
+### Two programs called httpx
+
+Python's `httpx` HTTP client also installs a command called `httpx`. If `httpx -l hosts.txt`
+prints a usage error about URLs, the Python one is first on your `PATH`. Check with
+`command -v httpx` and put `~/go/bin` first. Kali packages ProjectDiscovery's tool as
+`httpx-toolkit`.
+
+## Retired Tools and Replacements
+
+These tools no longer get updates. Old tutorials still recommend them.
+
+| Tool | Last release | Use instead |
+|---|---|---|
+| Aquatone | 2019 | gowitness or EyeWitness |
+| httprobe | 2019 | httpx |
+| Sublist3r | 2020 | subfinder, Amass |
+| Bucket Stream | No releases; last change 2020 | S3Scanner 3 or cloud_enum with generated names |
+| kube-hunter | 0.6.8 (May 2022) | Kubescape or `trivy k8s` |
+| DirBuster, dirb | Unmaintained | ffuf, feroxbuster or gobuster |
+| S3Scanner 2.x (PyPI) | 2.0.2 (2021) | S3Scanner 3 (`go install -v github.com/sa7mon/s3scanner@latest`) |
+
+ScoutSuite still works, but its last release was 5.14.0 in May 2024. Prowler is the
+better-maintained choice for cloud configuration checks: version 5 covers AWS, Azure, Google
+Cloud, Kubernetes, Microsoft 365, GitHub and more than a dozen other providers.
+
+### Moving a script
+
+| Old | Current |
+|---|---|
+| `cat hosts.txt \| httprobe` | `httpx -l hosts.txt -silent` |
+| `cat hosts.txt \| aquatone` | `gowitness scan file -f hosts.txt --write-db` |
+| `sublist3r -d example.com` | `subfinder -d example.com -all -silent` |
+| `amass enum -passive -d example.com -o out.txt` | `amass enum -d example.com`, then `amass subs -names -d example.com -o out.txt` |
+| `nuclei -l urls.txt -json -o out.json` | `nuclei -l urls.txt -jsonl -o out.jsonl` |
+| `kube-hunter --remote 10.0.0.1` | `kubescape scan` or `trivy k8s --report summary`, using a kubeconfig you're authorised to use |
+| `echo "::set-output name=count::5"` (GitHub Actions) | `echo "count=5" >> "$GITHUB_OUTPUT"` |
 
 ## Modern Workflow Integration
 
-### CI/CD Integration
+**Pin versions in automation.** `@latest` is fine on your workstation. In a scheduled
+pipeline, a new release can change output formats overnight. Pin a version and update it on
+purpose:
 
-#### GitHub Actions ASM Workflow
-```yaml
-name: ASM Scan
-on:
-  schedule:
-    - cron: '0 2 * * *'  # Daily at 2 AM
-
-jobs:
-  asm-scan:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      
-      - name: Install tools
-        run: |
-          go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
-          go install github.com/projectdiscovery/httpx/cmd/httpx@latest
-          go install github.com/sensepost/gowitness@latest
-      
-      - name: Subdomain discovery
-        run: |
-          subfinder -d ${{ secrets.TARGET_DOMAIN }} -o subdomains.txt
-      
-      - name: Live host detection
-        run: |
-          httpx -l subdomains.txt -o live_hosts.txt
-      
-      - name: Screenshots
-        run: |
-          gowitness file -f live_hosts.txt
-      
-      - name: Upload results
-        uses: actions/upload-artifact@v3
-        with:
-          name: asm-results
-          path: |
-            subdomains.txt
-            live_hosts.txt
-            screenshots/
-```
-
-#### Docker-based ASM Pipeline
-```dockerfile
-FROM golang:1.21-alpine AS builder
-
-# Install modern tools
-RUN go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
-RUN go install github.com/projectdiscovery/httpx/cmd/httpx@latest
-RUN go install github.com/projectdiscovery/naabu/v2/cmd/naabu@latest
-RUN go install github.com/sensepost/gowitness@latest
-
-FROM alpine:latest
-RUN apk add --no-cache ca-certificates
-COPY --from=builder /go/bin/* /usr/local/bin/
-
-# ASM scanning script
-COPY asm_scan.sh /usr/local/bin/
-ENTRYPOINT ["/usr/local/bin/asm_scan.sh"]
-```
-
-### Cloud-Native ASM
-
-#### Kubernetes-based Scanning
-```yaml
-apiVersion: batch/v1
-kind: CronJob
-metadata:
-  name: asm-scanner
-spec:
-  schedule: "0 2 * * *"
-  jobTemplate:
-    spec:
-      template:
-        spec:
-          containers:
-          - name: asm-scanner
-            image: asm-tools:latest
-            env:
-            - name: TARGET_DOMAIN
-              valueFrom:
-                secretKeyRef:
-                  name: asm-config
-                  key: target-domain
-            command: ["/usr/local/bin/asm_scan.sh"]
-          restartPolicy: OnFailure
-```
-
-## Tool Configuration Updates
-
-### Modern API Integrations
-
-#### Enhanced Shodan Integration
-```python
-import shodan
-import asyncio
-import aiohttp
-
-class ModernShodanScanner:
-    def __init__(self, api_key):
-        self.api = shodan.Shodan(api_key)
-    
-    async def bulk_scan(self, queries):
-        results = []
-        for query in queries:
-            try:
-                result = self.api.search(query)
-                results.append(result)
-                await asyncio.sleep(1)  # Rate limiting
-            except shodan.APIError as e:
-                print(f"Error: {e}")
-        return results
-    
-    def get_host_details(self, ip):
-        return self.api.host(ip)
-```
-
-#### Modern Certificate Transparency
-```python
-import requests
-import asyncio
-import aiohttp
-
-class ModernCTScanner:
-    def __init__(self):
-        self.ct_logs = [
-            "https://crt.sh/?q=%.{}&output=json",
-            "https://api.certspotter.com/v1/issuances?domain={}&include_subdomains=true"
-        ]
-    
-    async def scan_domain(self, domain):
-        async with aiohttp.ClientSession() as session:
-            tasks = []
-            for log_url in self.ct_logs:
-                url = log_url.format(domain)
-                tasks.append(self.fetch_ct_data(session, url))
-            
-            results = await asyncio.gather(*tasks)
-            return self.parse_results(results)
-    
-    async def fetch_ct_data(self, session, url):
-        async with session.get(url) as response:
-            return await response.json()
-```
-
-## Performance Improvements
-
-### Parallel Processing Examples
-
-#### Modern Subdomain Enumeration
 ```bash
-#!/bin/bash
-# parallel_subdomain_enum.sh
-
-DOMAIN="$1"
-OUTPUT_DIR="parallel_enum_$(date +%Y%m%d_%H%M%S)"
-
-mkdir -p "$OUTPUT_DIR"
-cd "$OUTPUT_DIR"
-
-# Run multiple tools in parallel
-(
-    subfinder -d "$DOMAIN" -o subfinder_results.txt &
-    amass enum -passive -d "$DOMAIN" -o amass_results.txt &
-    chaos -d "$DOMAIN" -o chaos_results.txt &
-    wait
-)
-
-# Combine and deduplicate results
-cat *_results.txt | sort -u > all_subdomains.txt
-
-# Parallel live host detection
-cat all_subdomains.txt | httpx -silent -threads 50 > live_hosts.txt
-
-echo "Found $(wc -l < all_subdomains.txt) subdomains"
-echo "Found $(wc -l < live_hosts.txt) live hosts"
+go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@v2.17.0
+go install -v github.com/projectdiscovery/httpx/cmd/httpx@v1.13.1
+go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.11.1
 ```
 
-#### Async Python Implementation
-```python
-import asyncio
-import aiohttp
-import subprocess
-from concurrent.futures import ThreadPoolExecutor
+**Record what ran.** Save each tool's version with its results (`subfinder -version`,
+`nuclei -version`), so a change in results can be told apart from a change in tooling.
 
-class AsyncASMScanner:
-    def __init__(self, max_workers=50):
-        self.max_workers = max_workers
-        self.semaphore = asyncio.Semaphore(max_workers)
-    
-    async def scan_subdomain(self, session, subdomain):
-        async with self.semaphore:
-            try:
-                async with session.get(f"https://{subdomain}", 
-                                     timeout=10) as response:
-                    return {
-                        'subdomain': subdomain,
-                        'status': response.status,
-                        'title': await self.extract_title(response)
-                    }
-            except Exception as e:
-                return {'subdomain': subdomain, 'error': str(e)}
-    
-    async def bulk_scan(self, subdomains):
-        async with aiohttp.ClientSession() as session:
-            tasks = [self.scan_subdomain(session, sub) for sub in subdomains]
-            results = await asyncio.gather(*tasks, return_exceptions=True)
-            return results
+**Prefer published images to home-made ones.** ProjectDiscovery publishes images on Docker
+Hub (`projectdiscovery/subfinder`, `projectdiscovery/httpx`, `projectdiscovery/nuclei`) and
+SensePost publishes `ghcr.io/sensepost/gowitness`.
+[Docker Quickstart](../quick-reference/docker-quickstart.md) wraps them in shell functions.
+
+**Keep keys out of the pipeline definition.** Store API keys as CI secrets and write them
+into each tool's config file at run time: `~/.config/subfinder/provider-config.yaml` for
+subfinder and `~/.config/amass/datasources.yaml` for Amass.
+
+**Report changes, not totals.** A daily run that lists 3,000 hosts gets ignored. Compare each
+run with the last one and alert on what's new.
+[Change Tracking](../examples/change_tracking.md) shows how.
+
+Pipeline templates for GitHub Actions, GitLab CI and Jenkins are in
+[automation/ci-cd-templates](../automation/ci-cd-templates/).
+
+## Emerging Technologies
+
+**Shorter certificate lifetimes.** CA/Browser Forum ballot SC-081 cuts the maximum lifetime
+of public TLS certificates to 200 days from 15 March 2026, 100 days from 15 March 2027 and
+47 days from 15 March 2029. Expect more certificate transparency entries per host and more
+outages from failed renewals. Certificate expiry monitoring is now part of ASM, not an
+afterthought.
+
+```bash
+# Hosts whose certificate has already expired
+tlsx -l hosts.txt -expired -silent
+
+# Expiry date for every HTTPS host
+tlsx -l hosts.txt -json -silent | jq -r '[.host, .not_after] | @tsv'
 ```
+
+**Certificate transparency logs are changing format.** Newer logs use the static CT API
+(tiled logs such as Sunlight) rather than the original RFC 6962 API. Search services such
+as crt.sh and Cert Spotter handle this for you; tools that read logs directly need to
+support both.
+
+**Exposed AI services.** Self-hosted model servers and agent tooling are now a common
+finding: inference APIs, vector databases and Model Context Protocol (MCP) servers started
+for testing and left open to the internet, often without authentication. Include them in
+discovery for assets you're authorised to test:
+
+```bash
+# Ollama's API lists installed models, without authentication by default
+naabu -list hosts.txt -p 11434 -silent | httpx -path /api/tags -mc 200 -silent
+```
+
+**AI in the workflow.** Language models are useful for summarising large result sets and
+drafting reports. They are not reliable for scope decisions or for confirming a finding, so
+check everything they produce. Get the client's agreement before sending their data to a
+third-party model.
+
+**Kubernetes and containers.** Use Kubescape or `trivy k8s` for cluster posture, run with
+credentials you've been given. Most internet-facing Kubernetes exposure is still found the
+ordinary way: an open API server (port 6443) or dashboard turns up in port scans and in
+nuclei's `exposure` and `panel` templates.
+
+**IPv6.** More services listen only on IPv6. Ask for AAAA records during resolution
+(`dnsx -l subdomains.txt -aaaa -resp`), or IPv6-only hosts drop out of every later step.
 
 ## Best Practices for Modern ASM
 
-### 1. Tool Selection Criteria
-- **Active maintenance** - Regular updates and bug fixes
-- **Community support** - Active GitHub issues and discussions
-- **Performance** - Efficient resource usage
-- **Integration** - API support and pipeline compatibility
-- **Accuracy** - Low false positive rates
-
-### 2. Modern Scanning Strategies
-- **Distributed scanning** across multiple VPS/cloud instances
-- **Time-based rotation** to avoid detection
-- **API-first approach** for better integration
-- **Container-based** for consistency and scalability
-
-### 3. Data Management
-- **Structured output** (JSON/CSV) for analysis
-- **Database integration** for historical tracking
-- **API endpoints** for result consumption
-- **Automated reporting** with modern visualization
-
-Remember: Always verify tool authenticity and check for the latest versions before use. The security tool landscape evolves rapidly, and staying current is essential for effective ASM.
+1. **Choose maintained tools.** Look for a release in the last year, issues that get
+   answers, and documented output formats. Check again every year: the retired tools
+   above were standard choices a few years ago.
+2. **Pin and record versions** in anything that runs on a schedule.
+3. **Use structured output.** JSON Lines from each tool, joined with `jq`, survives
+   format changes better than parsing human-readable text.
+4. **Don't trust empty results.** Data sources fail quietly. subfinder reports "Found 0
+   subdomains" when crt.sh returns an error; run with `-v` to see why.
+5. **Stay inside scope and rate limits.** Keep a scope file, filter every target list
+   against it, and use each tool's rate limit (`-rl` in subfinder, httpx and nuclei).
+   See [Security Considerations](security_considerations.md).
+6. **Keep secrets in config files** with `0600` permissions, never in scripts or on the
+   command line, where they end up in shell history and CI logs.

@@ -44,8 +44,8 @@
     {
       "slug": "modern-tools",
       "file": "resources/modern_tools_update.md",
-      "title": "Modern Tooling Update",
-      "description": "Where the ASM tooling landscape has moved, and how to integrate newer tools into an existing workflow.",
+      "title": "Tooling Changes and Migrations",
+      "description": "Current releases, breaking changes in Amass 5, Nuclei 3 and gowitness 3, retired tools and their replacements.",
       "category": "Go Deeper",
       "order": 2
     },
@@ -53,7 +53,7 @@
       "slug": "screenshot-tools",
       "file": "tools/screenshots.md",
       "title": "Screenshot & Visual Recon Tools",
-      "description": "GoWitness, EyeWitness, and Aquatone — bulk screenshotting for visual triage, reporting, and change detection.",
+      "description": "GoWitness and EyeWitness — bulk screenshotting for visual triage, reporting, and change detection.",
       "category": "Go Deeper",
       "order": 3
     },

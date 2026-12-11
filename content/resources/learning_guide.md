@@ -198,7 +198,7 @@ Twelve modules in three tracks, from your first passive scan to running ASM as a
 **Resources:**
 - [Recon Tools - Advanced Techniques](../tools/recon_tools.md)
 - [Cloud Enumeration Tools](../tools/cloud_enum_tools.md)
-- [Modern Tools Update](modern_tools_update.md)
+- [Tooling Changes and Migrations](modern_tools_update.md)
 
 **Hands-On Activities:**
 1. **Advanced Amass Configuration** (60 min)
@@ -333,7 +333,7 @@ Twelve modules in three tracks, from your first passive scan to running ASM as a
 
 **Resources:**
 - [Building Your Own ASM Stack - Advanced](../guides/building_your_own_asm_stack.md)
-- [Modern Tools - Enterprise Deployment](modern_tools_update.md#modern-workflow-integration)
+- [Tooling Changes - Workflow Integration](modern_tools_update.md#modern-workflow-integration)
 
 **Hands-On Activities:**
 1. **Architecture Design** (180 min)
@@ -363,7 +363,7 @@ Twelve modules in three tracks, from your first passive scan to running ASM as a
 - Implement novel reconnaissance techniques
 
 **Resources:**
-- [Modern Tools - Emerging Technologies](modern_tools_update.md#emerging-technologies)
+- [Tooling Changes - Emerging Technologies](modern_tools_update.md#emerging-technologies)
 - [Security Considerations - Tool Development](security_considerations.md#tool-specific-security-configurations)
 
 **Hands-On Activities:**
@@ -399,7 +399,7 @@ Twelve modules in three tracks, from your first passive scan to running ASM as a
 
 **Resources:**
 - [Security Considerations - Compliance Frameworks](security_considerations.md#compliance-frameworks)
-- [Modern Tools - Best Practices](modern_tools_update.md#best-practices-for-modern-asm)
+- [Tooling Changes - Best Practices](modern_tools_update.md#best-practices-for-modern-asm)
 
 **Hands-On Activities:**
 1. **Program Strategy** (120 min)
