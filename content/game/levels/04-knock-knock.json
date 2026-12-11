@@ -1,0 +1,107 @@
+{
+  "slug": "knock-knock",
+  "number": 4,
+  "title": "Knock Knock",
+  "tagline": "Port scanning is loud. Aim it carefully.",
+  "briefing": "A web request only shows the website. **nmap** knocks on every port to find SSH, databases and admin services too.\n\nIt's also **noisy and active**, so read `scope.txt` first. Scanning a host that a vendor runs means scanning the vendor, which you're not allowed to do. The scope guard will stop you, and it costs a star.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dig",
+    "dnsx",
+    "nmap"
+  ],
+  "unlocks": [
+    "nmap"
+  ],
+  "par": 3,
+  "startWith": [
+    "www.bramblebean.example",
+    "shop.bramblebean.example",
+    "api.bramblebean.example",
+    "app.bramblebean.example",
+    "blog.bramblebean.example",
+    "support.bramblebean.example",
+    "staging-api.bramblebean.example",
+    "pumpkin.bramblebean.example",
+    "holiday.bramblebean.example",
+    "jenkins.bramblebean.example",
+    "dev.bramblebean.example"
+  ],
+  "files": {
+    "subs.txt": "www.bramblebean.example\nshop.bramblebean.example\napi.bramblebean.example\napp.bramblebean.example\nblog.bramblebean.example\nsupport.bramblebean.example\nstaging-api.bramblebean.example\npumpkin.bramblebean.example\nholiday.bramblebean.example\njenkins.bramblebean.example\ndev.bramblebean.example\n"
+  },
+  "objectives": [
+    {
+      "id": "scope",
+      "text": "Read the rules of engagement",
+      "xp": 10,
+      "goal": {
+        "type": "read",
+        "file": "scope.txt"
+      },
+      "hint": "cat scope.txt",
+      "command": "cat scope.txt"
+    },
+    {
+      "id": "scan-staging",
+      "text": "Scan staging-api for services",
+      "xp": 40,
+      "goal": {
+        "type": "scan",
+        "host": "staging-api.bramblebean.example"
+      },
+      "hint": "-sV asks nmap to identify each service's version.",
+      "command": "nmap -sV staging-api.bramblebean.example"
+    },
+    {
+      "id": "scan-www",
+      "text": "Scan www and explain the extra ports",
+      "xp": 20,
+      "goal": {
+        "type": "scan",
+        "host": "www.bramblebean.example"
+      },
+      "hint": "Same command, different host.",
+      "command": "nmap -sV www.bramblebean.example"
+    },
+    {
+      "id": "calls",
+      "text": "Judge what the scans found",
+      "xp": 20,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Click a scanned host to make your call."
+    }
+  ],
+  "calls": [
+    {
+      "host": "staging-api.bramblebean.example",
+      "verdict": "finding",
+      "after": "scan",
+      "xp": 40,
+      "why": "PostgreSQL on port 5432 is open to the whole internet. Databases belong behind a firewall; exposed ones get brute-forced within hours."
+    },
+    {
+      "host": "www.bramblebean.example",
+      "verdict": "fine",
+      "after": "scan",
+      "xp": 20,
+      "why": "Ports 8080 and 8443 answer as 'cloudflare': that's Cloudflare's edge, which listens on those ports for every site it fronts. Not Bramblebean's servers."
+    }
+  ],
+  "solution": [
+    "cat scope.txt",
+    "nmap -sV staging-api.bramblebean.example",
+    "nmap -sV www.bramblebean.example"
+  ],
+  "debrief": "Active tools touch the target, so scope matters. A CNAME to a vendor is a sign to keep your scanner off it.\n\nThe website looked like a harmless debug page. The port scan showed the database behind it was exposed too. That's why ASM layers passive discovery, web probing and port scanning.",
+  "learnMore": [
+    {
+      "label": "Prioritise findings (lab)",
+      "href": "/labs/triage-prioritize-findings"
+    }
+  ],
+  "world": "bramblebean"
+}

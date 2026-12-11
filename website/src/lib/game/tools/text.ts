@@ -65,6 +65,9 @@ export const cat: CommandHandler = (args, ctx) => {
   if (bad) return fail(bad);
   const input = readInputs("cat", ctx, parsed.operands);
   if (!input) return nothingPiped("cat");
+  for (const s of input.sources) {
+    if (s.name !== "(standard input)") ctx.events.push({ type: "read", file: s.name.replace(/^(\.\/|~\/)/, "") });
+  }
   const lines = input.sources.flatMap((s) => s.lines);
   const out = parsed.opts.has("n")
     ? lines.map((l, i) => `${String(i + 1).padStart(6, " ")}\t${l}`)

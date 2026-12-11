@@ -1,0 +1,87 @@
+{
+  "slug": "lights-on",
+  "number": 1,
+  "title": "Lights On",
+  "tagline": "Find every host Bramblebean forgot it had.",
+  "briefing": "Bramblebean Coffee (a fictional company) thinks it runs **four** internet-facing hosts. Their list is in `asset-register.csv`.\n\nYour first tool is **subfinder**. It asks public datasets (certificate logs, passive DNS) which names exist, so Bramblebean never sees you looking. Every host you reveal lights up on the map. Hosts that aren't on their list are **shadow assets**, worth bonus XP.",
+  "tools": [
+    "subfinder"
+  ],
+  "unlocks": [
+    "subfinder"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "read-register",
+      "text": "Read the client's asset register",
+      "xp": 10,
+      "goal": {
+        "type": "read",
+        "file": "asset-register.csv"
+      },
+      "hint": "Files are printed with cat.",
+      "command": "cat asset-register.csv"
+    },
+    {
+      "id": "discover",
+      "text": "Reveal every subdomain with subfinder",
+      "xp": 50,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "www.bramblebean.example",
+          "shop.bramblebean.example",
+          "api.bramblebean.example",
+          "app.bramblebean.example",
+          "blog.bramblebean.example",
+          "support.bramblebean.example",
+          "staging-api.bramblebean.example",
+          "pumpkin.bramblebean.example",
+          "holiday.bramblebean.example",
+          "jenkins.bramblebean.example",
+          "dev.bramblebean.example"
+        ],
+        "via": "passive"
+      },
+      "hint": "subfinder needs the domain: -d bramblebean.example. Add -silent to print just the names.",
+      "command": "subfinder -d bramblebean.example -silent"
+    },
+    {
+      "id": "save",
+      "text": "Save the list to subs.txt for the next level",
+      "xp": 20,
+      "goal": {
+        "type": "file",
+        "name": "subs.txt",
+        "contains": [
+          "www.bramblebean.example",
+          "shop.bramblebean.example",
+          "api.bramblebean.example",
+          "app.bramblebean.example",
+          "blog.bramblebean.example",
+          "support.bramblebean.example",
+          "staging-api.bramblebean.example",
+          "pumpkin.bramblebean.example",
+          "holiday.bramblebean.example",
+          "jenkins.bramblebean.example",
+          "dev.bramblebean.example"
+        ]
+      },
+      "hint": "Send output to a file with > subs.txt, or use subfinder's own -o subs.txt.",
+      "command": "subfinder -d bramblebean.example -silent -o subs.txt"
+    }
+  ],
+  "solution": [
+    "cat asset-register.csv",
+    "subfinder -d bramblebean.example -silent -o subs.txt"
+  ],
+  "debrief": "Four hosts on the register, **eleven** in the wild. That gap is what attack surface management exists to close: you can't protect what you don't know about.\n\nNote that subfinder sent nothing to Bramblebean. Passive discovery reads what the internet already knows.",
+  "learnMore": [
+    {
+      "label": "Subdomain enumeration",
+      "href": "/tools"
+    }
+  ],
+  "world": "bramblebean"
+}

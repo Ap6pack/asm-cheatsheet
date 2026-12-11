@@ -56,7 +56,7 @@ export function resolve(world: GameWorld, name: string): Resolution {
 /** Names passive sources know about: CT logs plus passive DNS datasets. */
 export function passiveSubdomains(world: GameWorld): string[] {
   return world.hosts
-    .filter((h) => h.passiveDns || (h.certificates?.length ?? 0) > 0)
+    .filter((h) => !h.ctOnly && (h.passiveDns || (h.certificates?.length ?? 0) > 0))
     .map((h) => h.name);
 }
 

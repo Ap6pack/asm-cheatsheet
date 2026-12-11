@@ -23,6 +23,8 @@ import {
   extractLabs,
   extractReferencePages,
 } from './extractors';
+import { extractGameLevels, extractGameWorlds } from './game';
+import type { GameLevel, GameWorld } from '../game/types';
 
 // Simple in-memory cache
 let modulesCache: LearningModule[] | null = null;
@@ -36,6 +38,22 @@ let guidesCache: Guide[] | null = null;
 let labsCache: Lab[] | null = null;
 let referencePagesCache: ReferencePage[] | null = null;
 let searchEntriesCache: SearchEntry[] | null = null;
+let gameWorldsCache: GameWorld[] | null = null;
+let gameLevelsCache: GameLevel[] | null = null;
+
+export async function getGameWorlds(): Promise<GameWorld[]> {
+  if (!gameWorldsCache) gameWorldsCache = extractGameWorlds();
+  return gameWorldsCache;
+}
+
+export async function getGameLevels(): Promise<GameLevel[]> {
+  if (!gameLevelsCache) gameLevelsCache = extractGameLevels(await getGameWorlds());
+  return gameLevelsCache;
+}
+
+export async function getGameLevelBySlug(slug: string): Promise<GameLevel | null> {
+  return (await getGameLevels()).find((l) => l.slug === slug) ?? null;
+}
 
 export async function getAllModules(): Promise<LearningModule[]> {
   if (!modulesCache) {
@@ -317,4 +335,6 @@ export function clearCache(): void {
   labsCache = null;
   referencePagesCache = null;
   searchEntriesCache = null;
+  gameWorldsCache = null;
+  gameLevelsCache = null;
 }

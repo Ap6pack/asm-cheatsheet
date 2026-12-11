@@ -1,0 +1,435 @@
+{
+  "id": "bramblebean",
+  "name": "Bramblebean Coffee",
+  "tagline": "A fictional coffee chain with a loyalty app, an online shop and more servers than it knows about.",
+  "rootDomain": "bramblebean.example",
+  "fictional": true,
+  "clock": "2026-12-07T08:47:00Z",
+  "files": {
+    "README.txt": "Welcome, analyst.\n\nBramblebean Coffee (fictional) hired us to map everything they expose to the internet.\nTheir own list is in asset-register.csv. What you are allowed to touch is in scope.txt.\n\nType help to see your tools. Start with: cat asset-register.csv\n",
+    "asset-register.csv": "hostname,owner,environment,notes\nwww.bramblebean.example,Marketing,production,Main website (behind Cloudflare)\nshop.bramblebean.example,E-commerce,production,Online store (Shopify)\napi.bramblebean.example,Engineering,production,Bean Rewards API\napp.bramblebean.example,Engineering,production,Bean Rewards web app\n",
+    "scope.txt": "Authorised scope: Bramblebean Coffee external assessment\n\nIN SCOPE\n  *.bramblebean.example: discovery, DNS lookups, normal web requests\n  Port scanning: ONLY hosts Bramblebean runs on its own servers\n\nOUT OF SCOPE for scanning\n  Hosts that point (CNAME) at a third party: Shopify, Zendesk, AWS S3 ...\n  Scanning them would hit the vendor's servers, not Bramblebean's.\n"
+  },
+  "apex": {
+    "mx": [
+      "1 smtp.google.com"
+    ],
+    "txt": [
+      "v=spf1 include:_spf.google.com include:servers.mcsv.net ~all"
+    ],
+    "ns": [
+      "ns1.bramblebean.example",
+      "ns2.bramblebean.example"
+    ],
+    "a": [
+      "198.51.100.10"
+    ]
+  },
+  "hosts": [
+    {
+      "name": "www.bramblebean.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-10-30",
+          "issuer": "C=US, O=Google Trust Services, CN=WE1",
+          "names": [
+            "www.bramblebean.example",
+            "bramblebean.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.10",
+          "198.51.100.11"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Bramblebean Coffee | Small-batch roasters",
+        "tech": [
+          "Cloudflare",
+          "Next.js",
+          "HSTS"
+        ],
+        "server": "cloudflare"
+      },
+      "ports": [
+        {
+          "port": 80,
+          "service": "http",
+          "version": "cloudflare"
+        },
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/https",
+          "version": "cloudflare"
+        },
+        {
+          "port": 8080,
+          "service": "http-proxy",
+          "version": "cloudflare"
+        },
+        {
+          "port": 8443,
+          "service": "https-alt",
+          "serviceV": "ssl/https-alt",
+          "version": "cloudflare"
+        }
+      ]
+    },
+    {
+      "name": "shop.bramblebean.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-11-02",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Shopify",
+      "dns": {
+        "cname": "shops.myshopify.com",
+        "targetA": [
+          "192.0.2.70"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Bramblebean Shop",
+        "tech": [
+          "Shopify",
+          "Cloudflare"
+        ],
+        "server": "cloudflare"
+      },
+      "ports": [
+        {
+          "port": 80,
+          "service": "http"
+        },
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "api.bramblebean.example",
+      "certificates": [
+        {
+          "issued": "2026-10-15",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.20"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 401,
+        "title": "401 Authorization Required",
+        "tech": [
+          "Nginx:1.26.2"
+        ],
+        "server": "nginx/1.26.2"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "nginx 1.26.2"
+        }
+      ]
+    },
+    {
+      "name": "app.bramblebean.example",
+      "certificates": [
+        {
+          "issued": "2026-10-15",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.21"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Bean Rewards",
+        "tech": [
+          "React",
+          "Nginx:1.26.2"
+        ],
+        "server": "nginx/1.26.2"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "nginx 1.26.2"
+        }
+      ]
+    },
+    {
+      "name": "blog.bramblebean.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-11-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.33"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "The Bramblebean Blog",
+        "tech": [
+          "WordPress:6.7.1",
+          "PHP:8.2.26",
+          "Apache HTTP Server:2.4.62"
+        ],
+        "server": "Apache/2.4.62 (Debian)"
+      },
+      "ports": [
+        {
+          "port": 80,
+          "service": "http",
+          "version": "Apache httpd 2.4.62 ((Debian))"
+        },
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "Apache httpd 2.4.62 ((Debian))"
+        }
+      ]
+    },
+    {
+      "name": "support.bramblebean.example",
+      "certificates": [
+        {
+          "issued": "2026-10-01",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Zendesk",
+      "dns": {
+        "cname": "bramblebean.zendesk.com",
+        "targetA": [
+          "192.0.2.80"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Bramblebean Help Center",
+        "tech": [
+          "Zendesk",
+          "Cloudflare"
+        ],
+        "server": "cloudflare"
+      },
+      "ports": [
+        {
+          "port": 80,
+          "service": "http"
+        },
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "staging-api.bramblebean.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-05-12",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        },
+        {
+          "issued": "2026-07-11",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        },
+        {
+          "issued": "2026-09-09",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        },
+        {
+          "issued": "2026-11-08",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.41"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Bean Rewards API — DEBUG MODE",
+        "tech": [
+          "Flask:2.0.1",
+          "Python:3.9.2"
+        ],
+        "server": "Werkzeug/2.0.1 Python/3.9.2",
+        "body": "<!doctype html>\n<html><head><title>Bean Rewards API — DEBUG MODE</title></head>\n<body>\n<h1>Bean Rewards API (staging)</h1>\n<p>DEBUG=True. Interactive debugger enabled.</p>\n<pre>DATABASE_URL=postgresql://rewards:********@localhost:5432/rewards_staging</pre>\n<p>Routes: /api/v1/members /api/v1/points /console</p>\n</body></html>"
+      },
+      "ports": [
+        {
+          "port": 22,
+          "service": "ssh",
+          "version": "OpenSSH 8.2p1 Ubuntu 4ubuntu0.11 (Ubuntu Linux; protocol 2.0)"
+        },
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "Werkzeug httpd 2.0.1 (Python 3.9.2)"
+        },
+        {
+          "port": 5432,
+          "service": "postgresql",
+          "version": "PostgreSQL DB 9.6.0 or later"
+        }
+      ]
+    },
+    {
+      "name": "pumpkin.bramblebean.example",
+      "passiveDns": true,
+      "vendor": "AWS S3",
+      "dns": {
+        "cname": "pumpkin.bramblebean.example.s3-website-us-east-1.amazonaws.com",
+        "targetA": [
+          "192.0.2.90"
+        ]
+      },
+      "http": {
+        "scheme": "http",
+        "status": 200,
+        "title": "BrambleCoin Giveaway — Claim 500 BRMB!",
+        "server": "AmazonS3",
+        "body": "<!doctype html>\n<html><head><title>BrambleCoin Giveaway — Claim 500 BRMB!</title></head>\n<body>\n<h1>Bramblebean is giving away 500 BrambleCoin!</h1>\n<p>Connect your wallet to claim before midnight.</p>\n</body></html>"
+      }
+    },
+    {
+      "name": "holiday.bramblebean.example",
+      "passiveDns": true,
+      "vendor": "AWS S3",
+      "dns": {
+        "cname": "holiday.bramblebean.example.s3-website-us-east-1.amazonaws.com",
+        "targetA": [
+          "192.0.2.91"
+        ]
+      },
+      "http": {
+        "scheme": "http",
+        "status": 404,
+        "title": "404 Not Found",
+        "server": "AmazonS3",
+        "body": "<html>\n<head><title>404 Not Found</title></head>\n<body>\n<h1>404 Not Found</h1>\n<ul>\n<li>Code: NoSuchBucket</li>\n<li>Message: The specified bucket does not exist</li>\n<li>BucketName: holiday.bramblebean.example</li>\n</ul>\n</body>\n</html>"
+      }
+    },
+    {
+      "name": "jenkins.bramblebean.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-09-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.58"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Dashboard [Jenkins]",
+        "tech": [
+          "Jenkins:2.426.1",
+          "Java",
+          "Jetty:10.0.17"
+        ],
+        "server": "Jetty(10.0.17)"
+      },
+      "ports": [
+        {
+          "port": 22,
+          "service": "ssh",
+          "version": "OpenSSH 9.6p1 Ubuntu 3ubuntu13.5 (Ubuntu Linux; protocol 2.0)"
+        },
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "Jetty 10.0.17"
+        }
+      ]
+    },
+    {
+      "name": "dev.bramblebean.example",
+      "certificates": [
+        {
+          "issued": "2024-03-02",
+          "issuer": "C=US, O=Let's Encrypt, CN=R3"
+        }
+      ],
+      "dns": {
+        "nxdomain": true
+      }
+    },
+    {
+      "name": "beanpay.bramblebean.example",
+      "ctOnly": true,
+      "certificates": [
+        {
+          "issued": "2026-12-06",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.62"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "BeanPay | Merchant Login",
+        "tech": [
+          "Express",
+          "Node.js"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "Node.js Express framework"
+        }
+      ]
+    }
+  ]
+}

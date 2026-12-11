@@ -21,6 +21,20 @@ export interface CommandResult {
   clear?: boolean;
 }
 
+/**
+ * What a command did to the game world, beyond its text output. The level
+ * engine turns these into map changes, objectives and rewards.
+ */
+export type GameEvent =
+  | { type: "read"; file: string }
+  | { type: "discover"; hosts: string[]; via: "passive" | "ct" }
+  | { type: "probe"; host: string }
+  | { type: "resolve"; host: string }
+  | { type: "scan"; host: string }
+  | { type: "scope-block"; host: string }
+  | { type: "pipeline"; tools: string[] }
+  | { type: "easter-egg"; id: string };
+
 export interface ShellState {
   /** The analyst's home directory: file name → contents. */
   files: Record<string, string>;
@@ -32,6 +46,8 @@ export interface ShellState {
   commandCount: number;
   /** Hosts the scope guard refused to scan, in order. */
   scopeBlocks: string[];
+  /** Tools this level allows, or null for every tool. */
+  allowedTools: string[] | null;
 }
 
 export interface ShellContext {
@@ -45,6 +61,8 @@ export interface ShellContext {
   now: Date;
   /** The whole command line as typed, for tools that echo it. */
   commandLine: string;
+  /** Events this command line produced; tools push onto it. */
+  events: GameEvent[];
 }
 
 export type CommandHandler = (
