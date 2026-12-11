@@ -6,6 +6,12 @@ import { AppShell } from "@/components/layout/app-shell";
 import { ServiceWorkerProvider } from "@/components/layout/sw-provider";
 import { Analytics } from "@/components/layout/analytics";
 import { SITE_URL } from "@/lib/site";
+import { SITE_IMAGE_PATH, ogImage } from "@/lib/og/paths";
+
+const siteImage = ogImage(
+  SITE_IMAGE_PATH,
+  "ASM Cheatsheet — Attack Surface Management reference, learning path, and interactive labs"
+);
 
 const inter = Inter({
   subsets: ["latin"],
@@ -38,12 +44,14 @@ export const metadata: Metadata = {
     title: "ASM Cheatsheet - Attack Surface Management Reference",
     description:
       "Interactive Attack Surface Management reference with tools, commands, workflows, and a structured learning path.",
+    images: [siteImage],
   },
   twitter: {
     card: "summary_large_image",
     title: "ASM Cheatsheet",
     description:
       "Interactive Attack Surface Management reference with tools, commands, workflows, and a structured learning path.",
+    images: [siteImage],
   },
   manifest: "/manifest.json",
   robots: {

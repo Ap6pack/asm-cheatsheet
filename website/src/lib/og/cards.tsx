@@ -4,11 +4,10 @@ import type { ContainmentTier } from "@/lib/labs/break-the-chain";
 /**
  * Open Graph preview images for labs and shared results, rendered at build
  * time (the site is a static export). They follow the site-wide card in
- * app/opengraph-image.tsx: near-black background and a red accent rule.
+ * app/og/site.png/route.tsx: near-black background and a red accent rule.
  */
 
 export const OG_SIZE = { width: 1200, height: 630 };
-export const OG_CONTENT_TYPE = "image/png";
 
 const BG = "#0a0d12";
 const CARD = "#111827";
