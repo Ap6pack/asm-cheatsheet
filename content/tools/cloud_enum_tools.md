@@ -224,20 +224,11 @@ scout aws --list-services
 
 **Installation:**
 ```bash
-# Clone repository
-git clone https://github.com/RhinoSecurityLabs/pacu.git
-cd pacu
-pip3 install -r requirements.txt
-
-# Install Pacu
-python3 install.py
+pipx install pacu
 ```
 
-**Basic Usage:**
-```bash
-# Start Pacu
-python3 pacu.py
-
+**Basic Usage:** run `pacu`, then use its console:
+```text
 # Create new session
 Pacu (no session) > new_session session_name
 
@@ -255,7 +246,7 @@ Pacu (session_name) > run module_name
 ```
 
 **Common Modules:**
-```bash
+```text
 # AWS account enumeration
 run iam__enum_users_roles_policies_groups
 
@@ -279,18 +270,18 @@ run iam__privesc_scan
 ```
 
 **Session Management:**
-```bash
+```text
 # List sessions
 list_sessions
 
 # Switch session
 swap_session session_name
 
-# Export session data
-export_keys
+# Import keys from an AWS CLI profile
+import_keys profile_name
 
-# Import session data
-import_keys
+# Export the session's keys to an AWS CLI profile
+export_keys
 ```
 
 ## S3 Bucket Tools

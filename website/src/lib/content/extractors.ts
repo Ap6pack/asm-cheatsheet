@@ -683,7 +683,7 @@ export function extractCaseStudies(): CaseStudy[] {
           break;
         }
         // Also stop at the index table heading
-        if (lines[i].match(/^##\s+📋/)) {
+        if (/^##\s+Case Study Index/.test(lines[i])) {
           break;
         }
         csLines.push(lines[i]);
@@ -889,7 +889,7 @@ export function extractTools(): Tool[] {
         }
       }
 
-      // Detect H3 tool: ### Amass or ## 🔍 CloudEnum (for cloud_enum_tools.md, some tools are H2)
+      // Detect H3 tool: ### Amass or ## CloudEnum (for cloud_enum_tools.md, some tools are H2)
       const toolH3Match = line.match(/^###\s+(.+)$/);
       const toolH2WithToolMatch =
         !toolH3Match && line.match(/^##\s+(.+)$/);
