@@ -8,8 +8,8 @@ This project teaches responsible disclosure, so it owes you a way to practise it
 
 Report privately through either channel:
 
-1. **GitHub Security Advisories** (preferred) — [open a draft advisory](https://github.com/Ap6pack/asm-cheatsheet/security/advisories/new). This keeps the report private until a fix ships.
-2. **Email** — security contact listed on the [maintainer's GitHub profile](https://github.com/Ap6pack).
+1. **GitHub Security Advisories** (preferred): [open a draft advisory](https://github.com/Ap6pack/asm-cheatsheet/security/advisories/new). This keeps the report private until a fix ships.
+2. **Email**: use the security contact on the [maintainer's GitHub profile](https://github.com/Ap6pack).
 
 Please include:
 

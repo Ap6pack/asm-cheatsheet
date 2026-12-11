@@ -1,0 +1,146 @@
+# Architecture
+
+This document explains how ASM Cheatsheet is put together: where content
+lives, how it becomes pages, and what keeps it correct. Read it before making
+structural changes to `content/` or `website/`.
+
+## Design principles
+
+1. **Content is the source of truth.** Every module, tool, command, workflow,
+   lab and quiz is a Markdown or JSON file in `content/`. The website renders
+   that content and adds nothing to it, so the material can also be read
+   directly on GitHub.
+2. **Static by default.** The site is a fully static export (`output: "export"`).
+   There is no server, database or user account.
+3. **Private by design.** Learner progress, bookmarks and preferences are
+   stored in the browser's `localStorage`. Analytics are optional, cookieless
+   and turned off unless configured.
+4. **Fail the build, not the reader.** Malformed content stops CI with a
+   specific error rather than quietly dropping a page from the site.
+
+## System overview
+
+```text
+content/*.md, *.json
+        │
+        ▼
+website/src/lib/content/extractors.ts   ← parse Markdown (remark) and validate JSON
+        │
+        ▼
+website/src/lib/content/loader.ts       ← cached accessors used by pages and scripts
+        │
+        ├──► website/src/app/**          ← statically generated routes
+        ├──► scripts/generate-search-data.ts ─► public/search-data.json, public/sitemap.xml, public/scripts/
+        └──► scripts/validate-content.ts ─► CI gate
+```
+
+## Content model
+
+| Content type | Source | Route | Extractor |
+|---|---|---|---|
+| Learning modules | `resources/learning_guide.md` | `/learn/[slug]` | `extractModules` |
+| Module quizzes | `quizzes/module-N.json` | rendered on `/learn/module-N` | `extractQuizzes` |
+| Commands | `resources/command_cheatsheet.md` | `/commands` | `extractCommands` |
+| Tools | `tools/recon_tools.md`, `tools/cloud_enum_tools.md`, `tools/modern_tools.md` | `/tools/[slug]` | `extractTools` |
+| Workflows | `examples/practical_workflows.md` | `/workflows/[slug]` | `extractWorkflows` |
+| Scenarios | `quick-reference/scenario-cards.md` | `/scenarios/[slug]` | `extractScenarios` |
+| Case studies | `examples/case_studies.md` | `/case-studies/[slug]` | `extractCaseStudies` |
+| Guides | `guides/*.md` | `/guides/[slug]` | `extractGuides` |
+| Labs | `labs/*.json` | `/labs/[slug]` | `extractLabs` |
+| Reference pages | listed in `reference-pages.json` | `/reference/[slug]` | `extractReferencePages` |
+
+Markdown files that hold several items (modules, commands, workflows and so
+on) are split on their heading structure. **Changing a heading in one of these
+files can change the site's structure**, which is why `pnpm validate:content`
+must pass on every content change.
+
+### Labs
+
+Labs are a discriminated union on `kind`:
+
+- `incident-replay` (the default) replays an intrusion timeline. The learner
+  then places a limited budget of controls to break the chain.
+- `triage` shows tool output in evidence panels and asks the learner to make
+  the calls a real assessment requires.
+
+Real-incident labs must cite public sources, and any headline figure must be
+quoted from one of those sources. The validator enforces this. The full schema
+is documented in [content/labs/README.md](../content/labs/README.md).
+
+### Reference pages
+
+Long-form Markdown that is not otherwise structured is published by adding an
+entry to `content/reference-pages.json`:
+
+```json
+{
+  "slug": "change-tracking",
+  "file": "examples/change_tracking.md",
+  "title": "Change Tracking",
+  "description": "One sentence used on the index page and in metadata.",
+  "category": "Go Deeper",
+  "order": 1
+}
+```
+
+Slugs must be unique and the file must exist. Both rules are checked in CI.
+
+### Links between content files
+
+Authors write ordinary relative links (`../tools/recon_tools.md#amass`).
+`website/src/lib/content/markdown.ts` rewrites each link:
+
+- to the matching site route, if the target file is published;
+- otherwise to the file on GitHub, so the link still works on the site.
+
+Headings get GitHub-style ids, so in-page anchors work the same in both places.
+
+## Website
+
+| Path | Responsibility |
+|---|---|
+| `src/app/` | Routes (Next.js App Router). Every dynamic route uses `generateStaticParams` and `generateMetadata`. |
+| `src/app/og/` | Open Graph images, generated at build time |
+| `src/components/` | UI, grouped by feature (`labs/`, `learning/`, `search/`, ...) and shared primitives (`ui/`) |
+| `src/lib/content/` | Parsing, validation, link rewriting and the search index |
+| `src/lib/labs/` | Replay and Break-the-Chain simulation logic, kept separate from React |
+| `src/lib/stores/` | Zustand stores persisted to `localStorage` (progress, bookmarks, preferences) |
+| `public/sw.js` | Service worker that serves an offline fallback |
+
+### Generated files
+
+The `predev` and `prebuild` scripts run `scripts/generate-search-data.ts`,
+which writes the following files. They are not committed:
+
+- `public/search-data.json`, the client-side search index
+- `public/sitemap.xml`
+- `public/scripts/`, copies of `content/scripts/` served as downloads
+
+## Quality gates
+
+Every push and pull request runs [`.github/workflows/ci.yml`](../.github/workflows/ci.yml):
+
+| Check | Command |
+|---|---|
+| Type safety | `pnpm typecheck` |
+| Lint | `pnpm lint` |
+| Content schema and structure | `pnpm validate:content` |
+| Unit, component and content tests | `pnpm test` |
+| Production build | `pnpm build` |
+| End-to-end tests (Chromium) | `pnpm test:e2e` |
+
+Further automation:
+
+- **CodeQL** ([`codeql.yml`](../.github/workflows/codeql.yml)) runs static
+  analysis on the TypeScript and the Python automation scripts.
+- **Dependabot** ([`dependabot.yml`](../.github/dependabot.yml)) sends grouped
+  weekly npm updates and monthly GitHub Actions updates.
+
+## Deployment
+
+Vercel builds the site from `website/` and deploys `main` to production.
+Every pull request also gets a preview deployment. Because the output is
+static, rolling back means redeploying an earlier build.
+
+The only environment variables are optional. They are listed in
+[`website/.env.example`](../website/.env.example).
