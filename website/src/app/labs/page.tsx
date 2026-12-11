@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getAllLabs } from "@/lib/content/loader";
 import { DifficultyBadge } from "@/components/content/difficulty-badge";
 import { LabSolvedBadge } from "@/components/labs/lab-solved-badge";
+import { LabFigure } from "@/components/labs/lab-figure";
 import {
   Card,
   CardHeader,
@@ -68,6 +69,9 @@ export default async function LabsPage() {
                 <CardDescription>{lab.subtitle}</CardDescription>
               </CardHeader>
               <CardContent>
+                {lab.figure && (
+                  <LabFigure figure={lab.figure} className="mb-4" />
+                )}
                 <div className="flex items-center justify-between text-sm text-[var(--muted-foreground)]">
                   <div className="flex items-center gap-4">
                     <span className="flex items-center gap-1">

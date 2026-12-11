@@ -251,6 +251,27 @@ export interface LabSource {
 }
 
 /**
+ * One headline number for a real incident, shown on its lab card. It must be
+ * stated in a source the lab already cites: `sourceUrl` is the lab's `source`
+ * url or a link in its summary, and `quote` is the source's own wording, so a
+ * reviewer can find the number without trusting the card.
+ */
+export interface LabFigure {
+  /** The number as the card shows it, e.g. "700+" or "~17,600". */
+  value: string;
+  /** What the number counts, e.g. "attacker actions recovered". */
+  label: string;
+  sourceUrl: string;
+  /** The words in the source that state the number. */
+  quote: string;
+  /**
+   * Where in the source to find the quote, when it is not on the cited page
+   * itself, e.g. a court filing the case page links or a table row.
+   */
+  locator?: string;
+}
+
+/**
  * A defensive control for the "Break the Chain" mode. A control either severs
  * the attack chain at a specific node (breaksAtNode) — that node and everything
  * downstream of it becomes unreachable — or improves detection without cutting.
@@ -279,6 +300,8 @@ export interface LabBase {
   /** Real incidents cite a public source; fictional training labs omit it. */
   fictional: boolean;
   source?: LabSource;
+  /** Real incidents only, and only when a cited source states the number. */
+  figure?: LabFigure;
   disclaimer?: string;
   summary: string; // markdown overview
   lessons: string[];

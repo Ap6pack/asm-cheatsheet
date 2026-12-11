@@ -12,6 +12,7 @@ interface MutableLab {
   fictional: boolean;
   summary: string;
   source?: { label: string; url: string };
+  figure?: Record<string, unknown>;
   stages: { id: string; name: string }[];
   kind?: "incident-replay";
   phases: { id: string; label: string; total: number }[];
@@ -121,6 +122,54 @@ describe("validateLab", () => {
   });
 });
 
+describe("validateLab figure", () => {
+  const SOURCE = "https://example.test/report";
+  function realLab(): MutableLab {
+    const lab = makeValidLab();
+    lab.fictional = false;
+    lab.source = { label: "Report", url: SOURCE };
+    lab.summary = "See the [follow-up](https://example.test/follow-up).";
+    return lab;
+  }
+  const figure = (over: Record<string, unknown> = {}) => ({
+    value: "700+",
+    label: "buckets listed",
+    sourceUrl: SOURCE,
+    quote: "more than 700 buckets",
+    ...over,
+  });
+
+  it("accepts a figure from the lab's source", () => {
+    const lab = realLab();
+    lab.figure = figure();
+    expect(validateLab(lab, "t.json").figure?.value).toBe("700+");
+  });
+
+  it("accepts a figure from a source linked in the summary", () => {
+    const lab = realLab();
+    lab.figure = figure({ sourceUrl: "https://example.test/follow-up" });
+    expect(() => validateLab(lab, "t.json")).not.toThrow();
+  });
+
+  it("rejects a figure from a source the lab does not cite", () => {
+    const lab = realLab();
+    lab.figure = figure({ sourceUrl: "https://example.test/elsewhere" });
+    expect(() => validateLab(lab, "t.json")).toThrow(/already cites/);
+  });
+
+  it("rejects a figure without the source's wording", () => {
+    const lab = realLab();
+    lab.figure = figure({ quote: " " });
+    expect(() => validateLab(lab, "t.json")).toThrow(/figure\.quote/);
+  });
+
+  it("rejects a figure on a fictional lab", () => {
+    const lab = makeValidLab();
+    lab.figure = figure();
+    expect(() => validateLab(lab, "t.json")).toThrow(/real incidents only/);
+  });
+});
+
 describe("extractLabs (real content)", () => {
   const labs = extractLabs();
 
@@ -150,6 +199,17 @@ describe("extractLabs (real content)", () => {
     expect(getTotalActions(flagship!)).toBe(17613);
     expect(flagship!.fictional).toBe(false);
     expect(flagship!.source?.url).toContain("huggingface.co");
+  });
+
+  it("headline figures appear only where a cited source states them", () => {
+    const figures = Object.fromEntries(
+      labs.filter((l) => l.figure).map((l) => [l.slug, l.figure!.value])
+    );
+    expect(figures).toEqual({
+      "capital-one-ssrf-2019": "700+",
+      "frontier-lab-agent-intrusion-2026-07": "~17,600",
+      "zeabur-shared-cluster-2026-08": "3.2M",
+    });
   });
 
   it("every real (non-fictional) lab cites a source", () => {

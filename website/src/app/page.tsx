@@ -16,6 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { DifficultyBadge } from "@/components/content/difficulty-badge";
+import { LabFigure } from "@/components/labs/lab-figure";
 import type { Lab } from "@/lib/content/types";
 import {
   getAllModules,
@@ -146,6 +147,9 @@ export default async function Home() {
                   <p className="mt-1 flex-1 text-sm text-[var(--muted-foreground)]">
                     {lab.subtitle}
                   </p>
+                  {lab.figure && (
+                    <LabFigure figure={lab.figure} className="mt-3" />
+                  )}
                   <div className="mt-4 flex items-center justify-between text-sm">
                     <span className="flex items-center gap-1 text-[var(--muted-foreground)]">
                       <Clock className="h-3.5 w-3.5" />
