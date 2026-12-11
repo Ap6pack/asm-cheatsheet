@@ -1,392 +1,282 @@
-# GitHub Actions ASM Workflow
-# Enterprise-grade continuous attack surface monitoring
+# Scheduled attack surface monitoring with GitHub Actions.
+#
+# Discovers subdomains for the domains in scope/domains.txt, finds live web
+# services, runs a limited set of nuclei templates against them, and opens an
+# issue when something new turns up.
+#
+# Setup:
+#   1. Copy this file to .github/workflows/asm.yml in a PRIVATE repository.
+#   2. Commit scope/domains.txt: one domain per line, only domains you own or
+#      have written permission to test.
+#   3. Optional secrets: SUBFINDER_CHAOS_KEY, SUBFINDER_SECURITYTRAILS_KEY and
+#      SUBFINDER_VIRUSTOTAL_KEY for more subfinder sources, SLACK_WEBHOOK_URL for
+#      Slack alerts.
+#
+# Results are uploaded as workflow artifacts. Each run's subdomain list is also
+# saved in the Actions cache, so the next run can report what is new.
 
-name: ASM Security Pipeline
+name: Attack surface monitoring
 
 on:
   schedule:
-    # Run daily at 2 AM UTC
-    - cron: '0 2 * * *'
-  push:
-    branches: [ main, develop ]
-  pull_request:
-    branches: [ main ]
+    - cron: "17 3 * * *" # daily, 03:17 UTC
   workflow_dispatch:
-    inputs:
-      target_domain:
-        description: 'Domain to scan'
-        required: true
-        default: 'example.com'
-      scan_type:
-        description: 'Type of scan'
-        required: true
-        default: 'full'
-        type: choice
-        options:
-          - quick
-          - full
-          - deep
-          - continuous
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asm-monitoring
+  cancel-in-progress: false
 
 env:
-  SCAN_OUTPUT_DIR: asm-results
-  ARTIFACT_RETENTION_DAYS: 30
-  MAX_PARALLEL_JOBS: 5
+  # Pin tool versions so a new release can't change results between runs.
+  # Update them on purpose, and note it alongside the results.
+  SUBFINDER_VERSION: v2.17.0
+  DNSX_VERSION: v1.3.1
+  HTTPX_VERSION: v1.13.1
+  NUCLEI_VERSION: v3.11.1
+  RESULTS_DIR: results
 
 jobs:
-  # Job 1: Asset Discovery
-  discovery:
-    name: Asset Discovery
+  discover:
+    name: Discover assets
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    
     outputs:
-      subdomain_count: ${{ steps.count.outputs.subdomains }}
-      has_new_assets: ${{ steps.compare.outputs.has_new }}
-      
+      new_count: ${{ steps.compare.outputs.new_count }}
+      live_count: ${{ steps.probe.outputs.live_count }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v3
-        
-      - name: Setup ASM environment
-        uses: docker/setup-buildx-action@v2
-        
-      - name: Cache ASM tools
-        uses: actions/cache@v3
-        with:
-          path: |
-            ~/.cache/nuclei-templates
-            ~/.cache/amass
-          key: ${{ runner.os }}-asm-${{ hashFiles('**/requirements.txt') }}
-          
-      - name: Run subdomain discovery
-        id: discovery
+      - uses: actions/checkout@v7
+
+      - name: Check scope file
         run: |
-          docker run --rm \
-            -v ${{ github.workspace }}:/workspace \
-            -e DOMAIN=${{ github.event.inputs.target_domain || 'example.com' }} \
-            -e SHODAN_API_KEY=${{ secrets.SHODAN_API_KEY }} \
-            -e CENSYS_API_ID=${{ secrets.CENSYS_API_ID }} \
-            -e CENSYS_API_SECRET=${{ secrets.CENSYS_API_SECRET }} \
-            ghcr.io/asm-toolkit/scanner:latest \
-            bash -c '
-              mkdir -p /workspace/${{ env.SCAN_OUTPUT_DIR }}/discovery
-              
-              # Parallel subdomain discovery
-              {
-                subfinder -d "$DOMAIN" -all -silent
-                amass enum -passive -d "$DOMAIN" -silent
-                curl -s "https://crt.sh/?q=%.$DOMAIN&output=json" | jq -r ".[].name_value"
-              } | sort -u > /workspace/${{ env.SCAN_OUTPUT_DIR }}/discovery/subdomains.txt
-              
-              echo "::set-output name=count::$(wc -l < /workspace/${{ env.SCAN_OUTPUT_DIR }}/discovery/subdomains.txt)"
-            '
-            
-      - name: Compare with baseline
+          if [ ! -s scope/domains.txt ]; then
+            echo "::error::scope/domains.txt is missing or empty"
+            exit 1
+          fi
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Cache tool binaries
+        id: tools-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin
+          key: asm-tools-${{ runner.os }}-${{ env.SUBFINDER_VERSION }}-${{ env.DNSX_VERSION }}-${{ env.HTTPX_VERSION }}
+
+      - name: Install tools
+        if: steps.tools-cache.outputs.cache-hit != 'true'
+        run: |
+          go install -v "github.com/projectdiscovery/subfinder/v2/cmd/subfinder@${SUBFINDER_VERSION}"
+          go install -v "github.com/projectdiscovery/dnsx/cmd/dnsx@${DNSX_VERSION}"
+          go install -v "github.com/projectdiscovery/httpx/cmd/httpx@${HTTPX_VERSION}"
+
+      - name: Configure subfinder API keys
+        env:
+          CHAOS_KEY: ${{ secrets.SUBFINDER_CHAOS_KEY }}
+          SECURITYTRAILS_KEY: ${{ secrets.SUBFINDER_SECURITYTRAILS_KEY }}
+          VIRUSTOTAL_KEY: ${{ secrets.SUBFINDER_VIRUSTOTAL_KEY }}
+        run: |
+          config="$HOME/.config/subfinder/provider-config.yaml"
+          mkdir -p "$(dirname "$config")"
+          : > "$config"
+          chmod 600 "$config"
+          [ -n "$CHAOS_KEY" ] && printf 'chaos: ["%s"]\n' "$CHAOS_KEY" >> "$config"
+          [ -n "$SECURITYTRAILS_KEY" ] && printf 'securitytrails: ["%s"]\n' "$SECURITYTRAILS_KEY" >> "$config"
+          [ -n "$VIRUSTOTAL_KEY" ] && printf 'virustotal: ["%s"]\n' "$VIRUSTOTAL_KEY" >> "$config"
+          echo "Configured $(wc -l < "$config") subfinder provider(s)"
+
+      - name: Restore previous results
+        uses: actions/cache/restore@v6
+        with:
+          path: baseline
+          key: asm-baseline-${{ github.run_id }}
+          restore-keys: asm-baseline-
+
+      - name: Enumerate subdomains
+        run: |
+          mkdir -p "$RESULTS_DIR"
+          {
+            subfinder -version 2>&1 | tail -1
+            dnsx -version 2>&1 | tail -1
+            httpx -version 2>&1 | tail -1
+          } > "$RESULTS_DIR/tool-versions.txt"
+
+          subfinder -dL scope/domains.txt -all -silent -rl 10 \
+            | sort -u > "$RESULTS_DIR/subdomains.txt"
+
+          # Keep only names that resolve
+          dnsx -l "$RESULTS_DIR/subdomains.txt" -silent \
+            | sort -u > "$RESULTS_DIR/resolved.txt"
+
+          echo "Found $(wc -l < "$RESULTS_DIR/subdomains.txt") subdomains," \
+               "$(wc -l < "$RESULTS_DIR/resolved.txt") resolving"
+
+      - name: Compare with previous run
         id: compare
         run: |
-          if [ -f "baseline/subdomains.txt" ]; then
-            NEW_ASSETS=$(comm -13 <(sort baseline/subdomains.txt) <(sort ${{ env.SCAN_OUTPUT_DIR }}/discovery/subdomains.txt) | wc -l)
-            if [ "$NEW_ASSETS" -gt 0 ]; then
-              echo "::set-output name=has_new::true"
-              echo "🆕 Found $NEW_ASSETS new subdomains"
-            else
-              echo "::set-output name=has_new::false"
-            fi
+          if [ -f baseline/resolved.txt ]; then
+            comm -13 baseline/resolved.txt "$RESULTS_DIR/resolved.txt" > "$RESULTS_DIR/new.txt"
           else
-            echo "::set-output name=has_new::true"
+            echo "No previous run; everything counts as new this time"
+            cp "$RESULTS_DIR/resolved.txt" "$RESULTS_DIR/new.txt"
           fi
-          
-      - name: Upload discovery results
-        uses: actions/upload-artifact@v3
-        with:
-          name: discovery-results
-          path: ${{ env.SCAN_OUTPUT_DIR }}/discovery/
-          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+          echo "new_count=$(wc -l < "$RESULTS_DIR/new.txt")" >> "$GITHUB_OUTPUT"
 
-  # Job 2: Service Enumeration
-  enumeration:
-    name: Service Enumeration
-    needs: discovery
+      - name: Probe for web services
+        id: probe
+        run: |
+          httpx -l "$RESULTS_DIR/resolved.txt" -silent -rl 50 \
+            -status-code -title -tech-detect -json \
+            -o "$RESULTS_DIR/live.jsonl"
+          jq -r '.url' "$RESULTS_DIR/live.jsonl" | sort -u > "$RESULTS_DIR/live-urls.txt"
+          echo "live_count=$(wc -l < "$RESULTS_DIR/live-urls.txt")" >> "$GITHUB_OUTPUT"
+
+      - name: Save results as the next baseline
+        run: |
+          mkdir -p baseline
+          cp "$RESULTS_DIR/resolved.txt" baseline/resolved.txt
+
+      - uses: actions/cache/save@v6
+        with:
+          path: baseline
+          key: asm-baseline-${{ github.run_id }}
+
+      - name: Write summary
+        run: |
+          {
+            echo "## Discovery"
+            echo
+            echo "| | Count |"
+            echo "|---|---|"
+            echo "| Subdomains found | $(wc -l < "$RESULTS_DIR/subdomains.txt") |"
+            echo "| Resolving | $(wc -l < "$RESULTS_DIR/resolved.txt") |"
+            echo "| New since last run | $(wc -l < "$RESULTS_DIR/new.txt") |"
+            echo "| Live web services | $(wc -l < "$RESULTS_DIR/live-urls.txt") |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: discovery
+          path: ${{ env.RESULTS_DIR }}/
+          retention-days: 30
+
+  scan:
+    name: Check for known issues
+    needs: discover
+    if: needs.discover.outputs.live_count != '0'
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    
-    strategy:
-      matrix:
-        batch: [1, 2, 3, 4, 5]
-      max-parallel: ${{ fromJSON(env.MAX_PARALLEL_JOBS) }}
-      
+    outputs:
+      finding_count: ${{ steps.count.outputs.finding_count }}
     steps:
-      - name: Download discovery results
-        uses: actions/download-artifact@v3
+      - uses: actions/download-artifact@v8
         with:
-          name: discovery-results
-          path: discovery/
-          
-      - name: Split workload
-        run: |
-          TOTAL_LINES=$(wc -l < discovery/subdomains.txt)
-          BATCH_SIZE=$((TOTAL_LINES / 5 + 1))
-          split -l $BATCH_SIZE discovery/subdomains.txt batch_
-          mv batch_${{ matrix.batch }} current_batch.txt || touch current_batch.txt
-          
-      - name: Enumerate services
-        run: |
-          docker run --rm \
-            -v ${{ github.workspace }}:/workspace \
-            ghcr.io/asm-toolkit/scanner:latest \
-            bash -c '
-              mkdir -p /workspace/${{ env.SCAN_OUTPUT_DIR }}/enumeration
-              
-              # Check live hosts
-              cat /workspace/current_batch.txt | \
-                httpx -silent -status-code -title -tech-detect -json \
-                > /workspace/${{ env.SCAN_OUTPUT_DIR }}/enumeration/live_hosts_${{ matrix.batch }}.json
-              
-              # Port scanning
-              cat /workspace/current_batch.txt | \
-                dnsx -silent -a -resp | cut -d" " -f2 | \
-                naabu -silent -top-ports 1000 \
-                > /workspace/${{ env.SCAN_OUTPUT_DIR }}/enumeration/ports_${{ matrix.batch }}.txt
-            '
-            
-      - name: Upload enumeration results
-        uses: actions/upload-artifact@v3
-        with:
-          name: enumeration-results-${{ matrix.batch }}
-          path: ${{ env.SCAN_OUTPUT_DIR }}/enumeration/
-          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+          name: discovery
+          path: ${{ env.RESULTS_DIR }}
 
-  # Job 3: Vulnerability Scanning
-  vulnerability-scan:
-    name: Vulnerability Scanning
-    needs: enumeration
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    
-    steps:
-      - name: Download all enumeration results
-        uses: actions/download-artifact@v3
+      - uses: actions/setup-go@v7
         with:
-          path: enumeration/
-          
-      - name: Consolidate results
+          go-version: stable
+          cache: false
+
+      - name: Install nuclei
+        run: go install -v "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@${NUCLEI_VERSION}"
+
+      - name: Run nuclei
         run: |
-          mkdir -p ${{ env.SCAN_OUTPUT_DIR }}/consolidated
-          find enumeration/ -name "live_hosts_*.json" -exec cat {} \; > ${{ env.SCAN_OUTPUT_DIR }}/consolidated/all_live_hosts.json
-          find enumeration/ -name "ports_*.txt" -exec cat {} \; | sort -u > ${{ env.SCAN_OUTPUT_DIR }}/consolidated/all_ports.txt
-          
-      - name: Run Nuclei vulnerability scan
+          nuclei -ut -silent
+          # Detection-only templates; nothing that fuzzes or changes state.
+          nuclei -l "$RESULTS_DIR/live-urls.txt" \
+            -tags cve,kev,exposure,misconfig,takeover \
+            -exclude-tags dos,intrusive,fuzz \
+            -severity critical,high \
+            -rl 50 -c 25 -timeout 10 \
+            -jsonl -o "$RESULTS_DIR/findings.jsonl" -silent
+          touch "$RESULTS_DIR/findings.jsonl"
+
+      - name: Count findings
+        id: count
         run: |
-          docker run --rm \
-            -v ${{ github.workspace }}:/workspace \
-            projectdiscovery/nuclei:latest \
-            -l /workspace/${{ env.SCAN_OUTPUT_DIR }}/consolidated/all_live_hosts.json \
-            -t cves/ -t vulnerabilities/ -t exposures/ \
-            -severity critical,high,medium \
-            -o /workspace/${{ env.SCAN_OUTPUT_DIR }}/vulnerabilities.txt \
-            -json-export /workspace/${{ env.SCAN_OUTPUT_DIR }}/vulnerabilities.json
-            
-      - name: Check for critical vulnerabilities
-        id: vuln_check
-        run: |
-          if [ -f "${{ env.SCAN_OUTPUT_DIR }}/vulnerabilities.json" ]; then
-            CRITICAL_COUNT=$(jq '[.[] | select(.severity == "critical")] | length' ${{ env.SCAN_OUTPUT_DIR }}/vulnerabilities.json)
-            HIGH_COUNT=$(jq '[.[] | select(.severity == "high")] | length' ${{ env.SCAN_OUTPUT_DIR }}/vulnerabilities.json)
-            
-            if [ "$CRITICAL_COUNT" -gt 0 ]; then
-              echo "::error::Found $CRITICAL_COUNT critical vulnerabilities!"
-              echo "::set-output name=has_critical::true"
+          count=$(wc -l < "$RESULTS_DIR/findings.jsonl")
+          echo "finding_count=$count" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Findings"
+            echo
+            if [ "$count" -eq 0 ]; then
+              echo "No critical or high findings."
+            else
+              echo "| Severity | Template | Location |"
+              echo "|---|---|---|"
+              jq -r '"| \(.info.severity) | \(."template-id") | \(."matched-at") |"' \
+                "$RESULTS_DIR/findings.jsonl"
             fi
-            
-            if [ "$HIGH_COUNT" -gt 0 ]; then
-              echo "::warning::Found $HIGH_COUNT high severity vulnerabilities"
-            fi
-          fi
-          
-      - name: Upload vulnerability results
-        uses: actions/upload-artifact@v3
-        with:
-          name: vulnerability-results
-          path: ${{ env.SCAN_OUTPUT_DIR }}/vulnerabilities.*
-          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+          } >> "$GITHUB_STEP_SUMMARY"
 
-  # Job 4: Security Analysis & Reporting
-  analysis:
-    name: Security Analysis
-    needs: [discovery, enumeration, vulnerability-scan]
-    runs-on: ubuntu-latest
-    if: always()
-    
-    steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@v3
+      - uses: actions/upload-artifact@v7
         with:
-          path: artifacts/
-          
-      - name: Generate comprehensive report
-        run: |
-          docker run --rm \
-            -v ${{ github.workspace }}:/workspace \
-            ghcr.io/asm-toolkit/analyzer:latest \
-            python3 /tools/generate_report.py \
-              --input /workspace/artifacts \
-              --output /workspace/asm_report.html \
-              --format html \
-              --include-screenshots \
-              --risk-scoring
-              
-      - name: Calculate security score
-        id: scoring
-        run: |
-          # Calculate security score based on findings
-          SCORE=100
-          
-          # Deduct points for vulnerabilities
-          if [ -f "artifacts/vulnerability-results/vulnerabilities.json" ]; then
-            CRITICAL=$(jq '[.[] | select(.severity == "critical")] | length' artifacts/vulnerability-results/vulnerabilities.json)
-            HIGH=$(jq '[.[] | select(.severity == "high")] | length' artifacts/vulnerability-results/vulnerabilities.json)
-            MEDIUM=$(jq '[.[] | select(.severity == "medium")] | length' artifacts/vulnerability-results/vulnerabilities.json)
-            
-            SCORE=$((SCORE - CRITICAL * 20 - HIGH * 10 - MEDIUM * 5))
-          fi
-          
-          # Ensure score doesn't go below 0
-          [ $SCORE -lt 0 ] && SCORE=0
-          
-          echo "::set-output name=score::$SCORE"
-          echo "Security Score: $SCORE/100"
-          
-      - name: Create issue for critical findings
-        if: steps.scoring.outputs.score < 60
-        uses: actions/github-script@v6
-        with:
-          script: |
-            const score = ${{ steps.scoring.outputs.score }};
-            const title = `Critical Security Findings - Score: ${score}/100`;
-            const body = `
-            ## ASM Security Alert
-            
-            The automated ASM scan has detected critical security issues.
-            
-            **Security Score:** ${score}/100
-            **Scan Date:** ${new Date().toISOString()}
-            
-            ### Summary
-            - New assets discovered: ${{ needs.discovery.outputs.has_new_assets }}
-            - Total subdomains: ${{ needs.discovery.outputs.subdomain_count }}
-            
-            ### Action Required
-            1. Review the full report in the workflow artifacts
-            2. Address critical vulnerabilities immediately
-            3. Update the security baseline
-            
-            [View Workflow Run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
-            `;
-            
-            github.rest.issues.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              title: title,
-              body: body,
-              labels: ['security', 'critical', 'asm']
-            });
-            
-      - name: Upload final report
-        uses: actions/upload-artifact@v3
-        with:
-          name: asm-security-report
-          path: |
-            asm_report.html
-            ${{ env.SCAN_OUTPUT_DIR }}/
-          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+          name: findings
+          path: ${{ env.RESULTS_DIR }}/findings.jsonl
+          retention-days: 90
 
-  # Job 5: Notification & Integration
-  notify:
-    name: Send Notifications
-    needs: [analysis]
+  report:
+    name: Report
+    needs: [discover, scan]
+    if: >-
+      always() && needs.discover.result == 'success' &&
+      (needs.discover.outputs.new_count != '0' || needs.scan.outputs.finding_count > 0)
     runs-on: ubuntu-latest
-    if: always()
-    
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      NEW_COUNT: ${{ needs.discover.outputs.new_count }}
+      FINDING_COUNT: ${{ needs.scan.outputs.finding_count || '0' }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
-      - name: Slack notification
-        if: env.SLACK_WEBHOOK != ''
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: Open an issue
         env:
-          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          SCORE="${{ needs.analysis.outputs.score }}"
-          COLOR="good"
-          [ $SCORE -lt 80 ] && COLOR="warning"
-          [ $SCORE -lt 60 ] && COLOR="danger"
-          
-          curl -X POST $SLACK_WEBHOOK \
-            -H 'Content-Type: application/json' \
-            -d "{
-              \"attachments\": [{
-                \"color\": \"$COLOR\",
-                \"title\": \"ASM Security Scan Complete\",
-                \"text\": \"Security Score: $SCORE/100\",
-                \"fields\": [
-                  {
-                    \"title\": \"Domain\",
-                    \"value\": \"${{ github.event.inputs.target_domain || 'example.com' }}\",
-                    \"short\": true
-                  },
-                  {
-                    \"title\": \"New Assets\",
-                    \"value\": \"${{ needs.discovery.outputs.has_new_assets }}\",
-                    \"short\": true
-                  }
-                ],
-                \"footer\": \"ASM Pipeline\",
-                \"ts\": $(date +%s)
-              }]
-            }"
-            
-      - name: Update security dashboard
-        run: |
-          # Send metrics to monitoring system
-          curl -X POST https://metrics.example.com/api/v1/metrics \
-            -H "Authorization: Bearer ${{ secrets.METRICS_API_KEY }}" \
-            -H "Content-Type: application/json" \
-            -d "{
-              \"metric\": \"asm.security_score\",
-              \"value\": ${{ needs.analysis.outputs.score }},
-              \"tags\": {
-                \"domain\": \"${{ github.event.inputs.target_domain || 'example.com' }}\",
-                \"scan_type\": \"${{ github.event.inputs.scan_type || 'full' }}\"
-              }
-            }"
+          {
+            echo "The scheduled scan on $(date -u +%Y-%m-%d) found:"
+            echo
+            echo "- $NEW_COUNT new resolving subdomain(s)"
+            echo "- $FINDING_COUNT critical or high finding(s)"
+            echo
+            if [ -s artifacts/discovery/new.txt ]; then
+              echo "### New subdomains"
+              echo
+              echo '```'
+              head -n 100 artifacts/discovery/new.txt
+              echo '```'
+            fi
+            if [ -s artifacts/findings/findings.jsonl ]; then
+              echo "### Findings"
+              echo
+              jq -r '"- **\(.info.severity)** \(.info.name): `\(."matched-at")`"' \
+                artifacts/findings/findings.jsonl | head -n 100
+            fi
+            echo
+            echo "Full results are in the [workflow run]($RUN_URL)."
+          } > issue.md
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Attack surface changes: $(date -u +%Y-%m-%d)" \
+            --body-file issue.md
 
-  # Job 6: Continuous Monitoring (Optional)
-  monitor:
-    name: Continuous Monitoring
-    needs: [analysis]
-    runs-on: ubuntu-latest
-    if: github.event.inputs.scan_type == 'continuous'
-    
-    steps:
-      - name: Deploy monitoring container
+      - name: Notify Slack
+        if: env.SLACK_WEBHOOK_URL != ''
         run: |
-          # Deploy to Kubernetes or Docker Swarm
-          kubectl apply -f - <<EOF
-          apiVersion: batch/v1
-          kind: CronJob
-          metadata:
-            name: asm-monitor-${{ github.run_id }}
-          spec:
-            schedule: "0 */6 * * *"  # Every 6 hours
-            jobTemplate:
-              spec:
-                template:
-                  spec:
-                    containers:
-                    - name: asm-monitor
-                      image: ghcr.io/asm-toolkit/monitor:latest
-                      env:
-                      - name: DOMAIN
-                        value: "${{ github.event.inputs.target_domain }}"
-                      - name: WEBHOOK_URL
-                        value: "${{ secrets.WEBHOOK_URL }}"
-                    restartPolicy: OnFailure
-          EOF
+          jq -n --arg text "ASM scan: $NEW_COUNT new subdomain(s), $FINDING_COUNT critical/high finding(s). $RUN_URL" \
+            '{text: $text}' \
+            | curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$SLACK_WEBHOOK_URL"
