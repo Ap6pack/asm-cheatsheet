@@ -11,8 +11,15 @@
     "label": "Codecov — Post-Mortem / Root Cause Analysis (April 2021)",
     "url": "https://about.codecov.io/apr-2021-post-mortem/"
   },
-  "disclaimer": "Educational reconstruction based on Codecov's published post-mortem and root cause analysis. This replay is event-counted rather than action-counted: the public record supports a sequence of events, not a per-step action tally. Dates come from the vendor's disclosure; the commands shown are representative illustrations of the documented techniques, not recovered artifacts.",
-  "summary": "This one runs backwards from most breaches: the victim organization was never the target. An attacker extracted a **credential that had been baked into a public Docker image**, used it to modify a script that thousands of CI pipelines download and execute on every build, and let those pipelines exfiltrate their own environment variables — AWS keys, deploy keys, API tokens, service-account credentials. The modification began **31 January 2021** and ran undetected until **1 April**, when a customer compared the script's checksum against the one published on GitHub and found they did not match. Every downstream organization was compromised by trusting a build tool. Press play, then switch to Defend mode.",
+  "figure": {
+    "value": "108",
+    "label": "windows of time the uploader was tampered with, 31 Jan to 1 Apr",
+    "sourceUrl": "https://about.codecov.io/security-update/",
+    "quote": "Between Jan 31 and Apr 1, there were 108 windows of time while the malicious Bash Uploader was affected.",
+    "locator": "\"Indicators of Compromise (IOCs)\" section"
+  },
+  "disclaimer": "Educational reconstruction based on Codecov's published post-mortem and root cause analysis, and its April 2021 security update. This replay is event-counted rather than action-counted: the public record supports a sequence of events, not a per-step action tally. Dates come from the vendor's disclosure; the commands shown are representative illustrations of the documented techniques, not recovered artifacts.",
+  "summary": "This one runs backwards from most breaches: the victim organization was never the target. An attacker extracted a **credential that had been baked into a public Docker image**, used it to modify a script that thousands of CI pipelines download and execute on every build, and let those pipelines exfiltrate their own environment variables — AWS keys, deploy keys, API tokens, service-account credentials. Codecov's [security update](https://about.codecov.io/security-update/) says the script was altered at intervals from **31 January 2021**, and it ran undetected until **1 April**, when a customer compared the script's checksum against the one published on GitHub and found they did not match. Every downstream organization was compromised by trusting a build tool. Press play, then switch to Defend mode.",
   "stages": [
     { "id": "stage-1", "name": "Poisoning the source", "note": "leaked credential to modified artifact" },
     { "id": "stage-2", "name": "Downstream harvest", "note": "CI pipelines exfiltrate their own secrets" }

@@ -207,6 +207,7 @@ describe("extractLabs (real content)", () => {
     );
     expect(figures).toEqual({
       "capital-one-ssrf-2019": "106M",
+      "codecov-bash-uploader-2021": "108",
       "frontier-lab-agent-intrusion-2026-07": "5",
       "zeabur-shared-cluster-2026-08": "3.2M",
     });
