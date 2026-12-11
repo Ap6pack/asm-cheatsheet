@@ -1,0 +1,117 @@
+import type { GameWorld, WorldHost } from "./types";
+
+/**
+ * Lookups over a world that several simulated tools share: name
+ * normalisation, DNS resolution and the passive-discovery views.
+ */
+
+/** "HTTPS://Staging-API.example./path" → "staging-api.example" */
+export function normaliseHostInput(input: string): string {
+  return input
+    .trim()
+    .toLowerCase()
+    .replace(/^[a-z]+:\/\//, "")
+    .replace(/[/?#].*$/, "")
+    .replace(/:\d+$/, "")
+    .replace(/\.+$/, "");
+}
+
+export function isUnderRoot(world: GameWorld, name: string): boolean {
+  return name === world.rootDomain || name.endsWith(`.${world.rootDomain}`);
+}
+
+export function findHost(world: GameWorld, name: string): WorldHost | undefined {
+  const wanted = normaliseHostInput(name);
+  return world.hosts.find((h) => h.name === wanted);
+}
+
+/** The host whose own or CNAME-target address is `ip`. */
+export function findHostByIp(world: GameWorld, ip: string): WorldHost | undefined {
+  return world.hosts.find(
+    (h) => h.dns.a?.includes(ip) || h.dns.targetA?.includes(ip)
+  );
+}
+
+export interface Resolution {
+  /** The name does not exist. */
+  nxdomain: boolean;
+  cname?: string;
+  /** Final addresses, after following any CNAME. */
+  addresses: string[];
+}
+
+export function resolve(world: GameWorld, name: string): Resolution {
+  const host = findHost(world, name);
+  if (!host || host.dns.nxdomain) return { nxdomain: true, addresses: [] };
+  if (host.dns.cname) {
+    return {
+      nxdomain: false,
+      cname: host.dns.cname,
+      addresses: host.dns.targetA ?? [],
+    };
+  }
+  return { nxdomain: false, addresses: host.dns.a ?? [] };
+}
+
+/** Names passive sources know about: CT logs plus passive DNS datasets. */
+export function passiveSubdomains(world: GameWorld): string[] {
+  return world.hosts
+    .filter((h) => h.passiveDns || (h.certificates?.length ?? 0) > 0)
+    .map((h) => h.name);
+}
+
+/** Small, stable hash for deterministic "random" detail (ids, timings). */
+export function stableHash(input: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/** A stable number in [min, max] for `seed`. */
+export function stableBetween(seed: string, min: number, max: number): number {
+  return min + (stableHash(seed) % (max - min + 1));
+}
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** "Mon Dec  7 08:52:31 UTC 2026", as `date` prints it. */
+export function formatDateCommand(d: Date): string {
+  return `${DAYS[d.getUTCDay()]} ${MONTHS[d.getUTCMonth()]} ${String(
+    d.getUTCDate()
+  ).padStart(2, " ")} ${pad2(d.getUTCHours())}:${pad2(
+    d.getUTCMinutes()
+  )}:${pad2(d.getUTCSeconds())} UTC ${d.getUTCFullYear()}`;
+}
+
+/** "Mon Dec 07 08:52:31 UTC 2026", as dig's WHEN line prints it. */
+export function formatDigWhen(d: Date): string {
+  return `${DAYS[d.getUTCDay()]} ${MONTHS[d.getUTCMonth()]} ${pad2(
+    d.getUTCDate()
+  )} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(
+    d.getUTCSeconds()
+  )} UTC ${d.getUTCFullYear()}`;
+}
+
+/** "2026-12-07 08:58 UTC", as nmap's Starting line prints it. */
+export function formatNmapStart(d: Date): string {
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(
+    d.getUTCDate()
+  )} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())} UTC`;
+}
+
+/** "Dec  7 08:47", as `ls -l` prints a recent modification time. */
+export function formatLsTime(d: Date): string {
+  return `${MONTHS[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(
+    2,
+    " "
+  )} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+}
