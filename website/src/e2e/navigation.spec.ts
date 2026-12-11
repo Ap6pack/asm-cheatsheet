@@ -1,11 +1,15 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("Navigation", () => {
-  test("homepage loads with ASM Cheatsheet title", async ({ page }) => {
+  test("homepage leads with the labs", async ({ page }) => {
     await page.goto("/");
     await expect(
-      page.getByRole("heading", { name: /ASM Cheatsheet/i })
+      page.getByRole("heading", { level: 1, name: /real breaches/i })
     ).toBeVisible();
+    await page
+      .getByRole("link", { name: /Replay the Capital One breach/i })
+      .click();
+    await expect(page).toHaveURL(/\/labs\/capital-one-ssrf-2019/);
   });
 
   test("/learn page loads with modules", async ({ page }) => {

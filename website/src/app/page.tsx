@@ -10,9 +10,13 @@ import {
   ArrowRight,
   Target,
   PlayCircle,
+  Clock,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import { DifficultyBadge } from "@/components/content/difficulty-badge";
+import type { Lab } from "@/lib/content/types";
 import {
   getAllModules,
   getAllWorkflows,
@@ -24,11 +28,16 @@ import {
 } from "@/lib/content/loader";
 import { ConditionalProgress } from "@/components/dashboard/conditional-progress";
 
+/** The lab the hero's main button opens: a real, widely known breach. */
+const HERO_LAB_SLUG = "capital-one-ssrf-2019";
+/** The third card after the hero and beginner labs: the most recent incident. */
+const FEATURED_LAB_SLUGS = ["frontier-lab-agent-intrusion-2026-07"];
+
 export const metadata = {
   // Root layout supplies the default title; setting it here would double-apply
   // the "%s | ASM Cheatsheet" template on the homepage.
   description:
-    "Interactive Attack Surface Management reference: 26 documented tools, a 12-module learning path with knowledge checks, real-world workflows, and hands-on labs — defend a replayed intrusion or triage real tool output.",
+    "Practise attack surface management on real breaches: replay the Capital One and Codecov intrusions and try to break the attack chain, or triage real scanner output. Plus a 12-module learning path, tool guides and a command reference.",
   alternates: { canonical: "/" },
 };
 
@@ -44,57 +53,120 @@ export default async function Home() {
       getAllLabs(),
     ]);
 
-  const stats = [
-    { value: modules.length, label: "Modules" },
-    { value: commands.length, label: "Commands" },
-    { value: tools.length, label: "Tools" },
-    { value: workflows.length, label: "Workflows" },
-    { value: scenarios.length, label: "Scenarios" },
-    { value: caseStudies.length, label: "Case Studies" },
-  ];
+  const heroLab =
+    labs.find((l) => l.slug === HERO_LAB_SLUG) ?? labs[0];
+  const beginnerLab = labs.find(
+    (l) => l.difficulty === "beginner" && l.slug !== heroLab.slug
+  );
+  // Hero lab first, then the beginner lab, then a third pick; fall back to
+  // file order so renaming a lab never empties the row.
+  const featuredLabs = [
+    heroLab,
+    beginnerLab,
+    ...FEATURED_LAB_SLUGS.map((slug) => labs.find((l) => l.slug === slug)),
+    ...labs,
+  ]
+    .filter((l): l is Lab => Boolean(l))
+    .filter((l, i, all) => all.findIndex((x) => x.slug === l.slug) === i)
+    .slice(0, 3);
 
   return (
     <div className="space-y-12">
-      {/* Hero */}
+      {/* Hero: lead with the labs, the part no other ASM reference has */}
       <section className="py-6">
         <div className="flex items-center gap-2 mb-4">
           <Shield className="h-5 w-5 text-[var(--primary)]" />
           <span className="font-mono text-xs tracking-widest uppercase text-[var(--primary)]">
-            Attack Surface Management
+            ASM Cheatsheet · Hands-on labs
           </span>
         </div>
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-          ASM Cheatsheet
+        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl max-w-3xl">
+          Practise attack surface management on real breaches
         </h1>
         <p className="mt-4 text-lg text-[var(--muted-foreground)] max-w-2xl">
-          Interactive reference for tools, commands, workflows, and a structured
-          learning path — everything you need for attack surface management in
-          one place.
+          Watch a real intrusion replay step by step, then try to break the
+          attack chain. Or read real scanner output and decide which findings
+          actually matter.
         </p>
-
-        {/* KPI Stat Bar */}
-        <div className="mt-8 grid grid-cols-3 gap-4 sm:grid-cols-6">
-          {stats.map((stat) => (
-            <div
-              key={stat.label}
-              className="rounded-lg border border-[var(--border)] bg-[var(--background-card)] px-3 py-3 text-center"
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Link
+            href={`/labs/${heroLab.slug}`}
+            className="inline-flex items-center gap-2 rounded-md bg-[var(--primary)] px-5 py-2.5 text-sm font-medium text-[var(--primary-foreground)] transition-opacity hover:opacity-90"
+          >
+            <PlayCircle className="h-4 w-4" />
+            {heroLab.slug === HERO_LAB_SLUG
+              ? "Replay the Capital One breach"
+              : `Start: ${heroLab.title}`}
+          </Link>
+          {beginnerLab && (
+            <Link
+              href={`/labs/${beginnerLab.slug}`}
+              className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] px-5 py-2.5 text-sm font-medium transition-colors hover:border-[var(--primary)]"
             >
-              <div className="text-2xl font-bold text-[var(--foreground)]">
-                {stat.value}
-              </div>
-              <div className="text-[11px] text-[var(--muted-foreground)] uppercase tracking-wide">
-                {stat.label}
-              </div>
-            </div>
+              New to ASM? Try a beginner lab
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          )}
+        </div>
+        <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+          Free, with no sign-up. Your progress stays in your browser.
+        </p>
+      </section>
+
+      {/* Featured labs */}
+      <section>
+        <div className="mb-4 flex items-baseline justify-between gap-4">
+          <h2 className="text-xl font-semibold flex items-center gap-2">
+            <FlaskConical className="h-5 w-5 text-[var(--primary)]" />
+            Labs
+          </h2>
+          <Link
+            href="/labs"
+            className="inline-flex items-center text-sm text-[var(--primary)] hover:underline"
+          >
+            All {labs.length} labs <ArrowRight className="ml-1 h-3.5 w-3.5" />
+          </Link>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {featuredLabs.map((lab) => (
+            <Link key={lab.slug} href={`/labs/${lab.slug}`}>
+              <Card className="group h-full transition-colors hover:border-[var(--primary)]">
+                <CardContent className="flex h-full flex-col pt-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <DifficultyBadge difficulty={lab.difficulty} />
+                    <Badge variant="outline">
+                      {lab.kind === "triage"
+                        ? "Triage"
+                        : lab.fictional
+                          ? "Fictional replay"
+                          : "Real incident"}
+                    </Badge>
+                  </div>
+                  <h3 className="mt-3 font-semibold">{lab.title}</h3>
+                  <p className="mt-1 flex-1 text-sm text-[var(--muted-foreground)]">
+                    {lab.subtitle}
+                  </p>
+                  <div className="mt-4 flex items-center justify-between text-sm">
+                    <span className="flex items-center gap-1 text-[var(--muted-foreground)]">
+                      <Clock className="h-3.5 w-3.5" />
+                      {lab.estimatedMinutes} min
+                    </span>
+                    <span className="inline-flex items-center text-[var(--primary)] group-hover:underline">
+                      Start <ArrowRight className="ml-1 h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
           ))}
         </div>
       </section>
 
-      {/* Start Here */}
+      {/* Other ways in */}
       <section>
         <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
           <Target className="h-5 w-5 text-[var(--primary)]" />
-          Start Here
+          Other Ways In
         </h2>
         <div className="grid gap-4 sm:grid-cols-3">
           <Link href="/learn/module-1">
@@ -149,40 +221,6 @@ export default async function Home() {
             </Card>
           </Link>
         </div>
-      </section>
-
-      {/* Featured: Interactive Labs */}
-      <section>
-        <Link href="/labs">
-          <Card className="group overflow-hidden border-[var(--primary)]/40 transition-colors hover:border-[var(--primary)]">
-            <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[var(--primary)]/10">
-                  <FlaskConical className="h-6 w-6 text-[var(--primary)]" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-lg font-semibold">
-                      Labs — Hands-On Exercises
-                    </h3>
-                    <span className="rounded-full bg-[var(--primary)]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--primary)]">
-                      New
-                    </span>
-                  </div>
-                  <p className="mt-1 max-w-xl text-sm text-[var(--muted-foreground)]">
-                    Defend a real intrusion as it replays at machine speed, or
-                    read raw tool output and decide what actually matters.{" "}
-                    {labs.length} {labs.length === 1 ? "lab" : "labs"} available.
-                  </p>
-                </div>
-              </div>
-              <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-md bg-[var(--primary)] px-4 py-2 text-sm font-medium text-[var(--primary-foreground)] transition-opacity group-hover:opacity-90 sm:self-center">
-                <PlayCircle className="h-4 w-4" />
-                Open Labs
-              </span>
-            </CardContent>
-          </Card>
-        </Link>
       </section>
 
       <Separator />
