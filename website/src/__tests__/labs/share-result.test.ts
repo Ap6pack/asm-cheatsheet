@@ -35,9 +35,10 @@ describe("grade slugs", () => {
 
 describe("achievableResults", () => {
   it("lists only the grades the lab's controls can produce, best first", () => {
-    // Zeabur: stopping the app gives A+, cutting the job's path to production
-    // stops short of the data (C), and anything else is a full compromise.
-    expect(achievableResults(zeabur).map((r) => r.tier)).toEqual(["A+", "C", "F"]);
+    // Zeabur: stopping the app gives A+, isolating tenant traffic or scoping the
+    // keys gives A, removing the root key gives B, cutting the job's path to
+    // production stops short of the data (C), and alerts alone don't cut it (F).
+    expect(achievableResults(zeabur).map((r) => r.tier)).toEqual(["A+", "A", "B", "C", "F"]);
   });
 
   it("carries the headline the result card shows", () => {

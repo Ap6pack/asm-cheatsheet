@@ -122,6 +122,26 @@ export default async function LabPage({
                   </a>
                 </p>
               )}
+              {lab.additionalSources && lab.additionalSources.length > 0 && (
+                <div>
+                  <span className="font-medium">Also cited:</span>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                    {lab.additionalSources.map((extra) => (
+                      <li key={extra.url}>
+                        <a
+                          href={extra.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[var(--primary)] hover:underline"
+                        >
+                          {extra.label}
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {lab.disclaimer && (
                 <p className="text-[var(--muted-foreground)]">
                   {lab.disclaimer}

@@ -11,6 +11,9 @@
     "label": "Codecov — Post-Mortem / Root Cause Analysis (April 2021)",
     "url": "https://about.codecov.io/apr-2021-post-mortem/"
   },
+  "additionalSources": [
+    { "label": "Codecov — Bash Uploader Security Update (April 2021)", "url": "https://about.codecov.io/security-update/" }
+  ],
   "figure": {
     "value": "108",
     "label": "windows of time the uploader was tampered with, 31 Jan to 1 Apr",

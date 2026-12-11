@@ -12,6 +12,7 @@ interface MutableLab {
   fictional: boolean;
   summary: string;
   source?: { label: string; url: string };
+  additionalSources?: unknown;
   figure?: Record<string, unknown>;
   stages: { id: string; name: string }[];
   kind?: "incident-replay";
@@ -157,6 +158,13 @@ describe("validateLab figure", () => {
     expect(() => validateLab(lab, "t.json")).toThrow(/already cites/);
   });
 
+  it("accepts a figure from one of the lab's additional sources", () => {
+    const lab = realLab();
+    lab.additionalSources = [{ label: "Court opinion", url: "https://example.test/opinion" }];
+    lab.figure = figure({ sourceUrl: "https://example.test/opinion" });
+    expect(() => validateLab(lab, "t.json")).not.toThrow();
+  });
+
   it("rejects a figure without the source's wording", () => {
     const lab = realLab();
     lab.figure = figure({ quote: " " });
@@ -167,6 +175,41 @@ describe("validateLab figure", () => {
     const lab = makeValidLab();
     lab.figure = figure();
     expect(() => validateLab(lab, "t.json")).toThrow(/real incidents only/);
+  });
+});
+
+describe("validateLab additionalSources", () => {
+  function realLab(): MutableLab {
+    const lab = makeValidLab();
+    lab.fictional = false;
+    lab.source = { label: "Report", url: "https://example.test/report" };
+    return lab;
+  }
+
+  it("accepts a list of labelled http(s) sources", () => {
+    const lab = realLab();
+    lab.additionalSources = [{ label: "Letter", url: "https://example.test/letter" }];
+    expect(validateLab(lab, "t.json").additionalSources).toHaveLength(1);
+  });
+
+  it("rejects additional sources without a main source", () => {
+    const lab = makeValidLab();
+    lab.additionalSources = [{ label: "Letter", url: "https://example.test/letter" }];
+    expect(() => validateLab(lab, "t.json")).toThrow(/needs a main "source"/);
+  });
+
+  it("rejects an empty list", () => {
+    const lab = realLab();
+    lab.additionalSources = [];
+    expect(() => validateLab(lab, "t.json")).toThrow(/non-empty array/);
+  });
+
+  it("rejects an entry without a label or with a non-http url", () => {
+    for (const bad of [{ label: " ", url: "https://example.test/x" }, { label: "X", url: "ftp://example.test/x" }]) {
+      const lab = realLab();
+      lab.additionalSources = [bad];
+      expect(() => validateLab(lab, "t.json")).toThrow(/label and an http\(s\) url/);
+    }
   });
 });
 

@@ -30,6 +30,11 @@ application code. CI validates every file (`pnpm validate:content` in
   should carry a `disclaimer` making clear it is an *educational reconstruction*
   of public reporting — not a byte-for-byte forensic record. Do not invent
   non-public specifics. Use representative, clearly-illustrative commands.
+  Every claim about the incident should come from a source the lab cites. When
+  one `source` is not enough, list the others in `additionalSources`; the lab
+  page shows them under the main source as "Also cited". Where no source says
+  how a step happened, say so in the `disclaimer` and the step's `detail`
+  rather than filling the gap with the usual technique.
 - **Fictional training labs** (`"fictional": true`) invent the whole scenario.
   Use these to teach a pattern (shadow IT, cloud pivots, supply-chain) without
   any real-world sensitivity. Invented company names only.
@@ -49,14 +54,15 @@ coverage the lab does not cite. If the cited source gives no number, leave
 "figure": {
   "value": "~17,600",                       // as the card shows it
   "label": "attacker actions recovered",    // what it counts
-  "sourceUrl": "https://...",               // the lab's source url, or a link in its summary
+  "sourceUrl": "https://...",               // a source the lab cites (see below)
   "quote": "Our forensic reconstruction covers ~17,600 attacker actions ...",  // the source's words
   "locator": "Table 2, row 3"               // optional: where to find the quote
 }
 ```
 
 The validator rejects a `figure` on a fictional lab, and one whose `sourceUrl`
-is not the lab's `source` url or a link in its `summary`. `quote` is for the
+is not the lab's `source` url, one of its `additionalSources`, or a link in its
+`summary`. `quote` is for the
 reviewer: it lets anyone find the number in the source without trusting the
 card. When the number refers to something other than the incident the replay
 shows, the `label` says so.
@@ -73,6 +79,7 @@ shows, the `label` says so.
   "estimatedMinutes": 15,
   "fictional": true,
   "source": { "label": "...", "url": "https://..." },   // required if not fictional
+  "additionalSources": [ { "label": "...", "url": "https://..." } ],  // optional; further sources cited
   "figure": { ... },                 // optional, real incidents only; see above
   "disclaimer": "...",
   "summary": "markdown overview shown above the replay",
@@ -141,6 +148,8 @@ sources are. Mixing the two modes is rejected by the validator.
 - `slug` matches the filename (`<slug>.json`)
 - `difficulty` is one of `beginner` / `intermediate` / `advanced`
 - If `fictional` is `false`, a `source` with a `url` is required
+- `additionalSources`, when set, is a non-empty list of `{ label, url }` with
+  http(s) urls, and needs a main `source`
 - A `figure` needs `value`, `label`, `sourceUrl` and `quote`; it is rejected on
   fictional labs and when `sourceUrl` is not a source the lab already cites
 - Every event's `phaseId` and `stageId` reference a declared phase/stage
