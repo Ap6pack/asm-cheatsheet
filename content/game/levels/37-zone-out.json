@@ -1,0 +1,104 @@
+{
+  "slug": "zone-out",
+  "number": 37,
+  "title": "Zone Out",
+  "tagline": "One nameserver forgot who it's allowed to talk to.",
+  "world": "wrenfield",
+  "briefing": "Wrenfield Borough Council (fictional) runs its own DNS on two nameservers. Each one holds a copy of the council's **zone**, every record under `wrenfield.example`.\n\nNameservers copy zones to each other with a **zone transfer** (AXFR). It should only work between the council's own servers. `dnsrecon -t axfr` asks every nameserver for the whole zone and reports which ones say yes.",
+  "tools": [
+    "subfinder",
+    "dig",
+    "httpx",
+    "dnsrecon"
+  ],
+  "unlocks": [
+    "dnsrecon"
+  ],
+  "par": 3,
+  "objectives": [
+    {
+      "id": "ns",
+      "text": "Find the council's nameservers",
+      "xp": 10,
+      "goal": {
+        "type": "record",
+        "rtype": "NS",
+        "names": [
+          "wrenfield.example"
+        ]
+      },
+      "hint": "dig NS wrenfield.example +short",
+      "command": "dig NS wrenfield.example +short"
+    },
+    {
+      "id": "axfr",
+      "text": "Ask each nameserver for the whole zone",
+      "xp": 40,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "cctv.wrenfield.example",
+          "intranet.wrenfield.example",
+          "hr-payroll.wrenfield.example"
+        ],
+        "via": "axfr"
+      },
+      "hint": "dnsrecon -d wrenfield.example -t axfr",
+      "command": "dnsrecon -d wrenfield.example -t axfr"
+    },
+    {
+      "id": "probe",
+      "text": "See what the camera host serves",
+      "xp": 20,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "cctv.wrenfield.example"
+        ]
+      },
+      "hint": "httpx -u cctv.wrenfield.example -sc -title",
+      "command": "httpx -u cctv.wrenfield.example -sc -title"
+    },
+    {
+      "id": "calls",
+      "text": "Judge what the transfer exposed",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Which server said yes? And should a camera recorder have a public address?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "ns2.wrenfield.example",
+      "verdict": "finding",
+      "after": "discover",
+      "xp": 40,
+      "why": "ns2 answers zone transfers for anyone. The council's whole zone (internal names like dc01 and hr-payroll, test hosts, delegations) is one command away. Restrict transfers to the primary's address (allow-transfer in BIND)."
+    },
+    {
+      "host": "cctv.wrenfield.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "A network video recorder's login page, on the internet, on plain HTTP. Recorders are a favourite botnet target. It belongs on an internal network or behind the VPN."
+    }
+  ],
+  "solution": [
+    "dig NS wrenfield.example +short",
+    "dnsrecon -d wrenfield.example -t axfr",
+    "httpx -u cctv.wrenfield.example -sc -title"
+  ],
+  "debrief": "ns1 refused. ns2, an old secondary nobody had updated, handed over everything: 25 records, including **internal names** that should never be public and a camera recorder nobody had registered.\n\nA zone transfer is the best recon an attacker can get, and it takes one request. Always test every nameserver, not just the first.",
+  "learnMore": [
+    {
+      "label": "dnsrecon",
+      "href": "/tools/dnsrecon"
+    },
+    {
+      "label": "fierce",
+      "href": "/tools/fierce"
+    }
+  ]
+}

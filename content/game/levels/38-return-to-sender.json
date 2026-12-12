@@ -1,0 +1,81 @@
+{
+  "slug": "return-to-sender",
+  "number": 38,
+  "title": "Return to Sender",
+  "tagline": "Anyone can write your name on an envelope.",
+  "world": "wrenfield",
+  "briefing": "E-mail never checked who the sender was. Three DNS records now let the receiving server check:\n\n- **SPF** (a TXT record on the domain) lists the servers allowed to send its mail.\n- **DKIM** signs each message.\n- **DMARC** (a TXT record at `_dmarc.<domain>`) tells receivers what to do when a message fails: `p=none` only reports, `p=quarantine` sends it to spam, `p=reject` refuses it.\n\nThe council owns three domains (see `domains.txt`). Find which ones an attacker could send convincing fake mail from, and list them in `spoofable.txt`, one per line.",
+  "tools": [
+    "dig",
+    "dnsrecon"
+  ],
+  "par": 5,
+  "objectives": [
+    {
+      "id": "main",
+      "text": "Read the main domain's SPF and DMARC records",
+      "xp": 20,
+      "goal": {
+        "type": "record",
+        "rtype": "TXT",
+        "names": [
+          "wrenfield.example",
+          "_dmarc.wrenfield.example"
+        ]
+      },
+      "hint": "dig +short TXT wrenfield.example, then dig +short TXT _dmarc.wrenfield.example",
+      "command": "dig +short TXT _dmarc.wrenfield.example"
+    },
+    {
+      "id": "others",
+      "text": "Check DMARC on the other two domains",
+      "xp": 30,
+      "goal": {
+        "type": "record",
+        "rtype": "TXT",
+        "names": [
+          "_dmarc.visitwrenfield.example",
+          "_dmarc.wrenfieldcouncil.example"
+        ]
+      },
+      "hint": "dig +short TXT _dmarc.visitwrenfield.example, and the same for wrenfieldcouncil.example",
+      "command": "dig +short TXT _dmarc.visitwrenfield.example"
+    },
+    {
+      "id": "report",
+      "text": "List the spoofable domains in spoofable.txt",
+      "xp": 50,
+      "goal": {
+        "type": "file",
+        "name": "spoofable.txt",
+        "contains": [
+          "visitwrenfield.example",
+          "wrenfieldcouncil.example"
+        ],
+        "excludeLines": [
+          "wrenfield.example"
+        ]
+      },
+      "hint": "p=none stops nothing, and no DMARC record at all is worse. echo -e \"one\\ntwo\" > spoofable.txt writes two lines.",
+      "command": "echo -e \"visitwrenfield.example\\nwrenfieldcouncil.example\" > spoofable.txt"
+    }
+  ],
+  "solution": [
+    "dig +short TXT wrenfield.example",
+    "dig +short TXT _dmarc.wrenfield.example",
+    "dig +short TXT _dmarc.visitwrenfield.example",
+    "dig +short TXT _dmarc.wrenfieldcouncil.example",
+    "echo -e \"visitwrenfield.example\\nwrenfieldcouncil.example\" > spoofable.txt"
+  ],
+  "debrief": "`wrenfield.example` is locked down: SPF ends in `-all` and DMARC says `p=reject`.\n\nThe other two aren't. `visitwrenfield.example` has DMARC at `p=none`: receivers report a fake but deliver it. `wrenfieldcouncil.example`, the council's old domain, has no SPF and no DMARC at all. \"Polling station changes\" from `elections@wrenfieldcouncil.example` would look real to most residents.\n\nA domain that never sends mail should still say so: `v=spf1 -all`, DMARC `p=reject`, and a null MX.",
+  "learnMore": [
+    {
+      "label": "dnsrecon",
+      "href": "/tools/dnsrecon"
+    },
+    {
+      "label": "Reference",
+      "href": "/reference"
+    }
+  ]
+}

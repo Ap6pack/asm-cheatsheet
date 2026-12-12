@@ -230,6 +230,30 @@ export const TOOL_CATALOG: ToolCard[] = [
     example: "echo '0 6 * * * bash pipeline.sh' | crontab -",
     why: "A pipeline nobody runs finds nothing. cron runs it while you sleep.",
   },
+  {
+    name: "dnsrecon",
+    summary: "enumerate a zone's records and try zone transfers",
+    kind: "passive",
+    noise: 1,
+    example: "dnsrecon -d wrenfield.example -t axfr",
+    why: "One misconfigured nameserver that allows zone transfers hands anyone the whole zone, internal names included.",
+  },
+  {
+    name: "theHarvester",
+    summary: "collect e-mail addresses and hosts from public sources",
+    kind: "passive",
+    noise: 0,
+    example: "theHarvester -d wrenfield.example -b duckduckgo,bing,crtsh",
+    why: "People are attack surface too: published addresses become phishing lists and password-spraying usernames.",
+  },
+  {
+    name: "testssl.sh",
+    summary: "test which TLS versions and ciphers a server offers",
+    kind: "active",
+    noise: 2,
+    example: "testssl.sh --protocols pay.wrenfield.example",
+    why: "A valid certificate isn't enough. Servers that still offer TLS 1.0 and 1.1 fail compliance checks and weaken every connection.",
+  },
   ...(
     [
       ["cat", "print files"],

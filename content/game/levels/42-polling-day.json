@@ -1,0 +1,146 @@
+{
+  "slug": "polling-day",
+  "number": 42,
+  "title": "Polling Day",
+  "tagline": "Four weeks out. Someone else is reading the council's DNS too.",
+  "world": "wrenfield",
+  "briefing": "An attacker wants to disrupt the election: fake results, fake polling-station mail, a foothold in the council. They start where you started: DNS.\n\nEvery move they make uses something you've learned about this week. Report each weakness before they reach it: the open nameserver, the dangling delegation, the old webmail and its usernames, the weak payments site.",
+  "tools": [
+    "subfinder",
+    "dig",
+    "httpx",
+    "dnsrecon",
+    "theHarvester",
+    "testssl.sh"
+  ],
+  "par": 6,
+  "objectives": [
+    {
+      "id": "axfr",
+      "text": "Take the zone before they do",
+      "xp": 20,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "elections.wrenfield.example",
+          "webmail.wrenfield.example",
+          "cctv.wrenfield.example"
+        ],
+        "via": "axfr"
+      },
+      "hint": "dnsrecon -d wrenfield.example -t axfr",
+      "command": "dnsrecon -d wrenfield.example -t axfr"
+    },
+    {
+      "id": "emails",
+      "text": "Know which addresses they'll spray",
+      "xp": 20,
+      "goal": {
+        "type": "file",
+        "name": "emails.txt",
+        "contains": [
+          "elections@wrenfield.example"
+        ]
+      },
+      "hint": "theHarvester -d wrenfield.example -b duckduckgo,bing,crtsh | grep @wrenfield.example > emails.txt",
+      "command": "theHarvester -d wrenfield.example -b duckduckgo,bing,crtsh | grep @wrenfield.example > emails.txt"
+    },
+    {
+      "id": "calls",
+      "text": "Report every weakness before the attacker reaches it",
+      "xp": 80,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Each call is ready once you have the evidence. Make it straight away."
+    }
+  ],
+  "calls": [
+    {
+      "host": "ns2.wrenfield.example",
+      "verdict": "finding",
+      "after": "discover",
+      "xp": 40,
+      "why": "Open zone transfers: the attacker's map of everything."
+    },
+    {
+      "host": "elections.wrenfield.example",
+      "verdict": "finding",
+      "after": "resolve",
+      "xp": 50,
+      "why": "A dangling Route 53 delegation on the election-results name."
+    },
+    {
+      "host": "library.wrenfield.example",
+      "verdict": "fine",
+      "after": "resolve",
+      "xp": 20,
+      "why": "Delegated to Cloudflare, and working."
+    },
+    {
+      "host": "webmail.wrenfield.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Exchange 2013, out of support, with harvested usernames."
+    },
+    {
+      "host": "pay.wrenfield.example",
+      "verdict": "finding",
+      "after": "tls",
+      "xp": 40,
+      "why": "TLS 1.0 and 1.1 on the payments site."
+    }
+  ],
+  "race": {
+    "steps": [
+      {
+        "at": 1,
+        "text": "Attacker starts mapping wrenfield.example's DNS"
+      },
+      {
+        "at": 3,
+        "text": "Attacker pulls the zone from ns2…",
+        "exploits": "ns2.wrenfield.example"
+      },
+      {
+        "at": 5,
+        "text": "Attacker claims the elections zone in Route 53…",
+        "exploits": "elections.wrenfield.example"
+      },
+      {
+        "at": 7,
+        "text": "Attacker sprays harvested usernames at webmail…",
+        "exploits": "webmail.wrenfield.example"
+      },
+      {
+        "at": 8,
+        "text": "Attacker downgrades connections to pay…",
+        "exploits": "pay.wrenfield.example"
+      }
+    ]
+  },
+  "solution": [
+    "dnsrecon -d wrenfield.example -t axfr",
+    "dig elections.wrenfield.example",
+    "dig +short library.wrenfield.example",
+    "theHarvester -d wrenfield.example -b duckduckgo,bing,crtsh | grep @wrenfield.example > emails.txt",
+    "httpx -u webmail.wrenfield.example -sc -title -td",
+    "testssl.sh -p pay.wrenfield.example"
+  ],
+  "debrief": "Zone transfer locked, delegation removed, webmail flagged with its username list, payments site booked for a TLS fix, all before the attacker got there.\n\nNone of it needed an exploit. DNS, mail records, published addresses and protocol versions are **configuration**, and configuration drifts. That's why attack surface management keeps checking.\n\nSeven worlds done.",
+  "learnMore": [
+    {
+      "label": "dnsrecon",
+      "href": "/tools/dnsrecon"
+    },
+    {
+      "label": "theHarvester",
+      "href": "/tools/theharvester"
+    },
+    {
+      "label": "testssl.sh",
+      "href": "/tools/testsslsh"
+    }
+  ]
+}

@@ -79,6 +79,8 @@ export interface Resolution {
   nxdomain: boolean;
   /** The answer came from wildcard DNS: no host by this name really exists. */
   wildcard?: boolean;
+  /** Delegated to nameservers that no longer hold the zone: resolvers answer SERVFAIL. */
+  servfail?: boolean;
   cname?: string;
   /** Final addresses, after following any CNAME. */
   addresses: string[];
@@ -95,6 +97,7 @@ export function resolve(world: GameWorld, name: string): Resolution {
     return { nxdomain: true, addresses: [] };
   }
   if (host.dns.nxdomain) return { nxdomain: true, addresses: [] };
+  if (host.delegation?.dangling) return { nxdomain: false, servfail: true, addresses: [] };
   if (host.dns.cname) {
     return {
       nxdomain: false,
@@ -103,6 +106,37 @@ export function resolve(world: GameWorld, name: string): Resolution {
     };
   }
   return { nxdomain: false, addresses: host.dns.a ?? [] };
+}
+
+/** TLS versions a host offers: TLS 1.2 and 1.3 unless the world says otherwise. */
+export function tlsProtocols(host: WorldHost): string[] {
+  return host.tlsProtocols ?? ["TLS 1.2", "TLS 1.3"];
+}
+
+/** TLS 1.0, 1.1 and every SSL version are deprecated (RFC 8996, RFC 7568). */
+export const DEPRECATED_PROTOCOLS = ["SSLv2", "SSLv3", "TLS 1", "TLS 1.1"];
+
+/**
+ * Every record in an owned zone, as a zone transfer (AXFR) returns it:
+ * `[name, ttl, type, value]`. Delegated names appear as NS records.
+ */
+export function zoneRecords(world: GameWorld, root: string): [string, number, string, string][] {
+  const apex = apexFor(world, root);
+  const out: [string, number, string, string][] = [];
+  out.push([root, 900, "SOA", `${apex.ns?.[0] ?? `ns1.${root}`}. hostmaster.${root}. 2027011101 7200 900 1209600 900`]);
+  apex.ns?.forEach((v) => out.push([root, 86400, "NS", `${v}.`]));
+  apex.a?.forEach((v) => out.push([root, 300, "A", v]));
+  apex.mx?.forEach((v) => out.push([root, 3600, "MX", `${v}.`]));
+  apex.txt?.forEach((v) => out.push([root, 3600, "TXT", `"${v}"`]));
+  if (apex.dmarc) out.push([`_dmarc.${root}`, 3600, "TXT", `"${apex.dmarc}"`]);
+  for (const h of world.hosts) {
+    if (rootFor(world, h.name) !== root || h.dns.nxdomain) continue;
+    if (h.delegation) h.delegation.ns.forEach((ns) => out.push([h.name, 86400, "NS", `${ns}.`]));
+    else if (h.dns.cname) out.push([h.name, 300, "CNAME", `${h.dns.cname}.`]);
+    else h.dns.a?.forEach((ip) => out.push([h.name, 300, "A", ip]));
+    h.dns.txt?.forEach((v) => out.push([h.name, 300, "TXT", `"${v}"`]));
+  }
+  return out;
 }
 
 /** Self-signed certificates never reach certificate-transparency logs. */

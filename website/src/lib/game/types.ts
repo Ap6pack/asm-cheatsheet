@@ -40,6 +40,8 @@ export interface WorldDns {
   mx?: string[];
   txt?: string[];
   ns?: string[];
+  /** Apex only: the DMARC policy published at `_dmarc.<domain>` (a TXT record). */
+  dmarc?: string;
   /**
    * Apex only: wildcard DNS. Every name under the root that isn't a real host
    * resolves to these addresses and, if `http` is set, serves this page.
@@ -128,6 +130,32 @@ export interface WorldHost {
    * directory. Each replaces the named fields from its day on.
    */
   timeline?: WorldHostChange[];
+  /** A nameserver that answers zone transfers (AXFR) for anyone: dnsrecon -t axfr dumps the whole zone. */
+  axfr?: boolean;
+  /**
+   * An internal name published in public DNS (address in RFC 1918 space).
+   * Only a zone transfer or a direct lookup shows it; nothing can reach it.
+   */
+  internal?: boolean;
+  /**
+   * The name is delegated to other nameservers (NS records). With
+   * `dangling`, the zone there was deleted: lookups fail with SERVFAIL, and
+   * anyone who recreates the zone at that provider may answer for the name.
+   */
+  delegation?: { ns: string[]; provider: string; dangling: boolean };
+  /** TLS protocol versions the server offers, as testssl.sh tests them. Default TLS 1.2 and 1.3. */
+  tlsProtocols?: TlsProtocol[];
+  /** Search engines index this host's pages, so theHarvester finds it. */
+  searchIndexed?: boolean;
+}
+
+export type TlsProtocol = "SSLv2" | "SSLv3" | "TLS 1" | "TLS 1.1" | "TLS 1.2" | "TLS 1.3";
+
+/** A published e-mail address, as theHarvester finds it. */
+export interface WorldPerson {
+  email: string;
+  /** The search engine that indexed it, such as "duckduckgo" or "bing". */
+  source: string;
 }
 
 export interface WorldHostChange {
@@ -195,12 +223,13 @@ export interface WorldProvider {
 /**
  * How a host was found: subfinder (passive), crt.sh (ct), reverse DNS (ptr),
  * katana (crawl), trufflehog (leak), tlsx SANs (tls), gau (archive),
- * cloud_enum (cloud), uncover (search), cloudlist (inventory) or bbot's
- * dnsbrute module (brute).
+ * cloud_enum (cloud), uncover (search), cloudlist (inventory), bbot's
+ * dnsbrute module (brute), a zone transfer (axfr) or theHarvester (harvest).
  */
-export type DiscoveryRoute = "passive" | "ct" | "ptr" | "crawl" | "leak" | "tls" | "archive" | "cloud" | "search" | "inventory" | "brute";
+export type DiscoveryRoute = "passive" | "ct" | "ptr" | "crawl" | "leak" | "tls" | "archive" | "cloud" | "search" | "inventory" | "brute" | "axfr" | "harvest";
 
-export type TlsIssue = "expired" | "self-signed" | "mismatched";
+/** Certificate problems tlsx reports, and testssl.sh's deprecated protocols (TLS 1.0/1.1, SSL). */
+export type TlsIssue = "expired" | "self-signed" | "mismatched" | "deprecated";
 
 export type Severity = "info" | "low" | "medium" | "high" | "critical";
 
@@ -258,6 +287,8 @@ export interface GameWorld {
   days?: number;
   /** The organisation's cloud accounts, readable by cloudlist with the audit role in provider-config.yaml. */
   cloudAccounts?: WorldCloudAccount[];
+  /** E-mail addresses published on the web, for theHarvester. */
+  people?: WorldPerson[];
   hosts: WorldHost[];
 }
 
@@ -288,10 +319,12 @@ export type ObjectiveGoal =
   /** trufflehog reported a `detector` secret in a repository `host` serves. */
   | { type: "secret"; host: string; detector: string }
   /**
-   * A file the learner saved holds every line in `contains`, and no line
-   * contains any string in `excludes`.
+   * A file the learner saved holds every line in `contains`, no line
+   * contains any string in `excludes`, and no line is exactly one of `excludeLines`.
    */
-  | { type: "file"; name: string; contains: string[]; excludes?: string[] }
+  | { type: "file"; name: string; contains: string[]; excludes?: string[]; excludeLines?: string[] }
+  /** dig or dnsrecon has queried every one of `names` for `rtype` records (e.g. TXT). */
+  | { type: "record"; rtype: string; names: string[] }
   /**
    * notify has sent one batch of alerts that, together, mention every string
    * in `contains` and none in `excludes`.

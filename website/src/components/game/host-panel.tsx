@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import { callAvailable, isShadow, type LevelRun } from "@/lib/game/level";
 import type { GameLevel, GameWorld } from "@/lib/game/types";
-import { findHost, resolve } from "@/lib/game/world";
+import { DEPRECATED_PROTOCOLS, findHost, resolve, tlsProtocols } from "@/lib/game/world";
 
 const SEVERITY_CLASS: Record<string, string> = {
   critical: "bg-red-600 text-white",
@@ -72,6 +72,9 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
     { tool: "nmap", label: "Scan ports", cmd: `nmap -sV ${host}`, done: scanned },
     { tool: "nuclei", label: "Scan with nuclei", cmd: `nuclei -u ${host} -s critical,high,medium`, done: nucleiIds.length > 0 },
     { tool: "tlsx", label: "Check certificate", cmd: `tlsx -u ${host} -san -expired -self-signed -mismatched`, done: tlsIssues !== undefined },
+    ...(h.http?.scheme === "https" && !h.vendor
+      ? [{ tool: "testssl.sh", label: "Test TLS versions", cmd: `testssl.sh -p ${host}`, done: tlsIssues !== undefined }]
+      : []),
     { tool: "subzy", label: "Check for takeover", cmd: `subzy run --target ${host}`, done: takeovers.length > 0 },
     { tool: "naabu", label: "Scan ports", cmd: `naabu -host ${host} -ec`, done: scanned },
     ...(h.http && !h.http.port && !h.vendor
@@ -93,6 +96,7 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
           <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 text-cyan-600 dark:text-cyan-300">On the register</span>
         )}
         {resolved && h.vendor && <span className="rounded bg-violet-500/15 px-1.5 py-0.5 text-violet-500">Run by {h.vendor}</span>}
+        {h.internal && <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-600 dark:text-amber-400">Internal name in public DNS</span>}
       </div>
 
       <dl className="mt-2 space-y-1 text-xs">
@@ -115,7 +119,16 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
           <div>
             <dt className="inline text-[var(--muted-foreground)]">DNS: </dt>
             <dd className="inline break-all font-mono">
-              {dns.nxdomain ? "NXDOMAIN (doesn't resolve)" : dns.cname ? `CNAME ${dns.cname}` : dns.addresses.join(", ")}
+              {dns.nxdomain ? "NXDOMAIN (doesn't resolve)" : dns.servfail ? "SERVFAIL (the delegated zone doesn't answer)" : dns.cname ? `CNAME ${dns.cname}` : dns.addresses.join(", ")}
+            </dd>
+          </div>
+        )}
+        {resolved && h.delegation && (
+          <div>
+            <dt className="inline text-[var(--muted-foreground)]">Delegated to: </dt>
+            <dd className="inline">
+              {h.delegation.provider}
+              <span className="block break-all font-mono text-[11px] text-[var(--muted-foreground)]">{h.delegation.ns.join(", ")}</span>
             </dd>
           </div>
         )}
@@ -150,10 +163,14 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
         )}
         {tlsIssues !== undefined && (
           <div>
-            <dt className="inline text-[var(--muted-foreground)]">Certificate: </dt>
+            <dt className="inline text-[var(--muted-foreground)]">{tools.includes("testssl.sh") ? "TLS: " : "Certificate: "}</dt>
             <dd className="inline">
               {tlsIssues.length > 0 ? (
-                <span className="font-mono text-rose-600 dark:text-rose-400">{tlsIssues.join(", ")}</span>
+                <span className="font-mono text-rose-600 dark:text-rose-400">
+                  {tlsIssues
+                    .map((i) => (i === "deprecated" ? `still offers ${tlsProtocols(h).filter((p) => DEPRECATED_PROTOCOLS.includes(p)).join(", ")}` : i))
+                    .join(", ")}
+                </span>
               ) : (
                 "no problems found"
               )}

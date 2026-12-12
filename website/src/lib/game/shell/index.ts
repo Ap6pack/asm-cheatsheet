@@ -10,6 +10,7 @@ import { alterx, cdncheck, katana, trufflehog } from "../tools/appsec";
 import { gau, naabu, subzy, tlsx } from "../tools/expansion";
 import { cloudEnum, cloudlist, ffuf, uncover } from "../tools/cloud";
 import { bash, bbot, crontab, notify, sleep } from "../tools/automation";
+import { dnsrecon, testssl, theHarvester } from "../tools/dnsmail";
 import { cat, cut, echo, grep, head, sort, tail, tee, uniq, wc } from "../tools/text";
 import { readFileLines, writeFileLines } from "./fs";
 import { parseCommandLine } from "./parse";
@@ -50,6 +51,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
   alterx, katana, trufflehog, cdncheck, tlsx, gau, subzy, naabu,
   cloud_enum: cloudEnum, uncover, ffuf, cloudlist,
   bbot, notify, crontab, bash, sh: bash, sleep,
+  dnsrecon, theHarvester, theharvester: theHarvester, "testssl.sh": testssl, testssl,
   cat, echo, grep, wc, sort, uniq, cut, head, tail, tee,
   ls, rm, clear, history, pwd, whoami, hostname, date, env, export: exportCmd,
   sudo, exit, cd, help: helpCmd, man: manCmd,
@@ -57,6 +59,8 @@ export const COMMANDS: Record<string, CommandHandler> = {
 
 /** Tools gated by level; everything else is always available. */
 const GATED = new Set(TOOL_CATALOG.filter((t) => !t.basic).map((t) => t.name));
+/** Other names a gated tool answers to. */
+const ALIASES: Record<string, string> = { theharvester: "theHarvester", testssl: "testssl.sh" };
 const UNGATED_EXTRA = new Set(["pwd", "whoami", "hostname", "date", "env", "export", "sudo", "exit", "cd"]);
 
 export function createShellState(
@@ -222,7 +226,7 @@ function executeLine(
         close.length ? [`${name}: command not found`, `Did you mean: ${close.slice(0, 3).join(", ")}?`] : `${name}: command not found (type help to see what's available)`,
         127
       );
-    } else if (state.allowedTools && GATED.has(name) && !state.allowedTools.includes(name) && !UNGATED_EXTRA.has(name)) {
+    } else if (state.allowedTools && GATED.has(ALIASES[name] ?? name) && !state.allowedTools.includes(ALIASES[name] ?? name) && !UNGATED_EXTRA.has(name)) {
       result = fail(`${name}: 🔒 locked: not part of this level's toolkit. Type help to see what's available.`, 126, "info");
     } else {
       const ctx: ShellContext = {
@@ -241,7 +245,7 @@ function executeLine(
         },
       };
       result = handler(args, ctx);
-      if (GATED.has(name)) toolsUsed.push(name);
+      if (GATED.has(ALIASES[name] ?? name)) toolsUsed.push(ALIASES[name] ?? name);
     }
 
     if (result.clear) clearScreen = true;
