@@ -1,0 +1,130 @@
+{
+  "slug": "follow-the-signs",
+  "number": 3,
+  "title": "Follow the Signs",
+  "tagline": "DNS tells you who really runs a host.",
+  "briefing": "Some names point somewhere else with a **CNAME**: `shop` points at Shopify, `support` at Zendesk. That's normal. But a CNAME pointing at something that no longer exists is dangerous: whoever claims the target gets to serve content on Bramblebean's name.\n\n**dig** looks up one name. **dnsx** resolves a whole list at once.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dig",
+    "dnsx"
+  ],
+  "unlocks": [
+    "dig",
+    "dnsx"
+  ],
+  "par": 4,
+  "startWith": [
+    "www.bramblebean.example",
+    "shop.bramblebean.example",
+    "api.bramblebean.example",
+    "app.bramblebean.example",
+    "blog.bramblebean.example",
+    "support.bramblebean.example",
+    "staging-api.bramblebean.example",
+    "pumpkin.bramblebean.example",
+    "holiday.bramblebean.example",
+    "jenkins.bramblebean.example",
+    "dev.bramblebean.example"
+  ],
+  "files": {
+    "subs.txt": "www.bramblebean.example\nshop.bramblebean.example\napi.bramblebean.example\napp.bramblebean.example\nblog.bramblebean.example\nsupport.bramblebean.example\nstaging-api.bramblebean.example\npumpkin.bramblebean.example\nholiday.bramblebean.example\njenkins.bramblebean.example\ndev.bramblebean.example\n"
+  },
+  "objectives": [
+    {
+      "id": "dig-shop",
+      "text": "Find out who really runs shop",
+      "xp": 20,
+      "goal": {
+        "type": "resolve",
+        "hosts": [
+          "shop.bramblebean.example"
+        ]
+      },
+      "hint": "dig shows the CNAME chain. +short keeps it brief.",
+      "command": "dig +short shop.bramblebean.example"
+    },
+    {
+      "id": "dnsx-all",
+      "text": "Resolve the whole list and spot the CNAMEs",
+      "xp": 30,
+      "goal": {
+        "type": "resolve",
+        "hosts": [
+          "pumpkin.bramblebean.example",
+          "holiday.bramblebean.example",
+          "support.bramblebean.example"
+        ]
+      },
+      "hint": "dnsx -l subs.txt -cname -resp prints each CNAME target.",
+      "command": "dnsx -l subs.txt -cname -resp -silent"
+    },
+    {
+      "id": "probe-s3",
+      "text": "See what the S3 names are serving",
+      "xp": 20,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "pumpkin.bramblebean.example",
+          "holiday.bramblebean.example"
+        ]
+      },
+      "hint": "httpx -u takes hosts separated by commas.",
+      "command": "httpx -u pumpkin.bramblebean.example,holiday.bramblebean.example -sc -title"
+    },
+    {
+      "id": "calls",
+      "text": "Judge the four CNAME hosts",
+      "xp": 20,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Click each host once dig or dnsx has resolved it."
+    }
+  ],
+  "calls": [
+    {
+      "host": "holiday.bramblebean.example",
+      "verdict": "finding",
+      "after": "resolve",
+      "xp": 40,
+      "why": "Dangling CNAME. It points at an S3 website bucket that answers NoSuchBucket, so anyone can create a bucket with that name and serve whatever they like on holiday.bramblebean.example. Delete the DNS record."
+    },
+    {
+      "host": "pumpkin.bramblebean.example",
+      "verdict": "finding",
+      "after": "resolve",
+      "xp": 40,
+      "why": "Already taken over. The bucket was deleted, someone else claimed the name, and it now hosts a crypto giveaway scam on Bramblebean's domain. Remove the record and warn customers."
+    },
+    {
+      "host": "shop.bramblebean.example",
+      "verdict": "fine",
+      "after": "resolve",
+      "xp": 15,
+      "why": "A CNAME to Shopify for a Shopify store is expected. The vendor runs and secures it."
+    },
+    {
+      "host": "support.bramblebean.example",
+      "verdict": "fine",
+      "after": "resolve",
+      "xp": 15,
+      "why": "Zendesk help centres work exactly like this. A live CNAME to a vendor you still pay is fine."
+    }
+  ],
+  "solution": [
+    "dig +short shop.bramblebean.example",
+    "dnsx -l subs.txt -cname -resp -silent",
+    "httpx -u pumpkin.bramblebean.example,holiday.bramblebean.example -sc -title"
+  ],
+  "debrief": "When a company deletes a cloud resource but forgets the DNS record, the name is left **dangling**. This is called subdomain takeover, and it's one of the most common finds in ASM.\n\nNotice `dev` vanished from dnsx's output: it no longer resolves at all (NXDOMAIN), so there's nothing left to take over.",
+  "learnMore": [
+    {
+      "label": "Subdomain takeover scenario",
+      "href": "/scenarios"
+    }
+  ],
+  "world": "bramblebean"
+}

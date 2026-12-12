@@ -1,0 +1,115 @@
+{
+  "slug": "race-the-shadow",
+  "number": 6,
+  "title": "Race the Shadow",
+  "tagline": "An attacker is mapping Bramblebean too. Beat them to it.",
+  "briefing": "Everything is dark again, and this time you're not alone. An attacker started recon at the same moment. **Every command you run gives them time for one move.**\n\nThey're heading for three weaknesses. Report each one before they reach it. Your calls are free; your commands are not.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dig",
+    "dnsx",
+    "nmap",
+    "curl",
+    "jq"
+  ],
+  "par": 3,
+  "objectives": [
+    {
+      "id": "map",
+      "text": "Map the live web hosts",
+      "xp": 40,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "staging-api.bramblebean.example",
+          "holiday.bramblebean.example",
+          "jenkins.bramblebean.example"
+        ]
+      },
+      "hint": "One pipeline does discovery and probing: subfinder -d ... -silent | httpx -sc -title -td",
+      "command": "subfinder -d bramblebean.example -silent | httpx -sc -title -td"
+    },
+    {
+      "id": "calls",
+      "text": "Report the weaknesses before the attacker lands",
+      "xp": 60,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Click each probed host. Debug pages, outdated build servers and NoSuchBucket are the tell-tale signs."
+    }
+  ],
+  "calls": [
+    {
+      "host": "staging-api.bramblebean.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Debug mode on the internet: the attacker's favourite door."
+    },
+    {
+      "host": "holiday.bramblebean.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "404 from S3 behind a CNAME means the bucket is gone. Claim it and you own the subdomain."
+    },
+    {
+      "host": "jenkins.bramblebean.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Jenkins 2.426.1: known exploited vulnerability, open dashboard."
+    },
+    {
+      "host": "app.bramblebean.example",
+      "verdict": "fine",
+      "after": "probe",
+      "xp": 20,
+      "why": "The production rewards app, on the register and patched. Not every host is a hole."
+    }
+  ],
+  "race": {
+    "steps": [
+      {
+        "at": 1,
+        "text": "Attacker runs subfinder against bramblebean.example"
+      },
+      {
+        "at": 2,
+        "text": "Attacker probes every host with httpx"
+      },
+      {
+        "at": 4,
+        "text": "Attacker creates the holiday S3 bucket…",
+        "exploits": "holiday.bramblebean.example"
+      },
+      {
+        "at": 6,
+        "text": "Attacker opens the Werkzeug debug console on staging-api…",
+        "exploits": "staging-api.bramblebean.example"
+      },
+      {
+        "at": 8,
+        "text": "Attacker reads secrets through Jenkins' CLI (CVE-2024-23897)…",
+        "exploits": "jenkins.bramblebean.example"
+      }
+    ]
+  },
+  "solution": [
+    "subfinder -d bramblebean.example -silent | httpx -sc -title -td"
+  ],
+  "debrief": "That's the whole job, compressed: **discover, probe, judge, fix**, faster than someone who means harm. Real attackers automate exactly this pipeline, which is why defenders run it continuously against themselves.\n\nYou've earned the title. Welcome, Shadow Hunter.",
+  "learnMore": [
+    {
+      "label": "Build your own ASM stack",
+      "href": "/guides"
+    },
+    {
+      "label": "Incident-replay labs",
+      "href": "/labs"
+    }
+  ],
+  "world": "bramblebean"
+}

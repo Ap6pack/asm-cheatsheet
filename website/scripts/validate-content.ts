@@ -16,6 +16,8 @@ import {
   getAllLabs,
   getAllReferencePages,
   getSearchEntries,
+  getGameLevels,
+  getGameWorlds,
 } from '../src/lib/content/loader';
 import {
   measureQuizTells,
@@ -159,6 +161,13 @@ async function main() {
   }
   const replays = labs.filter((l) => l.kind === 'incident-replay').length;
   ok(`${labs.length} labs validated (${replays} replay, ${labs.length - replays} triage)`);
+
+  // Game content is schema-validated in extractGameLevels(); the content tests
+  // in src/__tests__/game/ also play each level's solution to prove it's winnable.
+  const gameWorlds = await getGameWorlds();
+  const gameLevels = await getGameLevels();
+  check(gameLevels.length > 0 || gameWorlds.length === 0, 'Game worlds exist but no levels were found');
+  ok(`${gameWorlds.length} game world(s), ${gameLevels.length} game levels validated`);
 
   // Reference pages are manifest-driven; extractReferencePages() throws on a
   // missing file or duplicate slug, so reaching here means the manifest is sound.

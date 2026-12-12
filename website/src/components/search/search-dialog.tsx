@@ -16,6 +16,7 @@ import {
   FileText,
   BookOpen,
   FlaskConical,
+  Gamepad2,
   Library,
   Search,
   Loader2,
@@ -36,6 +37,7 @@ const typeIcons: Record<SearchEntry["type"], React.ElementType> = {
   "case-study": FileText,
   guide: BookOpen,
   lab: FlaskConical,
+  game: Gamepad2,
   reference: Library,
 };
 
@@ -48,6 +50,7 @@ const typeLabels: Record<SearchEntry["type"], string> = {
   "case-study": "Case Study",
   guide: "Guide",
   lab: "Lab",
+  game: "Game",
   reference: "Reference",
 };
 

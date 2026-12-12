@@ -47,6 +47,7 @@ website/src/lib/content/loader.ts       ← cached accessors used by pages and s
 | Case studies | `examples/case_studies.md` | `/case-studies/[slug]` | `extractCaseStudies` |
 | Guides | `guides/*.md` | `/guides/[slug]` | `extractGuides` |
 | Labs | `labs/*.json` | `/labs/[slug]` | `extractLabs` |
+| Game | `game/worlds/*.json`, `game/levels/NN-slug.json` | `/play`, `/play/[level]` | `extractGameWorlds`, `extractGameLevels` |
 | Reference pages | listed in `reference-pages.json` | `/reference/[slug]` | `extractReferencePages` |
 
 Markdown files that hold several items (modules, commands, workflows and so
@@ -66,6 +67,29 @@ Labs are a discriminated union on `kind`:
 Real-incident labs must cite public sources, and any headline figure must be
 quoted from one of those sources. The validator enforces this. The full schema
 is documented in [content/labs/README.md](../content/labs/README.md).
+
+### Game (Shadow Hunt)
+
+A **world** describes a fictional organisation's internet-facing estate: DNS,
+certificates, web services, open ports and which hosts a vendor runs. A
+**level** names the tools it allows, its objectives, the hosts the learner
+must judge and, for the final level, the attacker's moves.
+
+The game logic lives in `website/src/lib/game/`, outside React:
+
+- `shell/` parses a small subset of shell syntax (quotes, variables, pipes,
+  redirects) and runs commands against a flat, in-memory home directory.
+  `runCommand` is pure: it returns the new state rather than changing it.
+- `tools/` simulates each tool against the world, with output modelled on the
+  real tool's. Commands also emit **events** (`discover`, `probe`, `resolve`,
+  `scan`, `scope-block`, `pipeline`, ...).
+- `level.ts` folds those events into a run: what the map shows, which
+  objectives are met, calls, XP, stars and the race.
+
+Worlds must use `.example` domains and RFC 5737 addresses, and every host
+that CNAMEs to a third party must name its `vendor` so the scope guard can
+refuse active scans of it. The schema is in
+[content/game/README.md](../content/game/README.md).
 
 ### Reference pages
 
@@ -104,7 +128,8 @@ Headings get GitHub-style ids, so in-page anchors work the same in both places.
 | `src/components/` | UI, grouped by feature (`labs/`, `learning/`, `search/`, ...) and shared primitives (`ui/`) |
 | `src/lib/content/` | Parsing, validation, link rewriting and the search index |
 | `src/lib/labs/` | Replay and Break-the-Chain simulation logic, kept separate from React |
-| `src/lib/stores/` | Zustand stores persisted to `localStorage` (progress, bookmarks, preferences) |
+| `src/lib/game/` | Shadow Hunt: the simulated shell and tools, level rules, badges and sound |
+| `src/lib/stores/` | Zustand stores persisted to `localStorage` (progress, bookmarks, preferences, game) |
 | `public/sw.js` | Service worker that serves an offline fallback |
 
 ### Generated files

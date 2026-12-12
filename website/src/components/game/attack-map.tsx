@@ -1,0 +1,319 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "@/lib/utils/cn";
+import type { GameWorld } from "@/lib/game/types";
+import type { LevelRun } from "@/lib/game/level";
+import { isShadow } from "@/lib/game/level";
+
+interface AttackMapProps {
+  world: GameWorld;
+  run: LevelRun;
+  selected: string | null;
+  onSelect: (host: string) => void;
+  /** Hosts whose call button is ready. */
+  pendingCalls: string[];
+  /** Host the attacker breached (race levels). */
+  breached: string | null;
+  reducedMotion: boolean;
+}
+
+const W = 640;
+const H = 440;
+const CX = W / 2;
+const CY = H / 2;
+const RX = 215;
+const RY = 145;
+
+function statusColour(status: number) {
+  if (status < 300) return "#22c55e";
+  if (status < 400) return "#38bdf8";
+  if (status < 500) return "#f59e0b";
+  return "#ef4444";
+}
+
+/** Round so the server and the browser print identical coordinates. */
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
+const short = (host: string, root: string) => host.replace(`.${root}`, "");
+
+/**
+ * The attack surface as a constellation around the root domain. Every host in
+ * the world has a slot from the start, shown as fog until a command reveals
+ * it, so the learner can see how much is still hidden.
+ */
+export function AttackMap({
+  world,
+  run,
+  selected,
+  onSelect,
+  pendingCalls,
+  breached,
+  reducedMotion,
+}: AttackMapProps) {
+  const hosts = world.hosts;
+  const n = hosts.length;
+  const hidden = hosts.filter((h) => !run.revealed.includes(h.name)).length;
+
+  return (
+    <div className="relative h-full w-full overflow-hidden rounded-lg border border-slate-700 bg-[radial-gradient(ellipse_at_center,#0f2a3a_0%,#0b1121_55%,#060912_100%)]">
+      <div className="pointer-events-none absolute left-3 top-2 z-10 text-xs font-medium text-slate-400">
+        Attack surface ·{" "}
+        <span className="text-cyan-300">{run.revealed.length}</span> found ·{" "}
+        <span className="text-slate-500">{hidden} in the dark</span>
+      </div>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="h-full w-full"
+        role="group"
+        aria-label="Attack surface map"
+      >
+        <defs>
+          <radialGradient id="fog" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#94a3b8" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#94a3b8" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+
+        {/* Edges first, so nodes draw over them. */}
+        {hosts.map((h, i) => {
+          if (!run.revealed.includes(h.name)) return null;
+          const a = (-90 + (i * 360) / n) * (Math.PI / 180);
+          const x = r2(CX + RX * Math.cos(a));
+          const y = r2(CY + RY * Math.sin(a));
+          const resolvedCname = run.resolved.includes(h.name) && h.dns.cname;
+          const vx = r2(CX + RX * 1.32 * Math.cos(a));
+          const vy = r2(CY + RY * 1.38 * Math.sin(a));
+          return (
+            <g key={`edge-${h.name}`}>
+              <line
+                x1={CX}
+                y1={CY}
+                x2={x}
+                y2={y}
+                stroke="#22d3ee"
+                strokeOpacity={0.25}
+                strokeWidth={1}
+              />
+              {resolvedCname && (
+                <g>
+                  <line
+                    x1={x}
+                    y1={y}
+                    x2={vx}
+                    y2={vy}
+                    stroke="#a78bfa"
+                    strokeDasharray="4 3"
+                    strokeWidth={1.2}
+                  />
+                  <text
+                    x={vx}
+                    y={vy + (vy > CY ? 12 : -6)}
+                    textAnchor="middle"
+                    className="fill-violet-300"
+                    fontSize={10}
+                  >
+                    {h.vendor ?? h.dns.cname}
+                  </text>
+                </g>
+              )}
+            </g>
+          );
+        })}
+
+        {/* Root */}
+        <g aria-hidden>
+          <circle
+            cx={CX}
+            cy={CY}
+            r={30}
+            fill="#0e7490"
+            fillOpacity={0.35}
+            stroke="#22d3ee"
+            strokeWidth={2}
+          />
+          <text
+            x={CX}
+            y={CY + 4}
+            textAnchor="middle"
+            fontSize={11}
+            className="fill-cyan-100 font-semibold"
+          >
+            {world.rootDomain.split(".")[0]}
+          </text>
+        </g>
+
+        {hosts.map((h, i) => {
+          const a = (-90 + (i * 360) / n) * (Math.PI / 180);
+          const x = r2(CX + RX * Math.cos(a));
+          const y = r2(CY + RY * Math.sin(a));
+          const revealed = run.revealed.includes(h.name);
+          if (!revealed) {
+            return (
+              <g key={h.name} aria-hidden>
+                <circle cx={x} cy={y} r={26} fill="url(#fog)" />
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={9}
+                  fill="none"
+                  stroke="#475569"
+                  strokeDasharray="2 3"
+                />
+                <text
+                  x={x}
+                  y={y + 4}
+                  textAnchor="middle"
+                  fontSize={10}
+                  className="fill-slate-600"
+                >
+                  ?
+                </text>
+              </g>
+            );
+          }
+          const shadow = isShadow(world, h.name);
+          const probed = run.probed.includes(h.name) && h.http;
+          const scanned = run.scanned.includes(h.name);
+          const call = run.calls[h.name];
+          const pending = pendingCalls.includes(h.name);
+          const isBreached = breached === h.name;
+          const isSelected = selected === h.name;
+          const dead = run.resolved.includes(h.name) && h.dns.nxdomain;
+          const stroke = isBreached
+            ? "#ef4444"
+            : shadow
+              ? "#c084fc"
+              : "#22d3ee";
+          const label = [
+            h.name,
+            shadow ? "shadow asset" : "on the register",
+            probed ? `HTTP ${h.http!.status} ${h.http!.title}` : null,
+            dead ? "does not resolve" : null,
+            scanned ? `${h.ports?.length ?? 0} open ports` : null,
+            call
+              ? `you called it: ${call.verdict}`
+              : pending
+                ? "ready for your call"
+                : null,
+          ]
+            .filter(Boolean)
+            .join(", ");
+          return (
+            <React.Fragment key={h.name}>
+              {pending && !call && (
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={24}
+                  fill="none"
+                  stroke="#f59e0b"
+                  strokeWidth={2}
+                  pointerEvents="none"
+                  aria-hidden
+                  className={cn(!reducedMotion && "game-pulse")}
+                  style={{ transformOrigin: `${x}px ${y}px` }}
+                />
+              )}
+              <g
+                role="button"
+                tabIndex={0}
+                aria-label={label}
+                aria-pressed={isSelected}
+                onClick={() => onSelect(h.name)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onSelect(h.name);
+                  }
+                }}
+                className={cn(
+                  "cursor-pointer outline-none [&:focus-visible>circle.ring]:stroke-white",
+                  !reducedMotion && "game-pop",
+                )}
+                style={{ transformOrigin: `${x}px ${y}px` }}
+              >
+                <circle
+                  className="ring"
+                  cx={x}
+                  cy={y}
+                  r={isSelected ? 20 : 17}
+                  fill={isBreached ? "#7f1d1d" : dead ? "#1e293b" : "#0f172a"}
+                  stroke={isSelected ? "#ffffff" : stroke}
+                  strokeWidth={isSelected ? 3 : 2}
+                  strokeDasharray={h.vendor ? "5 3" : undefined}
+                />
+                <text
+                  x={x}
+                  y={y + 4}
+                  textAnchor="middle"
+                  fontSize={12}
+                  aria-hidden
+                >
+                  {isBreached
+                    ? "💥"
+                    : call
+                      ? call.verdict === "finding"
+                        ? "🚩"
+                        : "✅"
+                      : pending
+                        ? "❗"
+                        : dead
+                          ? "💀"
+                          : scanned
+                            ? "🔍"
+                            : probed
+                              ? "🌐"
+                              : "•"}
+                </text>
+                <text
+                  x={x}
+                  y={y + (y > CY ? 34 : -26)}
+                  textAnchor="middle"
+                  fontSize={11}
+                  className={shadow ? "fill-purple-200" : "fill-slate-200"}
+                  aria-hidden
+                >
+                  {short(h.name, world.rootDomain)}
+                </text>
+                {shadow && (
+                  <text
+                    x={x}
+                    y={y + (y > CY ? 46 : -38)}
+                    textAnchor="middle"
+                    fontSize={8}
+                    className="fill-purple-400 font-semibold tracking-wider"
+                    aria-hidden
+                  >
+                    SHADOW
+                  </text>
+                )}
+                {probed && (
+                  <g aria-hidden>
+                    <rect
+                      x={x + 12}
+                      y={y - 24}
+                      width={28}
+                      height={13}
+                      rx={6}
+                      fill={statusColour(h.http!.status)}
+                    />
+                    <text
+                      x={x + 26}
+                      y={y - 14.5}
+                      textAnchor="middle"
+                      fontSize={9}
+                      className="fill-slate-950 font-bold"
+                    >
+                      {h.http!.status}
+                    </text>
+                  </g>
+                )}
+              </g>
+            </React.Fragment>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}

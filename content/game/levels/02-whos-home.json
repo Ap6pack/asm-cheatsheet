@@ -1,0 +1,116 @@
+{
+  "slug": "whos-home",
+  "number": 2,
+  "title": "Who's Home",
+  "tagline": "Knock on every door and judge what answers.",
+  "briefing": "You have eleven names in `subs.txt`. Which ones actually serve something?\n\n**httpx** sends one ordinary web request to each host and reports the status code, page title and the technology it detects. Then it's your call: click a probed host and decide whether it's a **finding** or **fine**. Wrong calls cost you a star.",
+  "tools": [
+    "subfinder",
+    "httpx"
+  ],
+  "unlocks": [
+    "httpx"
+  ],
+  "par": 2,
+  "startWith": [
+    "www.bramblebean.example",
+    "shop.bramblebean.example",
+    "api.bramblebean.example",
+    "app.bramblebean.example",
+    "blog.bramblebean.example",
+    "support.bramblebean.example",
+    "staging-api.bramblebean.example",
+    "pumpkin.bramblebean.example",
+    "holiday.bramblebean.example",
+    "jenkins.bramblebean.example",
+    "dev.bramblebean.example"
+  ],
+  "files": {
+    "subs.txt": "www.bramblebean.example\nshop.bramblebean.example\napi.bramblebean.example\napp.bramblebean.example\nblog.bramblebean.example\nsupport.bramblebean.example\nstaging-api.bramblebean.example\npumpkin.bramblebean.example\nholiday.bramblebean.example\njenkins.bramblebean.example\ndev.bramblebean.example\n"
+  },
+  "objectives": [
+    {
+      "id": "probe",
+      "text": "Probe every live host with httpx",
+      "xp": 40,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "www.bramblebean.example",
+          "shop.bramblebean.example",
+          "api.bramblebean.example",
+          "app.bramblebean.example",
+          "blog.bramblebean.example",
+          "support.bramblebean.example",
+          "staging-api.bramblebean.example",
+          "pumpkin.bramblebean.example",
+          "holiday.bramblebean.example",
+          "jenkins.bramblebean.example"
+        ]
+      },
+      "hint": "httpx reads a list with -l. Ask for -sc (status), -title and -td (tech).",
+      "command": "httpx -l subs.txt -sc -title -td"
+    },
+    {
+      "id": "pipe",
+      "text": "Chain subfinder straight into httpx",
+      "xp": 20,
+      "goal": {
+        "type": "pipeline"
+      },
+      "hint": "A pipe sends one tool's output into the next: subfinder ... | httpx ...",
+      "command": "subfinder -d bramblebean.example -silent | httpx -sc -title"
+    },
+    {
+      "id": "calls",
+      "text": "Judge the four flagged hosts",
+      "xp": 20,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Click a host on the map once httpx has probed it, then choose Report finding or It's fine."
+    }
+  ],
+  "calls": [
+    {
+      "host": "staging-api.bramblebean.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 30,
+      "why": "A staging API in debug mode on the open internet. Flask/Werkzeug's debugger can let a visitor run code, and the page already leaks database settings. Staging should never be public."
+    },
+    {
+      "host": "jenkins.bramblebean.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 30,
+      "why": "Jenkins 2.426.1 is affected by CVE-2024-23897 (arbitrary file read through the CLI), which is in CISA's Known Exploited Vulnerabilities catalogue. A build server with its dashboard open to anyone is a prize."
+    },
+    {
+      "host": "api.bramblebean.example",
+      "verdict": "fine",
+      "after": "probe",
+      "xp": 15,
+      "why": "401 means the API asks for credentials before doing anything. That's an API doing its job, not a finding."
+    },
+    {
+      "host": "blog.bramblebean.example",
+      "verdict": "fine",
+      "after": "probe",
+      "xp": 15,
+      "why": "A public blog is meant to be public. Keep WordPress patched, but being reachable isn't a problem."
+    }
+  ],
+  "solution": [
+    "httpx -l subs.txt -sc -title -td",
+    "subfinder -d bramblebean.example -silent | httpx -sc -title"
+  ],
+  "debrief": "Most of what you find is fine. The skill is spotting the few hosts that aren't: forgotten staging, outdated admin tools, debug pages.\n\nA status code, a title and a tech version told you all of that from one polite request each.",
+  "learnMore": [
+    {
+      "label": "Triage your first scan (lab)",
+      "href": "/labs/triage-first-scan"
+    }
+  ],
+  "world": "bramblebean"
+}

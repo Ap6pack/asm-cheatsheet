@@ -13,6 +13,7 @@ import {
   FileText,
   GraduationCap,
   FlaskConical,
+  Gamepad2,
   Library,
   X,
   ChevronLeft,
@@ -49,6 +50,7 @@ const navGroups: NavGroup[] = [
   {
     label: "Practice",
     items: [
+      { href: "/play", label: "Play: Shadow Hunt", icon: Gamepad2 },
       { href: "/labs", label: "Labs", icon: FlaskConical },
       { href: "/workflows", label: "Workflows", icon: GitBranch },
       { href: "/scenarios", label: "Scenarios", icon: Shield },

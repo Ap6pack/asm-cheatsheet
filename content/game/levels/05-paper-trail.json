@@ -1,0 +1,119 @@
+{
+  "slug": "paper-trail",
+  "number": 5,
+  "title": "Paper Trail",
+  "tagline": "Certificate logs remember everything.",
+  "briefing": "Every public TLS certificate is written to **certificate transparency** (CT) logs, and **crt.sh** lets anyone search them. They're live: a certificate issued yesterday shows up today, often before other datasets catch up.\n\nUse **curl** to query crt.sh and **jq** to pull the names out of the JSON.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dig",
+    "dnsx",
+    "nmap",
+    "curl",
+    "jq"
+  ],
+  "unlocks": [
+    "curl",
+    "jq"
+  ],
+  "par": 4,
+  "startWith": [
+    "www.bramblebean.example",
+    "shop.bramblebean.example",
+    "api.bramblebean.example",
+    "app.bramblebean.example",
+    "blog.bramblebean.example",
+    "support.bramblebean.example",
+    "staging-api.bramblebean.example",
+    "pumpkin.bramblebean.example",
+    "holiday.bramblebean.example",
+    "jenkins.bramblebean.example",
+    "dev.bramblebean.example"
+  ],
+  "files": {
+    "subs.txt": "www.bramblebean.example\nshop.bramblebean.example\napi.bramblebean.example\napp.bramblebean.example\nblog.bramblebean.example\nsupport.bramblebean.example\nstaging-api.bramblebean.example\npumpkin.bramblebean.example\nholiday.bramblebean.example\njenkins.bramblebean.example\ndev.bramblebean.example\n"
+  },
+  "objectives": [
+    {
+      "id": "ct",
+      "text": "Find the host subfinder missed",
+      "xp": 50,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "beanpay.bramblebean.example"
+        ],
+        "via": "ct"
+      },
+      "hint": "% is crt.sh's wildcard. Pipe the JSON into jq -r '.[].name_value' and sort -u.",
+      "command": "curl -s \"https://crt.sh/?q=%.bramblebean.example&output=json\" | jq -r '.[].name_value' | sort -u"
+    },
+    {
+      "id": "save",
+      "text": "Save the CT names to ct.txt",
+      "xp": 20,
+      "goal": {
+        "type": "file",
+        "name": "ct.txt",
+        "contains": [
+          "beanpay.bramblebean.example",
+          "dev.bramblebean.example"
+        ]
+      },
+      "hint": "Add > ct.txt to the end of the pipeline.",
+      "command": "curl -s \"https://crt.sh/?q=%.bramblebean.example&output=json\" | jq -r '.[].name_value' | sort -u > ct.txt"
+    },
+    {
+      "id": "probe-new",
+      "text": "Probe the new host",
+      "xp": 20,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "beanpay.bramblebean.example"
+        ]
+      },
+      "hint": "httpx -u beanpay.bramblebean.example -sc -title -td",
+      "command": "httpx -u beanpay.bramblebean.example -sc -title -td"
+    },
+    {
+      "id": "calls",
+      "text": "Judge the new host and the dead one",
+      "xp": 20,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Click beanpay once probed and dev once resolved."
+    }
+  ],
+  "calls": [
+    {
+      "host": "beanpay.bramblebean.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "A payment login that went live yesterday and isn't on the asset register. Nobody on the security team knows it exists. Report it so it gets an owner, a review and monitoring."
+    },
+    {
+      "host": "dev.bramblebean.example",
+      "verdict": "fine",
+      "after": "resolve",
+      "xp": 20,
+      "why": "Its last certificate expired in 2024 and the name no longer resolves (NXDOMAIN). There's no record left to hijack. History, not risk."
+    }
+  ],
+  "solution": [
+    "curl -s \"https://crt.sh/?q=%.bramblebean.example&output=json\" | jq -r '.[].name_value' | sort -u > ct.txt",
+    "httpx -u beanpay.bramblebean.example -sc -title -td",
+    "dig dev.bramblebean.example"
+  ],
+  "debrief": "CT logs are a timeline of a company's estate. New certificates reveal new projects (sometimes before launch), and old ones point to hosts that may have been forgotten rather than removed.\n\nCombining sources beats trusting any one tool.",
+  "learnMore": [
+    {
+      "label": "Certificate transparency recon",
+      "href": "/tools"
+    }
+  ],
+  "world": "bramblebean"
+}

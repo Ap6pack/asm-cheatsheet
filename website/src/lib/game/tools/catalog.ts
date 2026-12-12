@@ -1,0 +1,115 @@
+/**
+ * What each tool is, in game terms: the card a learner collects when a level
+ * unlocks it, and the text `help` and `man` print. Basic shell utilities are
+ * always available; the ASM tools unlock level by level.
+ */
+
+export type ToolKind = "passive" | "active" | "utility";
+
+export interface ToolCard {
+  name: string;
+  /** One line for `help` and the card face. */
+  summary: string;
+  kind: ToolKind;
+  /** How much traffic it sends to the target: 0 (none) to 3 (loud). */
+  noise: 0 | 1 | 2 | 3;
+  /** The command to try first. */
+  example: string;
+  /** Why an ASM analyst reaches for it. */
+  why: string;
+  /** Always available, never shown as a card. */
+  basic?: boolean;
+}
+
+export const TOOL_CATALOG: ToolCard[] = [
+  {
+    name: "subfinder",
+    summary: "find subdomains from passive sources",
+    kind: "passive",
+    noise: 0,
+    example: "subfinder -d bramblebean.example -silent",
+    why: "Asks public datasets (certificate logs, passive DNS) which names exist. The target never sees a packet.",
+  },
+  {
+    name: "httpx",
+    summary: "probe hosts for live web services",
+    kind: "active",
+    noise: 1,
+    example: "httpx -l subs.txt -sc -title -td",
+    why: "One polite request per host tells you what is running, what it is called and what it is built with.",
+  },
+  {
+    name: "dig",
+    summary: "look up DNS records",
+    kind: "passive",
+    noise: 0,
+    example: "dig +short shop.bramblebean.example",
+    why: "DNS shows where a name really points. A CNAME into a vendor means the vendor runs it.",
+  },
+  {
+    name: "dnsx",
+    summary: "resolve many names at once",
+    kind: "passive",
+    noise: 0,
+    example: "dnsx -l subs.txt -cname -resp -silent",
+    why: "Bulk DNS: which names still resolve, and which point at third parties or nothing at all.",
+  },
+  {
+    name: "nmap",
+    summary: "scan a host for open ports and services",
+    kind: "active",
+    noise: 3,
+    example: "nmap -sV staging-api.bramblebean.example",
+    why: "Finds services beyond the website: SSH, databases, admin panels. Loud, so only in scope.",
+  },
+  {
+    name: "curl",
+    summary: "fetch a URL (and query crt.sh)",
+    kind: "passive",
+    noise: 1,
+    example: `curl -s "https://crt.sh/?q=%.bramblebean.example&output=json"`,
+    why: "Certificate transparency logs list every certificate ever issued for a domain, old hosts included.",
+  },
+  {
+    name: "jq",
+    summary: "pull fields out of JSON",
+    kind: "utility",
+    noise: 0,
+    example: `jq -r '.[].name_value'`,
+    why: "Turns a wall of JSON into the list of names you actually want.",
+  },
+  ...(
+    [
+      ["cat", "print files"],
+      ["ls", "list files"],
+      ["grep", "find matching lines"],
+      ["sort", "sort lines (-u removes duplicates)"],
+      ["uniq", "collapse repeated lines"],
+      ["wc", "count lines, words, bytes"],
+      ["head", "first lines of input"],
+      ["tail", "last lines of input"],
+      ["cut", "pick fields from each line"],
+      ["tee", "copy input to a file and the screen"],
+      ["echo", "print text"],
+      ["rm", "remove a file you made"],
+      ["clear", "clear the screen"],
+      ["history", "commands you've run"],
+      ["help", "this list"],
+      ["man", "how to use a tool"],
+    ] as const
+  ).map(
+    ([name, summary]): ToolCard => ({
+      name,
+      summary,
+      kind: "utility",
+      noise: 0,
+      example: name,
+      why: "",
+      basic: true,
+    })
+  ),
+];
+
+export function toolCard(name: string): ToolCard | undefined {
+  return TOOL_CATALOG.find((t) => t.name === name);
+}

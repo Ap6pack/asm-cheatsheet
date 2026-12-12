@@ -23,6 +23,8 @@ import {
   extractLabs,
   extractReferencePages,
 } from './extractors';
+import { extractGameLevels, extractGameWorlds } from './game';
+import type { GameLevel, GameWorld } from '../game/types';
 
 // Simple in-memory cache
 let modulesCache: LearningModule[] | null = null;
@@ -36,6 +38,22 @@ let guidesCache: Guide[] | null = null;
 let labsCache: Lab[] | null = null;
 let referencePagesCache: ReferencePage[] | null = null;
 let searchEntriesCache: SearchEntry[] | null = null;
+let gameWorldsCache: GameWorld[] | null = null;
+let gameLevelsCache: GameLevel[] | null = null;
+
+export async function getGameWorlds(): Promise<GameWorld[]> {
+  if (!gameWorldsCache) gameWorldsCache = extractGameWorlds();
+  return gameWorldsCache;
+}
+
+export async function getGameLevels(): Promise<GameLevel[]> {
+  if (!gameLevelsCache) gameLevelsCache = extractGameLevels(await getGameWorlds());
+  return gameLevelsCache;
+}
+
+export async function getGameLevelBySlug(slug: string): Promise<GameLevel | null> {
+  return (await getGameLevels()).find((l) => l.slug === slug) ?? null;
+}
 
 export async function getAllModules(): Promise<LearningModule[]> {
   if (!modulesCache) {
@@ -285,6 +303,20 @@ async function buildSearchEntries(): Promise<SearchEntry[]> {
     });
   }
 
+  const gameLevels = await getGameLevels();
+  for (const level of gameLevels) {
+    entries.push({
+      id: `game-${level.slug}`,
+      title: `Shadow Hunt ${level.number}: ${level.title}`,
+      type: 'game',
+      content: toSearchText(
+        [level.title, level.tagline, level.briefing, level.tools.join(' '), ...level.objectives.map((o) => o.text)].join(' ')
+      ),
+      url: `/play/${level.slug}`,
+      category: 'Game',
+    });
+  }
+
   const referencePages = await getAllReferencePages();
   for (const page of referencePages) {
     entries.push({
@@ -317,4 +349,6 @@ export function clearCache(): void {
   labsCache = null;
   referencePagesCache = null;
   searchEntriesCache = null;
+  gameWorldsCache = null;
+  gameLevelsCache = null;
 }

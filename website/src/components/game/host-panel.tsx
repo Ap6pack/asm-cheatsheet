@@ -1,0 +1,151 @@
+"use client";
+
+import { Flag, ThumbsUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils/cn";
+import { callAvailable, isShadow, type LevelRun } from "@/lib/game/level";
+import type { GameLevel, GameWorld } from "@/lib/game/types";
+import { findHost, resolve } from "@/lib/game/world";
+
+interface HostPanelProps {
+  world: GameWorld;
+  level: GameLevel;
+  run: LevelRun;
+  host: string | null;
+  tools: string[];
+  onType: (command: string) => void;
+  onCall: (host: string, verdict: "finding" | "fine") => void;
+  disabled: boolean;
+}
+
+/**
+ * What you know about the selected host: only what your commands have
+ * shown so far. Buttons type the next command for you, and once the
+ * evidence is in, you make the call.
+ */
+export function HostPanel({ world, level, run, host, tools, onType, onCall, disabled }: HostPanelProps) {
+  if (!host) {
+    return (
+      <section className="rounded-lg border border-dashed border-[var(--border)] p-3 text-sm text-[var(--muted-foreground)]">
+        Click a host on the map to see what you know about it.
+      </section>
+    );
+  }
+  const h = findHost(world, host)!;
+  const probed = run.probed.includes(host);
+  const resolved = run.resolved.includes(host);
+  const scanned = run.scanned.includes(host);
+  const dns = resolve(world, host);
+  const call = level.calls?.find((c) => c.host === host);
+  const made = run.calls[host];
+  const ready = call && !made && callAvailable(call, run);
+
+  const actions = [
+    { tool: "httpx", label: "Probe with httpx", cmd: `httpx -u ${host} -sc -title -td`, done: probed },
+    { tool: "dig", label: "Look up DNS", cmd: `dig ${host}`, done: resolved },
+    { tool: "nmap", label: "Scan ports", cmd: `nmap -sV ${host}`, done: scanned },
+  ].filter((a) => tools.includes(a.tool));
+
+  return (
+    <section aria-labelledby="host-heading" className="rounded-lg border border-[var(--border)] bg-[var(--background-card)] p-3 text-sm">
+      <h2 id="host-heading" className="break-all font-mono text-sm font-semibold">
+        {host}
+      </h2>
+      <div className="mt-1 flex flex-wrap gap-1 text-[11px]">
+        {isShadow(world, host) ? (
+          <span className="rounded bg-purple-500/15 px-1.5 py-0.5 text-purple-500">Shadow asset: not on the register</span>
+        ) : (
+          <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 text-cyan-600 dark:text-cyan-300">On the register</span>
+        )}
+        {resolved && h.vendor && <span className="rounded bg-violet-500/15 px-1.5 py-0.5 text-violet-500">Run by {h.vendor}</span>}
+      </div>
+
+      <dl className="mt-2 space-y-1 text-xs">
+        {resolved && (
+          <div>
+            <dt className="inline text-[var(--muted-foreground)]">DNS: </dt>
+            <dd className="inline break-all font-mono">
+              {dns.nxdomain ? "NXDOMAIN (doesn't resolve)" : dns.cname ? `CNAME ${dns.cname}` : dns.addresses.join(", ")}
+            </dd>
+          </div>
+        )}
+        {probed && h.http && (
+          <>
+            <div>
+              <dt className="inline text-[var(--muted-foreground)]">Web: </dt>
+              <dd className="inline">
+                <span className="font-mono">[{h.http.status}]</span> {h.http.title}
+              </dd>
+            </div>
+            {h.http.tech && h.http.tech.length > 0 && (
+              <div>
+                <dt className="inline text-[var(--muted-foreground)]">Tech: </dt>
+                <dd className="inline font-mono">{h.http.tech.join(", ")}</dd>
+              </div>
+            )}
+          </>
+        )}
+        {probed && !h.http && <div className="text-[var(--muted-foreground)]">No web service answered.</div>}
+        {scanned && (
+          <div>
+            <dt className="text-[var(--muted-foreground)]">Open ports:</dt>
+            <dd className="font-mono">
+              {(h.ports ?? []).map((p) => (
+                <div key={p.port}>
+                  {p.port}/{p.serviceV ?? p.service} {p.version ?? ""}
+                </div>
+              ))}
+            </dd>
+          </div>
+        )}
+        {!probed && !resolved && !scanned && (
+          <p className="text-[var(--muted-foreground)]">Only the name so far. Find out more:</p>
+        )}
+      </dl>
+
+      {actions.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {actions.map((a) => (
+            <Button key={a.tool} size="sm" variant="outline" onClick={() => onType(a.cmd)} disabled={disabled} className={cn(a.done && "opacity-60")}>
+              {a.label}
+            </Button>
+          ))}
+        </div>
+      )}
+
+      {ready && (
+        <div className="mt-3 rounded-md border border-amber-500/50 bg-amber-500/10 p-2">
+          <p className="mb-2 text-xs font-semibold">Your call: is this a security finding?</p>
+          <div className="flex gap-2">
+            <Button size="sm" variant="destructive" onClick={() => onCall(host, "finding")} disabled={disabled}>
+              <Flag className="mr-1 h-3.5 w-3.5" aria-hidden /> Report finding
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => onCall(host, "fine")} disabled={disabled}>
+              <ThumbsUp className="mr-1 h-3.5 w-3.5" aria-hidden /> It&apos;s fine
+            </Button>
+          </div>
+        </div>
+      )}
+      {call && !made && !ready && (
+        <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+          You&apos;ll be asked to judge this host once you&apos;ve{" "}
+          {call.after === "probe" ? "probed it" : call.after === "resolve" ? "looked up its DNS" : call.after === "scan" ? "scanned it" : "found it"}.
+        </p>
+      )}
+      {call && made && (
+        <div
+          className={cn(
+            "mt-3 rounded-md border p-2 text-xs",
+            made.verdict === call.verdict ? "border-emerald-500/50 bg-emerald-500/10" : "border-rose-500/50 bg-rose-500/10"
+          )}
+          role="status"
+        >
+          <p className="font-semibold">
+            {made.verdict === call.verdict ? "✓ Right call" : "✗ Not quite"}: it&apos;s {call.verdict === "finding" ? "a finding" : "fine"}.
+          </p>
+          <p className="mt-1">{call.why}</p>
+        </div>
+      )}
+    </section>
+  );
+}
