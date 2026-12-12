@@ -1,0 +1,111 @@
+{
+  "slug": "takeover-sweep",
+  "number": 22,
+  "title": "Takeover Sweep",
+  "tagline": "A DNS record pointing at nothing is an invitation.",
+  "briefing": "Remember `promo` and `careers`, the certificates that stopped renewing? Both are CNAMEs to third-party platforms: GitHub Pages and Heroku. If the site on the platform was deleted but the DNS record wasn't, **anyone can claim that name** on the platform and serve their own content on a Tidewell domain.\n\nThat's a **subdomain takeover**. `subzy` checks a list of names against known takeover fingerprints.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dig",
+    "subzy",
+    "curl"
+  ],
+  "unlocks": [
+    "subzy"
+  ],
+  "files": {
+    "tidewell-subs.txt": "www.tidewell.example\napp.tidewell.example\npay.tidewell.example\nvpn.tidewell.example\nadmin.tidewell.example\npromo.tidewell.example\ncareers.tidewell.example\nhelp.tidewell.example\ncache.tidewell.example\njump.tidewell.example\nsftp.tidewell.example\n"
+  },
+  "par": 2,
+  "objectives": [
+    {
+      "id": "pages",
+      "text": "Find the takeover on GitHub Pages",
+      "xp": 40,
+      "goal": {
+        "type": "vuln",
+        "host": "promo.tidewell.example",
+        "id": "takeover:github-pages"
+      },
+      "hint": "subzy run --targets tidewell-subs.txt --hide_fails",
+      "command": "subzy run --targets tidewell-subs.txt --hide_fails"
+    },
+    {
+      "id": "heroku",
+      "text": "Find the takeover on Heroku",
+      "xp": 40,
+      "goal": {
+        "type": "vuln",
+        "host": "careers.tidewell.example",
+        "id": "takeover:heroku"
+      },
+      "hint": "The same scan finds both."
+    },
+    {
+      "id": "calls",
+      "text": "Judge the dangling records",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Not every vendor CNAME is dangling. Check help: its Zendesk site still answers."
+    }
+  ],
+  "calls": [
+    {
+      "host": "promo.tidewell.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "The CNAME points at a GitHub Pages site that no longer exists. Anyone can create tidewell-promo.github.io and publish pages on promo.tidewell.example."
+    },
+    {
+      "host": "careers.tidewell.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "'No such app' on Heroku: the app was deleted, the DNS record was not. A perfect phishing page for fake job offers."
+    },
+    {
+      "host": "help.tidewell.example",
+      "verdict": "fine",
+      "after": "resolve",
+      "xp": 20,
+      "why": "A CNAME to Zendesk, but the help centre is live and claimed. A vendor CNAME is only dangerous when nothing is at the other end."
+    }
+  ],
+  "startWith": [
+    "www.coralpoint.example",
+    "sso.coralpoint.example",
+    "portal.coralpoint.example",
+    "claims.coralpoint.example",
+    "status.coralpoint.example",
+    "www.tidewell.example",
+    "app.tidewell.example",
+    "pay.tidewell.example",
+    "vpn.tidewell.example",
+    "admin.tidewell.example",
+    "promo.tidewell.example",
+    "careers.tidewell.example",
+    "help.tidewell.example",
+    "cache.tidewell.example",
+    "jump.tidewell.example",
+    "sftp.tidewell.example"
+  ],
+  "solution": [
+    "subzy run --targets tidewell-subs.txt --hide_fails"
+  ],
+  "debrief": "The fix is simple: **delete the DNS record when you delete the site**. Or claim the name back on the platform first, then delete both.\n\nTakeovers are attractive because the attacker's page sits on your real domain, with a valid certificate, and can read cookies scoped to the parent domain.",
+  "learnMore": [
+    {
+      "label": "subzy",
+      "href": "/tools/subzy"
+    },
+    {
+      "label": "dnsx",
+      "href": "/tools/dnsx"
+    }
+  ],
+  "world": "coralpoint"
+}

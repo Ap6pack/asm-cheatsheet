@@ -20,7 +20,8 @@ const AFTER_TEXT: Record<string, string> = {
   probe: "probed it",
   resolve: "looked up its DNS",
   scan: "scanned it",
-  vuln: "scanned it with nuclei",
+  vuln: "scanned it for vulnerabilities",
+  tls: "checked its certificate",
   fetch: "fetched the file the scanner flagged",
   secret: "scanned the repositories it serves",
 };
@@ -56,6 +57,9 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
   const vulns = run.vulns[host] ?? [];
   const fetched = run.fetched.filter((f) => f.startsWith(`${host} `)).map((f) => f.slice(host.length + 1));
   const secrets = run.secrets[host] ?? [];
+  const tlsIssues = run.tls[host];
+  const takeovers = vulns.filter((id) => id.startsWith("takeover:"));
+  const nucleiIds = vulns.filter((id) => !id.startsWith("takeover:"));
   const severityOf = (id: string) => h.findings?.find((f) => f.id === id)?.severity ?? "info";
   const dns = resolve(world, host);
   const call = level.calls?.find((c) => c.host === host);
@@ -66,8 +70,13 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
     { tool: "httpx", label: "Probe with httpx", cmd: `httpx -u ${host} -sc -title -td${h.http?.port && resolved ? ` -ports ${h.http.port}` : ""}`, done: probed },
     { tool: "dig", label: "Look up DNS", cmd: `dig ${host}`, done: resolved },
     { tool: "nmap", label: "Scan ports", cmd: `nmap -sV ${host}`, done: scanned },
-    { tool: "nuclei", label: "Scan with nuclei", cmd: `nuclei -u ${host} -s critical,high,medium`, done: vulns.length > 0 },
-  ].filter((a) => tools.includes(a.tool));
+    { tool: "nuclei", label: "Scan with nuclei", cmd: `nuclei -u ${host} -s critical,high,medium`, done: nucleiIds.length > 0 },
+    { tool: "tlsx", label: "Check certificate", cmd: `tlsx -u ${host} -san -expired -self-signed -mismatched`, done: tlsIssues !== undefined },
+    { tool: "subzy", label: "Check for takeover", cmd: `subzy run --target ${host}`, done: takeovers.length > 0 },
+    { tool: "naabu", label: "Scan ports", cmd: `naabu -host ${host} -ec`, done: scanned },
+  ]
+    .filter((a) => tools.includes(a.tool))
+    .filter((a) => !(a.tool === "naabu" && tools.includes("nmap")));
 
   return (
     <section aria-labelledby="host-heading" className="rounded-lg border border-[var(--border)] bg-[var(--background-card)] p-3 text-sm">
@@ -121,12 +130,33 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
             </dd>
           </div>
         )}
-        {vulns.length > 0 && (
+        {tlsIssues !== undefined && (
+          <div>
+            <dt className="inline text-[var(--muted-foreground)]">Certificate: </dt>
+            <dd className="inline">
+              {tlsIssues.length > 0 ? (
+                <span className="font-mono text-rose-600 dark:text-rose-400">{tlsIssues.join(", ")}</span>
+              ) : (
+                "no problems found"
+              )}
+            </dd>
+          </div>
+        )}
+        {takeovers.length > 0 && (
+          <div>
+            <dt className="inline text-[var(--muted-foreground)]">Takeover: </dt>
+            <dd className="inline">
+              <span className={cn("mr-1 rounded px-1 text-[10px] uppercase", SEVERITY_CLASS.high)}>high</span>
+              claimable on {h.takeover ?? "the vendor platform"}
+            </dd>
+          </div>
+        )}
+        {nucleiIds.length > 0 && (
           <div>
             <dt className="text-[var(--muted-foreground)]">nuclei findings:</dt>
             <dd>
               <ul className="font-mono">
-                {vulns
+                {nucleiIds
                   .filter((id) => !id.includes(":"))
                   .map((id) => (
                     <li key={id}>
@@ -134,8 +164,8 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
                       {id}
                     </li>
                   ))}
-                {vulns.some((id) => id.includes(":")) && (
-                  <li className="text-[var(--muted-foreground)]">+ {vulns.filter((id) => id.includes(":")).length} info matches</li>
+                {nucleiIds.some((id) => id.includes(":")) && (
+                  <li className="text-[var(--muted-foreground)]">+ {nucleiIds.filter((id) => id.includes(":")).length} info matches</li>
                 )}
               </ul>
             </dd>
@@ -155,7 +185,7 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
             <dd className="inline break-all font-mono">{fetched.join(", ")}</dd>
           </div>
         )}
-        {!probed && !resolved && !scanned && vulns.length === 0 && secrets.length === 0 && (
+        {!probed && !resolved && !scanned && vulns.length === 0 && secrets.length === 0 && tlsIssues === undefined && (
           <p className="text-[var(--muted-foreground)]">Only the name so far. Find out more:</p>
         )}
       </dl>

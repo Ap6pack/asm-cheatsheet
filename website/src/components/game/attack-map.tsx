@@ -35,7 +35,9 @@ function statusColour(status: number) {
 /** Round so the server and the browser print identical coordinates. */
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
-const short = (host: string, root: string) => host.replace(`.${root}`, "");
+/** Hosts under the primary root lose it; hosts under other roots keep their name, minus ".example". */
+const short = (host: string, root: string) =>
+  host.endsWith(`.${root}`) ? host.slice(0, -root.length - 1) : host.replace(/\.example$/, "");
 
 /**
  * A host's slot on the ellipse. Busy worlds stagger alternate hosts inward

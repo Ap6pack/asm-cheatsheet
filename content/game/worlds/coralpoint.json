@@ -1,0 +1,597 @@
+{
+  "id": "coralpoint",
+  "order": 4,
+  "name": "Coralpoint & Tidewell",
+  "tagline": "A fictional insurer that just bought a fintech, and with it an internet estate nobody has mapped.",
+  "rootDomain": "coralpoint.example",
+  "fictional": true,
+  "clock": "2026-12-16T09:20:00Z",
+  "files": {
+    "README.txt": "Morning, analyst.\n\nCoralpoint Insurance (fictional) closed a deal yesterday. Read press-release.txt.\nCoralpoint's own list is in asset-register.csv, and Tidewell's founders sent\nwhat they remembered in tidewell-handover.csv. The rules are in scope.txt.\n",
+    "press-release.txt": "FOR IMMEDIATE RELEASE: 15 December 2026\n\nCoralpoint Insurance completes acquisition of Tidewell\n\nCoralpoint Insurance today completed its acquisition of Tidewell, the payments\nstart-up used by more than 400 small insurers. Tidewell keeps its brand and its\nown website for now, and customers already sign in through Coralpoint's\nsingle sign-on service.\n\n\"Day one is about continuity,\" said Coralpoint's CTO. \"Integration comes next.\"\n",
+    "asset-register.csv": "hostname,owner,environment,notes\nwww.coralpoint.example,Marketing,production,Website (Cloudflare)\nsso.coralpoint.example,IT,production,Single sign-on (Keycloak)\nportal.coralpoint.example,Digital,production,Policyholder portal\nclaims.coralpoint.example,Claims,production,Claims system (Guidewire)\nstatus.coralpoint.example,IT,production,Status page (Atlassian Statuspage)\n",
+    "tidewell-handover.csv": "hostname,notes\nwww.tidewell.example,website\napp.tidewell.example,customer dashboard\npay.tidewell.example,checkout\n",
+    "scope.txt": "Authorised scope: Coralpoint Group, day-one acquisition review\n\nIN SCOPE\n  *.coralpoint.example and *.tidewell.example: discovery, DNS, web requests\n  Active scanning (nmap, naabu, nuclei): hosts Coralpoint or Tidewell run themselves\n\nOUT OF SCOPE for active scanning\n  Vendor-run hosts (GitHub Pages, Heroku, Zendesk, Guidewire, Statuspage)\n  Cloudflare's edge: use naabu -exclude-cdn for hosts behind it\n"
+  },
+  "apex": {
+    "mx": [
+      "1 smtp.google.com"
+    ],
+    "txt": [
+      "v=spf1 include:_spf.google.com ~all"
+    ],
+    "ns": [
+      "ns1.coralpoint.example",
+      "ns2.coralpoint.example"
+    ],
+    "a": [
+      "198.51.100.66"
+    ]
+  },
+  "otherRoots": [
+    {
+      "domain": "tidewell.example",
+      "apex": {
+        "mx": [
+          "10 mx.tidewell.example"
+        ],
+        "txt": [
+          "v=spf1 include:_spf.google.com ~all"
+        ],
+        "ns": [
+          "ns1.tidewell.example",
+          "ns2.tidewell.example"
+        ],
+        "a": [
+          "198.51.100.80"
+        ]
+      }
+    }
+  ],
+  "providers": [
+    {
+      "cidr": "198.51.100.64/26",
+      "name": "cloudflare",
+      "type": "cdn"
+    }
+  ],
+  "archive": [
+    "https://www.tidewell.example/",
+    "https://www.tidewell.example/pricing",
+    "https://www.tidewell.example/wp-content/uploads/2023/05/logo.png",
+    "https://app.tidewell.example/static/js/app.3c9e1f.js",
+    "https://beta.tidewell.example/signup",
+    "https://legacy-api.tidewell.example/v1/docs",
+    "https://legacy-api.tidewell.example/v1/export?format=csv&account=all",
+    "https://pay.tidewell.example/checkout?session=EXAMPLE",
+    "https://www.coralpoint.example/about"
+  ],
+  "hosts": [
+    {
+      "name": "www.coralpoint.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-11-01",
+          "issuer": "C=US, O=Google Trust Services, CN=WE1",
+          "names": [
+            "www.coralpoint.example",
+            "coralpoint.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.66"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Coralpoint Insurance | Cover that keeps up",
+        "tech": [
+          "Cloudflare",
+          "Next.js",
+          "HSTS"
+        ],
+        "server": "cloudflare"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/https",
+          "version": "cloudflare"
+        }
+      ]
+    },
+    {
+      "name": "sso.coralpoint.example",
+      "certificates": [
+        {
+          "issued": "2026-11-20",
+          "issuer": "C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+          "days": 397,
+          "org": "Coralpoint Group Ltd",
+          "names": [
+            "sso.coralpoint.example",
+            "tidewell.example",
+            "www.tidewell.example",
+            "app.tidewell.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.130"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Sign in to Coralpoint",
+        "tech": [
+          "Keycloak:26.0.5",
+          "Java"
+        ],
+        "server": "nginx"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "nginx"
+        }
+      ]
+    },
+    {
+      "name": "portal.coralpoint.example",
+      "certificates": [
+        {
+          "issued": "2026-10-28",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.131"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Coralpoint Policyholder Portal",
+        "tech": [
+          "React",
+          "Nginx:1.26.2"
+        ],
+        "server": "nginx/1.26.2"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "nginx 1.26.2"
+        }
+      ]
+    },
+    {
+      "name": "claims.coralpoint.example",
+      "certificates": [
+        {
+          "issued": "2026-10-10",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Guidewire",
+      "dns": {
+        "cname": "coralpoint.guidewire.net",
+        "targetA": [
+          "192.0.2.140"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "ClaimCenter",
+        "tech": [
+          "Guidewire ClaimCenter"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "status.coralpoint.example",
+      "certificates": [
+        {
+          "issued": "2026-10-10",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Atlassian Statuspage",
+      "dns": {
+        "cname": "coralpoint.statuspage.io",
+        "targetA": [
+          "192.0.2.141"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Coralpoint Status",
+        "tech": [
+          "Atlassian Statuspage"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "www.tidewell.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-11-03",
+          "issuer": "C=US, O=Google Trust Services, CN=WE1",
+          "names": [
+            "www.tidewell.example",
+            "tidewell.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.80"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Tidewell | Payments for small insurers",
+        "tech": [
+          "Cloudflare",
+          "WordPress:6.7.1"
+        ],
+        "server": "cloudflare"
+      },
+      "ports": [
+        {
+          "port": 80,
+          "service": "http",
+          "version": "cloudflare"
+        },
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/https",
+          "version": "cloudflare"
+        }
+      ]
+    },
+    {
+      "name": "app.tidewell.example",
+      "certificates": [
+        {
+          "issued": "2026-11-03",
+          "issuer": "C=US, O=Google Trust Services, CN=WE1"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.81"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Tidewell Dashboard",
+        "tech": [
+          "Cloudflare",
+          "Vue.js"
+        ],
+        "server": "cloudflare"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/https",
+          "version": "cloudflare"
+        }
+      ]
+    },
+    {
+      "name": "pay.tidewell.example",
+      "certificates": [
+        {
+          "issued": "2026-05-02",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        },
+        {
+          "issued": "2026-08-01",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.150"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Tidewell Pay | Checkout",
+        "tech": [
+          "PHP:8.1.2",
+          "Nginx:1.18.0"
+        ],
+        "server": "nginx/1.18.0"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "nginx 1.18.0 (Ubuntu)"
+        }
+      ]
+    },
+    {
+      "name": "vpn.tidewell.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2025-03-14",
+          "issuer": "C=US, ST=California, L=Sunnyvale, O=Fortinet, OU=FortiGate, CN=FGT60F",
+          "days": 3650,
+          "selfSigned": true,
+          "org": "Fortinet"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.151"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Please Login",
+        "tech": [
+          "FortiGate SSL VPN"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/https",
+          "version": "Fortinet SSL VPN"
+        }
+      ]
+    },
+    {
+      "name": "admin.tidewell.example",
+      "certificates": [
+        {
+          "issued": "2026-10-30",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.152"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "phpMyAdmin",
+        "tech": [
+          "phpMyAdmin:5.2.1",
+          "PHP:8.1.2",
+          "Apache HTTP Server:2.4.52"
+        ],
+        "server": "Apache/2.4.52 (Ubuntu)"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "Apache httpd 2.4.52 ((Ubuntu))"
+        }
+      ]
+    },
+    {
+      "name": "legacy-api.tidewell.example",
+      "dns": {
+        "a": [
+          "203.0.113.154"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Tidewell API v1 (deprecated)",
+        "tech": [
+          "Flask",
+          "Python:3.8.10"
+        ],
+        "server": "Werkzeug/2.0.3 Python/3.8.10"
+      },
+      "paths": {
+        "/v1/docs": {
+          "status": 200,
+          "body": "Tidewell API v1 (deprecated 2024-06). Use api.v2. Endpoints: GET /v1/export?format=csv|json&account=<id>|all"
+        },
+        "/v1/export": {
+          "status": 200,
+          "contentType": "text/csv",
+          "body": "account_id,company,contact_email,iban_last4,monthly_volume_gbp\n10041,Harbour Mutual,finance@harbourmutual.example,4417,182300\n10042,Northgate Cover,accounts@northgate.example,9032,96410\n10043,Lantern Life,ops@lanternlife.example,1178,240115\n# 412 rows"
+        }
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "Werkzeug httpd 2.0.3 (Python 3.8.10)"
+        }
+      ]
+    },
+    {
+      "name": "promo.tidewell.example",
+      "certificates": [
+        {
+          "issued": "2025-04-01",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "GitHub Pages",
+      "takeover": "GitHub Pages",
+      "dns": {
+        "cname": "tidewell-promo.github.io",
+        "targetA": [
+          "192.0.2.153"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 404,
+        "title": "Site not found · GitHub Pages",
+        "tech": [
+          "GitHub Pages"
+        ],
+        "server": "GitHub.com"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "careers.tidewell.example",
+      "certificates": [
+        {
+          "issued": "2025-02-10",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Heroku",
+      "takeover": "Heroku",
+      "dns": {
+        "cname": "tidewell-careers.herokuapp.com",
+        "targetA": [
+          "192.0.2.154"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 404,
+        "title": "Heroku | No such app",
+        "tech": [
+          "Heroku"
+        ],
+        "server": "heroku-router"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "help.tidewell.example",
+      "certificates": [
+        {
+          "issued": "2026-10-12",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Zendesk",
+      "dns": {
+        "cname": "tidewell.zendesk.com",
+        "targetA": [
+          "192.0.2.155"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Tidewell Help Center",
+        "tech": [
+          "Zendesk"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "cache.tidewell.example",
+      "passiveDns": true,
+      "dns": {
+        "a": [
+          "203.0.113.155"
+        ]
+      },
+      "ports": [
+        {
+          "port": 6379,
+          "service": "redis",
+          "version": "Redis key-value store 7.2.4"
+        }
+      ]
+    },
+    {
+      "name": "jump.tidewell.example",
+      "passiveDns": true,
+      "dns": {
+        "a": [
+          "203.0.113.156"
+        ]
+      },
+      "ports": [
+        {
+          "port": 3389,
+          "service": "ms-wbt-server",
+          "version": "Microsoft Terminal Services"
+        }
+      ]
+    },
+    {
+      "name": "sftp.tidewell.example",
+      "passiveDns": true,
+      "dns": {
+        "a": [
+          "203.0.113.157"
+        ]
+      },
+      "ports": [
+        {
+          "port": 22,
+          "service": "ssh",
+          "version": "OpenSSH 9.6p1 Ubuntu 3ubuntu13.5 (Ubuntu Linux; protocol 2.0)"
+        }
+      ]
+    }
+  ]
+}

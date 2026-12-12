@@ -74,7 +74,8 @@ A **world** describes a fictional organisation's internet-facing estate: DNS
 (including wildcard records), certificates, web services, open ports, address
 ranges it owns, CDN and cloud ranges, what a vulnerability scanner would
 report, links a crawler can follow, public repositories with (example-only)
-secrets, and which hosts a vendor runs. Worlds are played in their `order`.
+secrets, URLs web archives remember, further root domains it owns (such as an
+acquisition), and which hosts a vendor runs. Worlds are played in their `order`.
 A **level** names the tools it allows, its objectives, the hosts the learner
 must judge and, for each world's final level, the attacker's moves.
 
@@ -85,7 +86,7 @@ The game logic lives in `website/src/lib/game/`, outside React:
   `runCommand` is pure: it returns the new state rather than changing it.
 - `tools/` simulates each tool against the world, with output modelled on the
   real tool's. Commands also emit **events** (`discover`, `probe`, `resolve`,
-  `scan`, `vuln`, `fetch`, `wildcard`, `secret`, `scope-block`, `pipeline`, ...).
+  `scan`, `vuln`, `fetch`, `wildcard`, `secret`, `tls`, `scope-block`, `pipeline`, ...).
 - `level.ts` folds those events into a run: what the map shows, which
   objectives are met, calls, XP, stars and the race.
 

@@ -32,6 +32,7 @@ export interface Achievement {
 const D = "bramblebean.example";
 const K = "kestrelfreight.example";
 const H = "halcyonlabs.example";
+const T = "tidewell.example";
 const called = (c: AchievementContext, host: string, verdict: "finding" | "fine", root = D) =>
   c.run.calls[`${host}.${root}`]?.verdict === verdict;
 const won = (c: AchievementContext, slug: string) => c.level.slug === slug && c.status.complete;
@@ -67,6 +68,13 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "shadow-ai", title: "Shadow AI", icon: "🤖", xp: 25, description: "Get a model server to list its models without logging in.", check: (c) => c.run.fetched.some((f) => f.endsWith(" /api/tags")) },
   { id: "origin-finder", title: "Origin Finder", icon: "🎯", xp: 25, description: "Report a server that lets attackers skip the CDN.", check: (c) => called(c, "www-origin", "finding", H) },
   { id: "rush-stopper", title: "Rush Stopper", icon: "🏁", xp: 50, description: "Beat the attacker in Model Rush.", check: (c) => won(c, "model-rush") },
+  // World 4: Coralpoint & Tidewell.
+  { id: "family-tree", title: "Family Tree", icon: "🌳", xp: 20, description: "Find an acquired company's host in its parent's certificate.", check: (c) => c.run.tlsNames.some((h) => h.endsWith(`.${T}`)) },
+  { id: "best-before", title: "Best Before", icon: "🥛", xp: 20, description: "Catch a certificate that has expired.", check: (c) => Object.values(c.run.tls).some((issues) => issues.includes("expired")) },
+  { id: "zombie-hunter", title: "Zombie Hunter", icon: "🧟", xp: 25, description: "Prove a deprecated API still hands out data.", check: (c) => c.run.fetched.some((f) => f.startsWith(`legacy-api.${T} /v1/export`)) },
+  { id: "dangling-detector", title: "Dangling Detector", icon: "🪝", xp: 25, description: "Find a subdomain anyone could take over.", check: (c) => Object.values(c.run.vulns).some((ids) => ids.some((id) => id.startsWith("takeover:"))) },
+  { id: "edge-aware", title: "Edge Aware", icon: "☁️", xp: 20, description: "Finish Open Doors without port-scanning a CDN.", check: (c) => c.level.slug === "open-doors" && c.status.complete && c.run.scopeBlocks.length === 0 },
+  { id: "day-one", title: "Day One", icon: "🤝", xp: 50, description: "Beat the attacker on the day the deal closed.", check: (c) => won(c, "day-one") },
 ];
 
 export function achievement(id: string): Achievement | undefined {

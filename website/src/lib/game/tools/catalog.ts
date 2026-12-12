@@ -142,6 +142,38 @@ export const TOOL_CATALOG: ToolCard[] = [
     example: "subfinder -d halcyonlabs.example -silent | cdncheck -resp",
     why: "Behind a CDN, an address is the provider's, not your client's. cdncheck says which, so you scan what's theirs and spot origins that skip the WAF.",
   },
+  {
+    name: "tlsx",
+    summary: "read TLS certificates in bulk",
+    kind: "active",
+    noise: 1,
+    example: "subfinder -d coralpoint.example -silent | tlsx -san -resp-only -silent",
+    why: "A certificate lists every name it covers. Shared certificates reveal sister domains and acquisitions, and -expired, -self-signed and -mismatched catch broken TLS.",
+  },
+  {
+    name: "gau",
+    summary: "list URLs web archives remember",
+    kind: "passive",
+    noise: 0,
+    example: "gau --subs tidewell.example",
+    why: "The Wayback Machine, Common Crawl and others remember URLs a site stopped linking to years ago. Some of those endpoints still answer.",
+  },
+  {
+    name: "subzy",
+    summary: "check many subdomains for takeover",
+    kind: "passive",
+    noise: 1,
+    example: "subzy run --targets subs.txt --hide_fails",
+    why: "Matches each CNAME and response against known fingerprints of unclaimed cloud resources, so you can sweep hundreds of names for dangling DNS at once.",
+  },
+  {
+    name: "naabu",
+    summary: "fast port scanner",
+    kind: "active",
+    noise: 3,
+    example: "naabu -list hosts.txt -exclude-cdn -silent",
+    why: "Finds open ports across many hosts quickly. -exclude-cdn keeps it off CDN edges, where open ports belong to the provider, not your client.",
+  },
   ...(
     [
       ["cat", "print files"],

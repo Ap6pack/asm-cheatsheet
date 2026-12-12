@@ -1,0 +1,97 @@
+{
+  "slug": "expiry-date",
+  "number": 20,
+  "title": "Expiry Date",
+  "tagline": "An expired certificate is a sign that nobody is looking after the server behind it.",
+  "briefing": "Certificates tell you more than names. A certificate that has **expired**, is **self-signed** or **doesn't match** the host name means users are clicking through browser warnings, or that nobody has touched the box in months.\n\n`tlsx` can filter for all three: `-expired`, `-self-signed` and `-mismatched`. Sweep Tidewell and find the neglected hosts.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "tlsx",
+    "dig",
+    "curl"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "expired",
+      "text": "Find the payment page with an expired certificate",
+      "xp": 40,
+      "goal": {
+        "type": "tls",
+        "host": "pay.tidewell.example",
+        "issue": "expired"
+      },
+      "hint": "subfinder -d tidewell.example -silent | tlsx -expired -silent",
+      "command": "subfinder -d tidewell.example -silent | tlsx -expired -silent"
+    },
+    {
+      "id": "selfsigned",
+      "text": "Find the self-signed certificate",
+      "xp": 30,
+      "goal": {
+        "type": "tls",
+        "host": "vpn.tidewell.example",
+        "issue": "self-signed"
+      },
+      "hint": "Combine the filters: tlsx -expired -self-signed -mismatched -silent",
+      "command": "subfinder -d tidewell.example -silent | tlsx -expired -self-signed -mismatched -silent"
+    },
+    {
+      "id": "calls",
+      "text": "Judge the certificate problems",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "A checkout page training customers to click through warnings is a finding. So is a VPN appliance nobody has updated."
+    }
+  ],
+  "calls": [
+    {
+      "host": "pay.tidewell.example",
+      "verdict": "finding",
+      "after": "tls",
+      "xp": 40,
+      "why": "The checkout page's certificate expired in October. Customers see a browser warning on the page where they type card details, and learn to click through it."
+    },
+    {
+      "host": "vpn.tidewell.example",
+      "verdict": "finding",
+      "after": "tls",
+      "xp": 40,
+      "why": "A FortiGate SSL VPN still on its factory self-signed certificate. Internet-facing VPN appliances are a favourite target, and a default certificate suggests default everything else."
+    },
+    {
+      "host": "www.tidewell.example",
+      "verdict": "fine",
+      "after": "tls",
+      "xp": 20,
+      "why": "A valid certificate from a public CA, renewed last month. Nothing to fix."
+    }
+  ],
+  "startWith": [
+    "www.coralpoint.example",
+    "sso.coralpoint.example",
+    "portal.coralpoint.example",
+    "claims.coralpoint.example",
+    "status.coralpoint.example",
+    "www.tidewell.example",
+    "app.tidewell.example"
+  ],
+  "solution": [
+    "subfinder -d tidewell.example -silent | tlsx -expired -self-signed -mismatched -silent"
+  ],
+  "debrief": "Certificate hygiene is a cheap signal of neglect. An expired certificate rarely gets you breached by itself, but it tells you **which servers nobody is watching**.\n\nDid you notice `promo` and `careers` expired too? Their certificates stopped renewing in 2025. When a certificate stops renewing, sometimes the thing it was for has gone. Keep those two in mind.",
+  "learnMore": [
+    {
+      "label": "tlsx",
+      "href": "/tools/tlsx"
+    },
+    {
+      "label": "testssl.sh",
+      "href": "/tools/testsslsh"
+    }
+  ],
+  "world": "coralpoint"
+}

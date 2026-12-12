@@ -61,6 +61,18 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
       c.fail(`${where} must list documentation addresses (RFC 5737: 192.0.2.x, 198.51.100.x, 203.0.113.x)`);
     }
   };
+  const ownedRoots = [root];
+  if (w.otherRoots !== undefined) {
+    c.arr(w, 'otherRoots').forEach((raw, i) => {
+      const r = c.obj(raw, `otherRoots[${i}]`);
+      const domain = c.str(r, 'domain', `otherRoots[${i}].`);
+      if (!domain.endsWith('.example')) c.fail(`otherRoots[${i}].domain must use the reserved .example TLD (RFC 2606)`);
+      if (ownedRoots.includes(domain)) c.fail(`otherRoots[${i}].domain "${domain}" is listed twice`);
+      ownedRoots.push(domain);
+      checkIps(c.obj(r.apex, `otherRoots[${i}].apex`).a, `otherRoots[${i}].apex.a`);
+    });
+  }
+  const underOwned = (name: string) => ownedRoots.some((r) => name === r || name.endsWith(`.${r}`));
   const apex = c.obj(w.apex, '"apex"');
   checkIps(apex.a, 'apex.a');
   if (apex.wildcard !== undefined) {
@@ -95,7 +107,7 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
   c.arr(w, 'hosts').forEach((raw, i) => {
     const h = c.obj(raw, `hosts[${i}]`);
     const name = c.str(h, 'name', `hosts[${i}].`);
-    if (!name.endsWith(`.${root}`)) c.fail(`hosts[${i}].name "${name}" must be under ${root}`);
+    if (!ownedRoots.some((r) => name.endsWith(`.${r}`))) c.fail(`hosts[${i}].name "${name}" must be under ${ownedRoots.join(' or ')}`);
     if (names.has(name)) c.fail(`host "${name}" is listed twice`);
     names.add(name);
     const dns = c.obj(h.dns, `${name}.dns`);
@@ -135,8 +147,15 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
         if (typeof page.body !== 'string') c.fail(`${name}.paths["${p}"].body must be a string`);
       }
     }
+    if (h.takeover !== undefined && (!dns.cname || typeof h.takeover !== 'string')) c.fail(`${name}.takeover needs a CNAME (it names the service the dangling CNAME points at)`);
     if (dns.cname && !h.vendor) c.fail(`${name}: a host that CNAMEs to a third party needs "vendor" (the scope guard uses it)`);
   });
+  if (w.archive !== undefined) {
+    for (const url of c.strArr(w, 'archive')) {
+      const host = url.replace(/^https?:\/\//, '').replace(/[/:?#].*$/, '');
+      if (!/^https?:\/\//.test(url) || !underOwned(host)) c.fail(`archive: "${url}" must be an http(s) URL under ${ownedRoots.join(' or ')}`);
+    }
+  }
   if (w.repos !== undefined) {
     c.arr(w, 'repos').forEach((raw, i) => {
       const where = `repos[${i}]`;
@@ -161,7 +180,7 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
   return data as GameWorld;
 }
 
-const GOALS = ['read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret'];
+const GOALS = ['read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
 
 export function validateLevel(
   data: unknown,
@@ -223,6 +242,10 @@ export function validateLevel(
         c.fail(`${where}goal: no repository on "${repoHost}" has a "${detector}" secret`);
       }
     }
+    if (g.type === 'tls') {
+      host(c.str(g, 'host', `${where}goal.`), `${where}goal`);
+      if (g.issue !== undefined && !['expired', 'self-signed', 'mismatched'].includes(g.issue)) c.fail(`${where}goal.issue must be expired, self-signed or mismatched`);
+    }
     if (g.type === 'scan' || g.type === 'vuln' || g.type === 'fetch') host(c.str(g, 'host', `${where}goal.`), `${where}goal`);
     if (g.type === 'vuln') {
       const id = c.str(g, 'id', `${where}goal.`);
@@ -230,7 +253,7 @@ export function validateLevel(
       if (!known && !id.includes(':')) c.fail(`${where}goal: host "${g.host}" has no finding "${id}"`);
     }
     if (g.type === 'fetch' && !c.str(g, 'path', `${where}goal.`).startsWith('/')) c.fail(`${where}goal.path must start with "/"`);
-    if (g.type === 'discover' && g.via !== undefined && !['passive', 'ct', 'ptr', 'crawl', 'leak'].includes(g.via)) c.fail(`${where}goal.via must be passive, ct, ptr, crawl or leak`);
+    if (g.type === 'discover' && g.via !== undefined && !['passive', 'ct', 'ptr', 'crawl', 'leak', 'tls', 'archive'].includes(g.via)) c.fail(`${where}goal.via must be passive, ct, ptr, crawl, leak, tls or archive`);
     if (g.type === 'file') {
       c.str(g, 'name', `${where}goal.`);
       c.strArr(g, 'contains', `${where}goal.`);
@@ -245,7 +268,7 @@ export function validateLevel(
     const k = c.obj(raw, `calls[${i}]`);
     host(c.str(k, 'host', where), `calls[${i}]`);
     if (k.verdict !== 'finding' && k.verdict !== 'fine') c.fail(`${where}verdict must be "finding" or "fine"`);
-    if (!['discover', 'probe', 'resolve', 'scan', 'vuln', 'fetch', 'secret'].includes(k.after as string)) c.fail(`${where}after is invalid`);
+    if (!['discover', 'probe', 'resolve', 'scan', 'vuln', 'fetch', 'secret', 'tls'].includes(k.after as string)) c.fail(`${where}after is invalid`);
     c.str(k, 'why', where);
     c.num(k, 'xp', where);
   });

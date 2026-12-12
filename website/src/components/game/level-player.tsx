@@ -25,6 +25,7 @@ import { ACHIEVEMENTS, type Achievement } from "@/lib/game/achievements";
 import { toolCard } from "@/lib/game/tools/catalog";
 import { playSfx, type Sfx } from "@/lib/game/sound";
 import type { GameLevel, GameWorld } from "@/lib/game/types";
+import { roots } from "@/lib/game/world";
 import { track } from "@/lib/utils/track";
 import { Terminal, type TerminalEntry } from "./terminal";
 import { AttackMap } from "./attack-map";
@@ -221,7 +222,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
     ...Object.keys(COMMANDS),
     ...Object.keys(shell.files),
     ...run.revealed,
-    world.rootDomain,
+    ...roots(world),
   ];
 
   if (locked) {

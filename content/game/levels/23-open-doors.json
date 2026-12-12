@@ -1,0 +1,109 @@
+{
+  "slug": "open-doors",
+  "number": 23,
+  "title": "Open Doors",
+  "tagline": "Not everything on the internet is a website.",
+  "briefing": "httpx only knocks on web ports. Three Tidewell hosts have no website at all, but passive DNS says they exist. Something is listening on them.\n\n`naabu` is a fast port scanner. Scanning a CDN only tells you about the CDN, so `-exclude-cdn` (`-ec`) limits CDN hosts to ports 80 and 443. Scan `scope-hosts.txt`, the hosts Tidewell runs itself.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dig",
+    "naabu",
+    "nmap"
+  ],
+  "unlocks": [
+    "naabu"
+  ],
+  "files": {
+    "scope-hosts.txt": "www.tidewell.example\napp.tidewell.example\npay.tidewell.example\nvpn.tidewell.example\nadmin.tidewell.example\nlegacy-api.tidewell.example\ncache.tidewell.example\njump.tidewell.example\nsftp.tidewell.example\n"
+  },
+  "par": 2,
+  "objectives": [
+    {
+      "id": "cache",
+      "text": "Find what's listening on cache",
+      "xp": 40,
+      "goal": {
+        "type": "scan",
+        "host": "cache.tidewell.example"
+      },
+      "hint": "naabu -list scope-hosts.txt -exclude-cdn -silent",
+      "command": "naabu -list scope-hosts.txt -exclude-cdn -silent"
+    },
+    {
+      "id": "jump",
+      "text": "Find what's listening on jump",
+      "xp": 30,
+      "goal": {
+        "type": "scan",
+        "host": "jump.tidewell.example"
+      },
+      "hint": "The same scan covers every host in the list."
+    },
+    {
+      "id": "calls",
+      "text": "Judge the open ports",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Redis on 6379 and RDP on 3389 should never face the internet. SSH on a file-transfer host is expected."
+    }
+  ],
+  "calls": [
+    {
+      "host": "cache.tidewell.example",
+      "verdict": "finding",
+      "after": "scan",
+      "xp": 40,
+      "why": "Redis on 6379, open to the internet. Redis has no password by default, and exposed instances are routinely wiped, ransomed or used to drop cryptominers."
+    },
+    {
+      "host": "jump.tidewell.example",
+      "verdict": "finding",
+      "after": "scan",
+      "xp": 40,
+      "why": "Remote Desktop on 3389, open to the world. Exposed RDP is one of the most common ways ransomware crews get in: put it behind the VPN."
+    },
+    {
+      "host": "sftp.tidewell.example",
+      "verdict": "fine",
+      "after": "scan",
+      "xp": 20,
+      "why": "SSH on an SFTP server, on a current OpenSSH release. That's what the host is for; make sure it uses keys, not passwords."
+    }
+  ],
+  "startWith": [
+    "www.coralpoint.example",
+    "sso.coralpoint.example",
+    "portal.coralpoint.example",
+    "claims.coralpoint.example",
+    "status.coralpoint.example",
+    "www.tidewell.example",
+    "app.tidewell.example",
+    "pay.tidewell.example",
+    "vpn.tidewell.example",
+    "admin.tidewell.example",
+    "promo.tidewell.example",
+    "careers.tidewell.example",
+    "help.tidewell.example",
+    "cache.tidewell.example",
+    "jump.tidewell.example",
+    "sftp.tidewell.example"
+  ],
+  "solution": [
+    "naabu -list scope-hosts.txt -exclude-cdn -silent"
+  ],
+  "debrief": "Web probes miss whole classes of exposure. **Databases, caches and remote-admin services** are some of the most damaging things to leave open, and none of them have a title tag.\n\nAnd `-exclude-cdn` saved you from scanning Cloudflare's edge for nothing: those results would have been Cloudflare's ports, not Tidewell's.",
+  "learnMore": [
+    {
+      "label": "naabu",
+      "href": "/tools/naabu"
+    },
+    {
+      "label": "cdncheck",
+      "href": "/tools/cdncheck"
+    }
+  ],
+  "world": "coralpoint"
+}

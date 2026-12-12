@@ -1,7 +1,7 @@
 import { writeFileLines } from "../shell/fs";
 import { err, fail, guard, info, type CommandHandler, type OutputLine, type ShellContext } from "../shell/types";
 import type { WorldHost } from "../types";
-import { findHost, findHostByIp, formatNmapStart, isUnderRoot, normaliseHostInput, resolve, stableBetween } from "../world";
+import { findHost, findHostByIp, formatNmapStart, isUnderRoot, normaliseHostInput, resolve, stableBetween, scopeText } from "../world";
 import { flagString, parseGoFlags, readTargets } from "./args";
 
 /** Active probing: httpx for web services, nmap for ports. */
@@ -73,7 +73,7 @@ export const httpx: CommandHandler = (args, ctx) => {
 };
 
 /** Ports nmap scans with -F / --top-ports 100. */
-const TOP_100 = new Set([21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143, 443, 445, 993, 995, 1433, 1723, 3306, 3389, 5432, 5900, 6379, 8000, 8080, 8443, 8888, 9200]);
+export const TOP_100 = new Set([21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143, 443, 445, 993, 995, 1433, 1723, 3306, 3389, 5432, 5900, 6379, 8000, 8080, 8443, 8888, 9200]);
 
 /** Refuse active scans of hosts the organisation doesn't run. */
 export function scopeCheck(ctx: ShellContext, host: WorldHost, tool: string): OutputLine | null {
@@ -135,7 +135,7 @@ export const nmap: CommandHandler = (args, ctx) => {
     const name = normaliseHostInput(raw);
     const host = /^\d+\.\d+\.\d+\.\d+$/.test(name) ? findHostByIp(world, name) : findHost(world, name);
     if (!host || resolve(world, host.name).nxdomain || (!/^\d/.test(name) && !isUnderRoot(world, name))) {
-      if (!isUnderRoot(world, name) && !/^\d/.test(name)) stderr.push(info(`sim: only ${world.rootDomain} exists in this simulation.`));
+      if (!isUnderRoot(world, name) && !/^\d/.test(name)) stderr.push(info(`sim: only ${scopeText(world)} exists in this simulation.`));
       out.push(`Failed to resolve "${name}".`);
       continue;
     }

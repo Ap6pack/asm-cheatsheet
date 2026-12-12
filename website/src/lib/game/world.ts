@@ -1,4 +1,4 @@
-import type { GameWorld, WorldHost } from "./types";
+import type { GameWorld, WorldHost, WorldDns } from "./types";
 
 /**
  * Lookups over a world that several simulated tools share: name
@@ -16,8 +16,28 @@ export function normaliseHostInput(input: string): string {
     .replace(/\.+$/, "");
 }
 
+/** Every domain the organisation owns: the root domain first. */
+export function roots(world: GameWorld): string[] {
+  return [world.rootDomain, ...(world.otherRoots ?? []).map((r) => r.domain)];
+}
+
+/** The owned domain `name` sits under, if any. */
+export function rootFor(world: GameWorld, name: string): string | undefined {
+  return roots(world).find((r) => name === r || name.endsWith(`.${r}`));
+}
+
+/** Apex records for one of the organisation's domains. */
+export function apexFor(world: GameWorld, root: string): WorldDns {
+  return root === world.rootDomain ? world.apex : world.otherRoots?.find((r) => r.domain === root)?.apex ?? {};
+}
+
+/** "a.example" or "a.example and b.example", for the simulation's notes. */
+export function scopeText(world: GameWorld): string {
+  return roots(world).join(" and ");
+}
+
 export function isUnderRoot(world: GameWorld, name: string): boolean {
-  return name === world.rootDomain || name.endsWith(`.${world.rootDomain}`);
+  return rootFor(world, name) !== undefined;
 }
 
 export function findHost(world: GameWorld, name: string): WorldHost | undefined {
@@ -47,7 +67,7 @@ export function resolve(world: GameWorld, name: string): Resolution {
   if (!host) {
     const fqdn = normaliseHostInput(name);
     const wild = world.apex.wildcard;
-    if (wild && fqdn !== world.rootDomain && isUnderRoot(world, fqdn)) {
+    if (wild && fqdn.endsWith(`.${world.rootDomain}`)) {
       return { nxdomain: false, wildcard: true, addresses: wild.a };
     }
     return { nxdomain: true, addresses: [] };
@@ -64,9 +84,9 @@ export function resolve(world: GameWorld, name: string): Resolution {
 }
 
 /** Names passive sources know about: CT logs plus passive DNS datasets. */
-export function passiveSubdomains(world: GameWorld): string[] {
+export function passiveSubdomains(world: GameWorld, root = world.rootDomain): string[] {
   return world.hosts
-    .filter((h) => !h.ctOnly && (h.passiveDns || (h.certificates?.length ?? 0) > 0))
+    .filter((h) => rootFor(world, h.name) === root && !h.ctOnly && (h.passiveDns || (h.certificates?.length ?? 0) > 0))
     .map((h) => h.name);
 }
 
