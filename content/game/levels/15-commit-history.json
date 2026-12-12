@@ -1,0 +1,128 @@
+{
+  "slug": "commit-history",
+  "number": 15,
+  "title": "Commit History",
+  "tagline": "Deleting a key from the code doesn't delete it from git.",
+  "briefing": "Halcyon publishes demo code on its own Gitea server. Public repositories are part of the attack surface: anything ever committed is still in the history, even if a later commit removed it.\n\n`trufflehog` scans every commit and **tests each secret it finds**. A *verified* result is a key that works right now.\n\nscope.txt is clear: report credentials, never use them.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "curl",
+    "trufflehog"
+  ],
+  "unlocks": [
+    "trufflehog"
+  ],
+  "files": {
+    "repos.txt": "https://git.halcyonlabs.example/halcyon/agent-demo.git\n"
+  },
+  "par": 3,
+  "objectives": [
+    {
+      "id": "read",
+      "text": "Find Halcyon's public repository",
+      "xp": 10,
+      "goal": {
+        "type": "read",
+        "file": "repos.txt"
+      },
+      "hint": "cat repos.txt",
+      "command": "cat repos.txt"
+    },
+    {
+      "id": "scan",
+      "text": "Scan its history for secrets",
+      "xp": 40,
+      "goal": {
+        "type": "secret",
+        "host": "git.halcyonlabs.example",
+        "detector": "OpenAI"
+      },
+      "hint": "trufflehog git https://git.halcyonlabs.example/halcyon/agent-demo.git",
+      "command": "trufflehog git https://git.halcyonlabs.example/halcyon/agent-demo.git"
+    },
+    {
+      "id": "leak",
+      "text": "Find the server a leaked URL points to",
+      "xp": 30,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "mlflow.halcyonlabs.example"
+        ],
+        "via": "leak"
+      },
+      "hint": "One of the results is a URL with a username and password in it. The scan put its host on the map."
+    },
+    {
+      "id": "probe",
+      "text": "Probe it",
+      "xp": 20,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "mlflow.halcyonlabs.example"
+        ]
+      },
+      "hint": "httpx -u mlflow.halcyonlabs.example -sc -title -td",
+      "command": "httpx -u mlflow.halcyonlabs.example -sc -title -td"
+    },
+    {
+      "id": "calls",
+      "text": "Report what leaked",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Verified means the credential works. Unverified can still matter, but verified goes first."
+    }
+  ],
+  "calls": [
+    {
+      "host": "git.halcyonlabs.example",
+      "verdict": "finding",
+      "after": "secret",
+      "xp": 40,
+      "why": "A verified OpenAI key in a public repo: anyone can run up Halcyon's bill or read its usage. Revoke it first, then purge it from history. Rotating is the fix; deleting the file isn't."
+    },
+    {
+      "host": "mlflow.halcyonlabs.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Its login page is on the internet, and a working admin password for it sits in a public notebook. Every model and experiment Halcyon has is one login away."
+    }
+  ],
+  "startWith": [
+    "www.halcyonlabs.example",
+    "app.halcyonlabs.example",
+    "api.halcyonlabs.example",
+    "docs.halcyonlabs.example",
+    "git.halcyonlabs.example",
+    "status.halcyonlabs.example",
+    "chat.halcyonlabs.example",
+    "blog.halcyonlabs.example",
+    "www-origin.halcyonlabs.example",
+    "ml-api.halcyonlabs.example",
+    "chat-staging.halcyonlabs.example",
+    "app-dev.halcyonlabs.example",
+    "docs-v2.halcyonlabs.example"
+  ],
+  "solution": [
+    "cat repos.txt",
+    "trufflehog git https://git.halcyonlabs.example/halcyon/agent-demo.git",
+    "httpx -u mlflow.halcyonlabs.example -sc -title -td"
+  ],
+  "debrief": "Secrets in code are an attack surface you can't see from DNS. Scan the **history**, not the latest commit, and start with **verified** results: `--results=verified` shows only those.\n\nThe AWS key was unverified: it's the documentation example AKIAIOSFODNN7EXAMPLE, which never works. Real scans are full of those, which is why verification matters.",
+  "learnMore": [
+    {
+      "label": "trufflehog",
+      "href": "/tools/trufflehog"
+    },
+    {
+      "label": "gitleaks",
+      "href": "/tools/gitleaks"
+    }
+  ],
+  "world": "halcyon"
+}

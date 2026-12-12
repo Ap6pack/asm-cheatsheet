@@ -16,6 +16,12 @@ export interface LevelRun {
   passive: string[];
   ct: string[];
   ptr: string[];
+  crawled: string[];
+  leaked: string[];
+  /** host → trufflehog detectors reported in repositories it serves. */
+  secrets: Record<string, string[]>;
+  /** "host detector" for each secret trufflehog verified. */
+  verified: string[];
   /** host → nuclei template ids reported on it. */
   vulns: Record<string, string[]>;
   /** "host path" for every non-root path curl fetched. */
@@ -60,6 +66,10 @@ export function newRun(level: GameLevel): LevelRun {
     passive: [],
     ct: [],
     ptr: [],
+    crawled: [],
+    leaked: [],
+    secrets: {},
+    verified: [],
     vulns: {},
     fetched: [],
     wildcard: false,
@@ -91,6 +101,15 @@ export function isShadow(world: GameWorld, host: string): boolean {
   return !registeredHosts(world).includes(host);
 }
 
+/** Where each discovery route records the hosts it found. */
+const ROUTES: Record<"passive" | "ct" | "ptr" | "crawl" | "leak", (run: LevelRun) => string[]> = {
+  passive: (r) => r.passive,
+  ct: (r) => r.ct,
+  ptr: (r) => r.ptr,
+  crawl: (r) => r.crawled,
+  leak: (r) => r.leaked,
+};
+
 const addUnique = (list: string[], items: string[]) => {
   for (const i of items) if (!list.includes(i)) list.push(i);
 };
@@ -102,6 +121,10 @@ function cloneRun(run: LevelRun): LevelRun {
     passive: [...run.passive],
     ct: [...run.ct],
     ptr: [...run.ptr],
+    crawled: [...run.crawled],
+    leaked: [...run.leaked],
+    secrets: Object.fromEntries(Object.entries(run.secrets).map(([k, v]) => [k, [...v]])),
+    verified: [...run.verified],
     vulns: Object.fromEntries(Object.entries(run.vulns).map(([k, v]) => [k, [...v]])),
     fetched: [...run.fetched],
     probed: [...run.probed],
@@ -148,7 +171,7 @@ export function applyEvents(
         break;
       case "discover":
         reveal(e.hosts);
-        addUnique(e.via === "ct" ? run.ct : e.via === "ptr" ? run.ptr : run.passive, e.hosts);
+        addUnique(ROUTES[e.via](run), e.hosts);
         break;
       case "probe":
         reveal([e.host]);
@@ -171,6 +194,11 @@ export function applyEvents(
         break;
       case "wildcard":
         run.wildcard = true;
+        break;
+      case "secret":
+        reveal([e.host]);
+        run.secrets[e.host] = [...new Set([...(run.secrets[e.host] ?? []), e.detector])];
+        if (e.verified) addUnique(run.verified, [`${e.host} ${e.detector}`]);
         break;
       case "scope-block":
         run.scopeBlocks.push(e.host);
@@ -218,10 +246,7 @@ export function objectiveMet(
     case "read":
       return run.read.includes(g.file);
     case "discover":
-      return hasAll(
-        g.via === "ct" ? run.ct : g.via === "passive" ? run.passive : g.via === "ptr" ? run.ptr : run.revealed,
-        g.hosts
-      );
+      return hasAll(g.via ? ROUTES[g.via](run) : run.revealed, g.hosts);
     case "probe":
       return hasAll(run.probed, g.hosts);
     case "resolve":
@@ -236,6 +261,8 @@ export function objectiveMet(
       return run.fetched.includes(`${g.host} ${g.path}`);
     case "wildcard":
       return run.wildcard;
+    case "secret":
+      return (run.secrets[g.host] ?? []).includes(g.detector);
     case "file": {
       if (!shell) return false;
       const read = readFileLines(shell, g.name);
@@ -263,6 +290,8 @@ export function callAvailable(call: LevelCall, run: LevelRun): boolean {
       return run.vulns[call.host] !== undefined;
     case "fetch":
       return run.fetched.some((f) => f.startsWith(`${call.host} `));
+    case "secret":
+      return run.secrets[call.host] !== undefined;
   }
 }
 
@@ -364,6 +393,9 @@ export const RANKS = [
   { xp: 2300, title: "Threat Hunter" },
   { xp: 3000, title: "Surface Commander" },
   { xp: 3700, title: "ASM Architect" },
+  { xp: 4500, title: "Principal Hunter" },
+  { xp: 5200, title: "Head of Exposure" },
+  { xp: 5900, title: "Attack Surface Legend" },
 ] as const;
 
 export function rankFor(xp: number) {

@@ -81,6 +81,15 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
       if (!range || !DOC_RANGES.some((d) => inCidr(cidr.split('/')[0], d))) c.fail(`netblocks[${i}].cidr must be a CIDR inside the RFC 5737 ranges`);
     });
   }
+  if (w.providers !== undefined) {
+    c.arr(w, 'providers').forEach((raw, i) => {
+      const p = c.obj(raw, `providers[${i}]`);
+      c.str(p, 'name', `providers[${i}].`);
+      if (!['cdn', 'cloud', 'waf'].includes(p.type as string)) c.fail(`providers[${i}].type must be cdn, cloud or waf`);
+      const cidr = c.str(p, 'cidr', `providers[${i}].`);
+      if (!parseCidr(cidr) || !DOC_RANGES.some((d) => inCidr(cidr.split('/')[0], d))) c.fail(`providers[${i}].cidr must be a CIDR inside the RFC 5737 ranges`);
+    });
+  }
   const SEVERITIES = ['info', 'low', 'medium', 'high', 'critical'];
   const names = new Set<string>();
   c.arr(w, 'hosts').forEach((raw, i) => {
@@ -98,6 +107,16 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
       if (http.scheme !== 'http' && http.scheme !== 'https') c.fail(`${name}.http.scheme must be http or https`);
       c.num(http, 'status', `${name}.http.`);
       c.str(http, 'title', `${name}.http.`);
+      if (http.port !== undefined && !(Number.isInteger(http.port) && (http.port as number) > 0 && (http.port as number) < 65536)) {
+        c.fail(`${name}.http.port must be a port number`);
+      }
+    }
+    for (const key of ['links', 'jsLinks']) {
+      if (h[key] === undefined) continue;
+      for (const url of c.strArr(h, key, `${name}.`)) {
+        if (!/^https?:\/\//.test(url)) c.fail(`${name}.${key}: "${url}" must be an http(s) URL`);
+      }
+      if (!h.http) c.fail(`${name} has ${key} but no http service to crawl`);
     }
     if (h.findings !== undefined) {
       c.arr(h, 'findings', `${name}.`).forEach((raw, j) => {
@@ -118,10 +137,31 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
     }
     if (dns.cname && !h.vendor) c.fail(`${name}: a host that CNAMEs to a third party needs "vendor" (the scope guard uses it)`);
   });
+  if (w.repos !== undefined) {
+    c.arr(w, 'repos').forEach((raw, i) => {
+      const where = `repos[${i}]`;
+      const r = c.obj(raw, where);
+      const url = c.str(r, 'url', `${where}.`);
+      const repoHost = c.str(r, 'host', `${where}.`);
+      if (!names.has(repoHost)) c.fail(`${where}.host "${repoHost}" isn't a host in this world`);
+      if (!url.startsWith(`https://${repoHost}/`)) c.fail(`${where}.url must be served by its host (https://${repoHost}/...)`);
+      c.arr(r, 'secrets', `${where}.`).forEach((rawS, j) => {
+        const sw = `${where}.secrets[${j}]`;
+        const s = c.obj(rawS, sw);
+        for (const key of ['detector', 'raw', 'file', 'commit', 'email', 'timestamp']) c.str(s, key, `${sw}.`);
+        c.num(s, 'line', `${sw}.`);
+        if (typeof s.verified !== 'boolean') c.fail(`${sw}.verified must be true or false`);
+        if (!/EXAMPLE/.test(s.raw as string)) c.fail(`${sw}.raw must contain "EXAMPLE" so it can never be a real credential`);
+        // Real key formats trip secret scanners such as GitHub push protection, even when fake.
+        if (/T3BlbkFJ|ghp_[A-Za-z0-9]{36}|xox[bp]-\d/.test(s.raw as string)) c.fail(`${sw}.raw must not imitate a real key format; keep it obviously fake`);
+        if (s.reveals !== undefined && !names.has(c.str(s, 'reveals', `${sw}.`))) c.fail(`${sw}.reveals "${s.reveals}" isn't a host in this world`);
+      });
+    });
+  }
   return data as GameWorld;
 }
 
-const GOALS = ['read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard'];
+const GOALS = ['read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret'];
 
 export function validateLevel(
   data: unknown,
@@ -176,6 +216,13 @@ export function validateLevel(
     if (g.type === 'discover' || g.type === 'probe' || g.type === 'resolve') {
       c.strArr(g, 'hosts', `${where}goal.`).forEach((h) => host(h, `${where}goal`));
     }
+    if (g.type === 'secret') {
+      const detector = c.str(g, 'detector', `${where}goal.`);
+      const repoHost = c.str(g, 'host', `${where}goal.`);
+      if (!world.repos?.some((r) => r.host === repoHost && r.secrets.some((s) => s.detector === detector))) {
+        c.fail(`${where}goal: no repository on "${repoHost}" has a "${detector}" secret`);
+      }
+    }
     if (g.type === 'scan' || g.type === 'vuln' || g.type === 'fetch') host(c.str(g, 'host', `${where}goal.`), `${where}goal`);
     if (g.type === 'vuln') {
       const id = c.str(g, 'id', `${where}goal.`);
@@ -183,7 +230,7 @@ export function validateLevel(
       if (!known && !id.includes(':')) c.fail(`${where}goal: host "${g.host}" has no finding "${id}"`);
     }
     if (g.type === 'fetch' && !c.str(g, 'path', `${where}goal.`).startsWith('/')) c.fail(`${where}goal.path must start with "/"`);
-    if (g.type === 'discover' && g.via !== undefined && !['passive', 'ct', 'ptr'].includes(g.via)) c.fail(`${where}goal.via must be passive, ct or ptr`);
+    if (g.type === 'discover' && g.via !== undefined && !['passive', 'ct', 'ptr', 'crawl', 'leak'].includes(g.via)) c.fail(`${where}goal.via must be passive, ct, ptr, crawl or leak`);
     if (g.type === 'file') {
       c.str(g, 'name', `${where}goal.`);
       c.strArr(g, 'contains', `${where}goal.`);
@@ -198,7 +245,7 @@ export function validateLevel(
     const k = c.obj(raw, `calls[${i}]`);
     host(c.str(k, 'host', where), `calls[${i}]`);
     if (k.verdict !== 'finding' && k.verdict !== 'fine') c.fail(`${where}verdict must be "finding" or "fine"`);
-    if (!['discover', 'probe', 'resolve', 'scan', 'vuln', 'fetch'].includes(k.after as string)) c.fail(`${where}after is invalid`);
+    if (!['discover', 'probe', 'resolve', 'scan', 'vuln', 'fetch', 'secret'].includes(k.after as string)) c.fail(`${where}after is invalid`);
     c.str(k, 'why', where);
     c.num(k, 'xp', where);
   });

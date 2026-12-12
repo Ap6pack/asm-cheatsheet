@@ -23,6 +23,7 @@ export const httpx: CommandHandler = (args, ctx) => {
     nc: { aliases: ["no-color"] },
     fr: { aliases: ["follow-redirects"] },
     "rate-limit": { value: true, aliases: ["rl"] },
+    ports: { value: true, aliases: ["p"] },
   });
   if ("error" in parsed) return fail(`[FTL] Could not read flags: ${parsed.error}`);
   const input = readTargets(ctx, { file: flagString(parsed, "l"), targets: flagString(parsed, "u") });
@@ -33,20 +34,27 @@ export const httpx: CommandHandler = (args, ctx) => {
   const codes = (v?: string) => (v ? v.split(",").map(Number) : null);
   const match = codes(flagString(parsed, "mc"));
   const filter = codes(flagString(parsed, "fc"));
+  const portFlag = flagString(parsed, "ports");
+  const ports = portFlag ? portFlag.split(",").map((p) => Number(p.replace(/^https?:/, ""))).filter(Boolean) : [80, 443];
   const world = ctx.world;
   const out: string[] = [];
   const stderr: OutputLine[] = [];
   for (const raw of input.targets) {
     const name = normaliseHostInput(raw);
+    // A port in the target itself (host:11434, http://host:11434/) wins over -ports.
+    const inline = /^(?:[a-z]+:\/\/)?[^/:]+:(\d+)/i.exec(raw.trim());
+    const wanted = inline ? [Number(inline[1])] : ports;
     if (!isUnderRoot(world, name)) continue;
     const host = findHost(world, name);
     const wild = !host && resolve(world, name).wildcard ? world.apex.wildcard?.http : undefined;
     if (!wild && (!host || !host.http || resolve(world, name).nxdomain)) continue;
-    if (host) ctx.events.push({ type: "probe", host: host.name });
     const h = wild ?? host!.http!;
+    // Services on a non-standard port only answer when that port is probed.
+    if (h.port ? !wanted.includes(h.port) : !wanted.some((p) => p === 80 || p === 443)) continue;
+    if (host) ctx.events.push({ type: "probe", host: host.name });
     if (match && !match.includes(h.status)) continue;
     if (filter && filter.includes(h.status)) continue;
-    const parts = [`${h.scheme}://${name}`];
+    const parts = [`${h.scheme}://${name}${h.port ? `:${h.port}` : ""}`];
     if (parsed.flags.has("sc")) parts.push(`[${h.status}]`);
     if (parsed.flags.has("title")) parts.push(`[${h.title}]`);
     if (parsed.flags.has("server") && h.server) parts.push(`[${h.server}]`);

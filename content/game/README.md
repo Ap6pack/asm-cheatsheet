@@ -27,6 +27,8 @@ A world is everything the simulated tools can see.
 | `files` | The home directory: file name → contents. These files are read-only in the game. `asset-register.csv` is special: hosts not in its first column count as **shadow assets**. |
 | `apex` | DNS records for the root domain (`a`, `mx`, `txt`, `ns`). Optional `wildcard: { a, http? }`: every name under the root that isn't a host resolves to `a` and serves `http`, so brute-forced names all "exist". |
 | `netblocks` | Optional address ranges the organisation owns: `{ asn, org, cidr }`. asnmap reports them, and hosts with an `a` record inside one answer reverse (PTR) lookups. `asn` must be a documentation ASN (AS64496 to AS64511, RFC 5398) and `cidr` must sit inside an RFC 5737 range, /16 to /32. |
+| `repos` | Optional public repositories trufflehog can scan: `{ url, host, secrets }`. `host` is the world host serving it and `url` must start with `https://<host>/`. Each secret is `{ detector, raw, verified, file, line, commit, email, timestamp, reveals? }`; `raw` must contain `EXAMPLE` so it can never be a real credential, and `reveals` names a host the secret points at (scanning puts it on the map). |
+| `providers` | Optional CDN, cloud and WAF ranges cdncheck recognises: `{ cidr, name, type: "cdn" \| "cloud" \| "waf" }`, inside the RFC 5737 ranges. |
 | `hosts` | See below. |
 
 Each host has a `name` under the root domain and a `dns` object (`a`,
@@ -35,7 +37,8 @@ Each host has a `name` under the root domain and a `dns` object (`a`,
 - `passiveDns: true`: subfinder finds it even without a certificate.
 - `certificates`: `{ issued, issuer, names?, days? }`. These feed crt.sh, and subfinder too.
 - `ctOnly: true`: only a live crt.sh query shows it (the certificate is too new for subfinder's datasets).
-- `http`: `{ scheme, status, title, tech?, server?, body? }`, used by httpx and curl.
+- `http`: `{ scheme, status, title, tech?, server?, body?, port? }`, used by httpx and curl. With `port`, the service listens there instead of 80/443: httpx finds it only with `-ports`, and curl needs `host:port`.
+- `links` and `jsLinks`: URLs the page links to, and URLs that appear only in its JavaScript. katana follows `links` within the root domain and lists `jsLinks` with `-jc`; in-scope hosts it finds go on the map.
 - `ports`: `{ port, service, serviceV?, version? }`, used by nmap. `serviceV` and `version` appear with `-sV`.
 - `vendor`: the third party that runs the host. **Required for any host with a CNAME.** The scope guard stops nmap and nuclei from scanning these hosts, and the learner loses a star.
 - `findings`: what nuclei reports beyond its generic info matches: `{ id, severity, path?, tags }`. `severity` is `info`, `low`, `medium`, `high` or `critical`. Needs `http`.
@@ -60,7 +63,7 @@ affected by CVE-2024-23897, which is in CISA's KEV catalogue.
 | `startWith` | Hosts already on the map. |
 | `par` | Finishing in this many commands or fewer earns the third star. |
 | `objectives` | `{ id, text, xp, hint, command?, goal }`. `command` powers the hint's "Type it for me" button. |
-| `calls` | Hosts the learner must judge: `{ host, verdict: "finding" \| "fine", after, why, xp }`. The buttons appear once `after` (`discover`, `probe`, `resolve`, `scan`, `vuln` for any nuclei match, or `fetch` for any curl of a non-root path) has happened to the host. |
+| `calls` | Hosts the learner must judge: `{ host, verdict: "finding" \| "fine", after, why, xp }`. The buttons appear once `after` (`discover`, `probe`, `resolve`, `scan`, `vuln` for any nuclei match, `fetch` for any curl of a non-root path, or `secret` for any trufflehog result in a repository the host serves) has happened to the host. |
 | `race` | Optional: `{ steps: [{ at, text, exploits? }] }`. A step happens once the learner has run `at` commands. If it `exploits` a host that hasn't been reported as a finding by then, the level is lost. |
 | `solution` | Commands that complete every objective. The tests run them and make every call, and expect three stars. |
 | `learnMore` | `{ label, href }`, internal paths only. |
@@ -70,13 +73,14 @@ Objective `goal` types:
 | `type` | Met when |
 |---|---|
 | `read` | The learner has `cat` the `file`. |
-| `discover` | Every one of `hosts` is on the map. `via: "passive"` (subfinder), `"ct"` (crt.sh) or `"ptr"` (dnsx -ptr) restricts how it was found. |
+| `discover` | Every one of `hosts` is on the map. `via: "passive"` (subfinder), `"ct"` (crt.sh), `"ptr"` (dnsx -ptr), `"crawl"` (katana) or `"leak"` (a secret trufflehog found) restricts how it was found. |
 | `probe` | httpx or curl has requested every one of `hosts`. |
 | `resolve` | dig or dnsx has resolved every one of `hosts`. |
 | `scan` | nmap has scanned `host`. |
 | `pipeline` | The learner has piped one ASM tool into another. |
 | `vuln` | nuclei has reported template `id` on `host`. The `id` must be one of the host's `findings`, or a generic one with a `:` such as `tech-detect:nginx`. |
 | `fetch` | curl has fetched `path` from `host`. |
+| `secret` | trufflehog has reported a `detector` secret (such as `OpenAI`) in a repository `host` serves. |
 | `wildcard` | A lookup of a name that doesn't exist was answered by wildcard DNS. |
 | `file` | A file named `name` holds every line in `contains`, and no line contains any string in `excludes`. |
 | `calls` | Every call in `calls` has been made. |

@@ -27,13 +27,14 @@ export interface CommandResult {
  */
 export type GameEvent =
   | { type: "read"; file: string }
-  | { type: "discover"; hosts: string[]; via: "passive" | "ct" | "ptr" }
+  | { type: "discover"; hosts: string[]; via: "passive" | "ct" | "ptr" | "crawl" | "leak" }
   | { type: "probe"; host: string }
   | { type: "resolve"; host: string }
   | { type: "scan"; host: string }
   | { type: "vuln"; host: string; id: string; severity: string }
   | { type: "fetch"; host: string; path: string }
   | { type: "wildcard"; name: string }
+  | { type: "secret"; host: string; detector: string; verified: boolean }
   | { type: "scope-block"; host: string }
   | { type: "pipeline"; tools: string[] }
   | { type: "easter-egg"; id: string };

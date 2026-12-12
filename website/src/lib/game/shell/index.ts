@@ -5,6 +5,7 @@ import { curl, jq, subfinder } from "../tools/discovery";
 import { dig, dnsx } from "../tools/dns";
 import { httpx, nmap } from "../tools/probe";
 import { anew, asnmap, mapcidr, nuclei } from "../tools/infra";
+import { alterx, cdncheck, katana, trufflehog } from "../tools/appsec";
 import { cat, cut, echo, grep, head, sort, tail, tee, uniq, wc } from "../tools/text";
 import { readFileLines, writeFileLines } from "./fs";
 import { parseCommandLine } from "./parse";
@@ -42,6 +43,7 @@ const manCmd: CommandHandler = (args, ctx) => {
 
 export const COMMANDS: Record<string, CommandHandler> = {
   subfinder, httpx, dig, dnsx, nmap, curl, jq, anew, nuclei, asnmap, mapcidr,
+  alterx, katana, trufflehog, cdncheck,
   cat, echo, grep, wc, sort, uniq, cut, head, tail, tee,
   ls, rm, clear, history, pwd, whoami, hostname, date, env, export: exportCmd,
   sudo, exit, cd, help: helpCmd, man: manCmd,

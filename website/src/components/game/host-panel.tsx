@@ -22,6 +22,7 @@ const AFTER_TEXT: Record<string, string> = {
   scan: "scanned it",
   vuln: "scanned it with nuclei",
   fetch: "fetched the file the scanner flagged",
+  secret: "scanned the repositories it serves",
 };
 
 interface HostPanelProps {
@@ -54,6 +55,7 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
   const scanned = run.scanned.includes(host);
   const vulns = run.vulns[host] ?? [];
   const fetched = run.fetched.filter((f) => f.startsWith(`${host} `)).map((f) => f.slice(host.length + 1));
+  const secrets = run.secrets[host] ?? [];
   const severityOf = (id: string) => h.findings?.find((f) => f.id === id)?.severity ?? "info";
   const dns = resolve(world, host);
   const call = level.calls?.find((c) => c.host === host);
@@ -61,7 +63,7 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
   const ready = call && !made && callAvailable(call, run);
 
   const actions = [
-    { tool: "httpx", label: "Probe with httpx", cmd: `httpx -u ${host} -sc -title -td`, done: probed },
+    { tool: "httpx", label: "Probe with httpx", cmd: `httpx -u ${host} -sc -title -td${h.http?.port && resolved ? ` -ports ${h.http.port}` : ""}`, done: probed },
     { tool: "dig", label: "Look up DNS", cmd: `dig ${host}`, done: resolved },
     { tool: "nmap", label: "Scan ports", cmd: `nmap -sV ${host}`, done: scanned },
     { tool: "nuclei", label: "Scan with nuclei", cmd: `nuclei -u ${host} -s critical,high,medium`, done: vulns.length > 0 },
@@ -139,13 +141,21 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
             </dd>
           </div>
         )}
+        {secrets.length > 0 && (
+          <div>
+            <dt className="inline text-[var(--muted-foreground)]">Secrets in its repos: </dt>
+            <dd className="inline font-mono">
+              {secrets.map((d) => `${d}${run.verified.includes(`${host} ${d}`) ? " (verified)" : ""}`).join(", ")}
+            </dd>
+          </div>
+        )}
         {fetched.length > 0 && (
           <div>
             <dt className="inline text-[var(--muted-foreground)]">Fetched: </dt>
             <dd className="inline break-all font-mono">{fetched.join(", ")}</dd>
           </div>
         )}
-        {!probed && !resolved && !scanned && vulns.length === 0 && (
+        {!probed && !resolved && !scanned && vulns.length === 0 && secrets.length === 0 && (
           <p className="text-[var(--muted-foreground)]">Only the name so far. Find out more:</p>
         )}
       </dl>

@@ -152,12 +152,13 @@ export const curl: CommandHandler = (args, ctx) => {
 
   const world = ctx.world;
   const stderr: OutputLine[] = [];
-  const m = /^(?:(https?):\/\/)?([^/?#:]+)(?::\d+)?([^?#]*)(\?[^#]*)?/i.exec(url);
+  const m = /^(?:(https?):\/\/)?([^/?#:]+)(?::(\d+))?([^?#]*)(\?[^#]*)?/i.exec(url);
   if (!m) return fail(`curl: (3) URL rejected: Malformed input to a URL function`, 3);
   const scheme = (m[1] ?? "http").toLowerCase();
   const hostname = m[2].toLowerCase();
-  const path = m[3] || "/";
-  const query = new URLSearchParams((m[4] ?? "").replace(/^\?/, "").replace(/%(?![0-9a-f]{2})/gi, "%25"));
+  const port = m[3] ? Number(m[3]) : scheme === "https" ? 443 : 80;
+  const path = m[4] || "/";
+  const query = new URLSearchParams((m[5] ?? "").replace(/^\?/, "").replace(/%(?![0-9a-f]{2})/gi, "%25"));
 
   let body: string[];
   let status = 200;
@@ -196,13 +197,17 @@ export const curl: CommandHandler = (args, ctx) => {
     if (!host.http) {
       return fail(`curl: (7) Failed to connect to ${hostname} port ${scheme === "https" ? 443 : 80} after ${stableBetween(hostname, 20, 90)} ms: Couldn't connect to server`, 7);
     }
+    const servicePort = host.http.port;
+    if (servicePort ? port !== servicePort : port !== 80 && port !== 443) {
+      return fail(`curl: (7) Failed to connect to ${hostname} port ${port} after ${stableBetween(hostname, 20, 90)} ms: Couldn't connect to server`, 7);
+    }
     if (scheme === "https" && host.http.scheme === "http") {
-      return fail(`curl: (7) Failed to connect to ${hostname} port 443 after ${stableBetween(hostname, 20, 90)} ms: Couldn't connect to server`, 7);
+      return fail(`curl: (7) Failed to connect to ${hostname} port ${port} after ${stableBetween(hostname, 20, 90)} ms: Couldn't connect to server`, 7);
     }
     ctx.events.push({ type: "probe", host: host.name });
     const extra = host.paths?.[path];
     if (path !== "/") ctx.events.push({ type: "fetch", host: host.name, path });
-    if (scheme === "http" && host.http.scheme === "https") {
+    if (scheme === "http" && host.http.scheme === "https" && !servicePort) {
       status = 301;
       headers = [`location: https://${host.name}${path}`];
       body = ["<html><head><title>301 Moved Permanently</title></head><body>301 Moved Permanently</body></html>"];

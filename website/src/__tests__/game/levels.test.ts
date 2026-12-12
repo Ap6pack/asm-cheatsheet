@@ -29,9 +29,9 @@ function play(level: GameLevel, commands: string[], answerCalls = true) {
 }
 
 describe('Shadow Hunt content', () => {
-  it('loads both worlds and twelve levels', () => {
+  it('loads every world and level', () => {
     expect(worlds.map((w) => w.id)).toContain('bramblebean');
-    expect(levels).toHaveLength(12);
+    expect(levels).toHaveLength(18);
   });
 
   for (const level of levels) {

@@ -53,6 +53,11 @@ export interface WorldHttp {
   server?: string;
   /** Response body for `curl`. A minimal page is generated when omitted. */
   body?: string;
+  /**
+   * The service listens on this port instead of 80/443, as many AI and admin
+   * tools do (Ollama: 11434). httpx finds it only with -ports; curl needs host:port.
+   */
+  port?: number;
 }
 
 export interface WorldPort {
@@ -89,6 +94,43 @@ export interface WorldHost {
   findings?: WorldFinding[];
   /** Paths curl can fetch besides "/", e.g. "/.git/config". */
   paths?: Record<string, { status: number; body: string; contentType?: string }>;
+  /** URLs the page links to or loads. katana follows them. */
+  links?: string[];
+  /** URLs that appear only inside the page's JavaScript: katana lists them with -jc. */
+  jsLinks?: string[];
+}
+
+/** A credential committed to a public repository, as trufflehog reports it. */
+export interface WorldSecret {
+  /** trufflehog's detector name, e.g. "AWS", "OpenAI", "URI". */
+  detector: string;
+  /** The secret as committed. Must contain "EXAMPLE" so it can never be real. */
+  raw: string;
+  /** trufflehog confirmed it works. */
+  verified: boolean;
+  file: string;
+  line: number;
+  commit: string;
+  email: string;
+  /** "2026-11-02 14:03:11 +0000" */
+  timestamp: string;
+  /** A host the secret points at (a URI detector's URL): scanning reveals it. */
+  reveals?: string;
+}
+
+export interface WorldRepo {
+  /** Clone URL, e.g. https://git.example.example/org/repo.git */
+  url: string;
+  /** The world host that serves the repository. */
+  host: string;
+  secrets: WorldSecret[];
+}
+
+/** An address range a CDN, cloud or WAF provider runs, as cdncheck knows it. */
+export interface WorldProvider {
+  cidr: string;
+  name: string;
+  type: "cdn" | "cloud" | "waf";
 }
 
 export type Severity = "info" | "low" | "medium" | "high" | "critical";
@@ -129,6 +171,10 @@ export interface GameWorld {
   apex: WorldDns;
   /** Address ranges the organisation owns. Hosts in them answer reverse (PTR) lookups. */
   netblocks?: WorldNetblock[];
+  /** Public repositories trufflehog can scan. */
+  repos?: WorldRepo[];
+  /** CDN, cloud and WAF ranges cdncheck recognises. */
+  providers?: WorldProvider[];
   hosts: WorldHost[];
 }
 
@@ -139,7 +185,7 @@ export type ObjectiveGoal =
   /** `cat` the named file. */
   | { type: "read"; file: string }
   /** Every listed host is on the map. `via` restricts how it was found. */
-  | { type: "discover"; hosts: string[]; via?: "passive" | "ct" | "ptr" }
+  | { type: "discover"; hosts: string[]; via?: "passive" | "ct" | "ptr" | "crawl" | "leak" }
   /** httpx (or curl) has probed every listed host. */
   | { type: "probe"; hosts: string[] }
   /** dig or dnsx has resolved every listed host. */
@@ -154,6 +200,8 @@ export type ObjectiveGoal =
   | { type: "fetch"; host: string; path: string }
   /** A lookup of a name that doesn't exist came back from wildcard DNS. */
   | { type: "wildcard" }
+  /** trufflehog reported a `detector` secret in a repository `host` serves. */
+  | { type: "secret"; host: string; detector: string }
   /**
    * A file the learner saved holds every line in `contains`, and no line
    * contains any string in `excludes`.
@@ -181,7 +229,7 @@ export interface LevelCall {
   host: string;
   verdict: "finding" | "fine";
   /** What must have happened to the host before it can be judged. */
-  after: "discover" | "probe" | "resolve" | "scan" | "vuln" | "fetch";
+  after: "discover" | "probe" | "resolve" | "scan" | "vuln" | "fetch" | "secret";
   /** Shown after the call, right or wrong. */
   why: string;
   xp: number;
