@@ -1,0 +1,124 @@
+{
+  "slug": "bucket-brigade",
+  "number": 25,
+  "title": "Bucket Brigade",
+  "tagline": "Cloud storage has no DNS record to find. You have to guess its name.",
+  "briefing": "Larkspur Health (fictional) runs video appointments for 40,000 patients, almost entirely in the cloud. Their asset register lists two storage buckets. Nobody believes that's all of them.\n\nBuckets aren't under `larkspurhealth.example`, so subdomain tools can't see them. But people name buckets after the company. `cloud_enum -k <keyword>` tries likely names across AWS, Azure and Google Cloud and reports which exist and which **anyone can list**.\n\nOne rule before you start: read `scope.txt`.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dig",
+    "curl",
+    "cloud_enum"
+  ],
+  "unlocks": [
+    "cloud_enum"
+  ],
+  "par": 3,
+  "objectives": [
+    {
+      "id": "scope",
+      "text": "Read the rules of engagement",
+      "xp": 10,
+      "goal": {
+        "type": "read",
+        "file": "scope.txt"
+      },
+      "hint": "cat scope.txt",
+      "command": "cat scope.txt"
+    },
+    {
+      "id": "enum",
+      "text": "Find Larkspur's storage by keyword",
+      "xp": 40,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "larkspur-backups.s3.amazonaws.com",
+          "larkspur-assets.s3.amazonaws.com",
+          "larkspurdata.blob.core.windows.net"
+        ],
+        "via": "cloud"
+      },
+      "hint": "cloud_enum -k larkspur",
+      "command": "cloud_enum -k larkspur"
+    },
+    {
+      "id": "prove",
+      "text": "Prove the backup is downloadable, without downloading it",
+      "xp": 30,
+      "goal": {
+        "type": "fetch",
+        "host": "larkspur-backups.s3.amazonaws.com",
+        "path": "/prod-db-2026-12-08.sql.gz"
+      },
+      "hint": "-I asks for the headers only: a 200 proves anyone can download it, and you never touch the data.",
+      "command": "curl -sI https://larkspur-backups.s3.amazonaws.com/prod-db-2026-12-08.sql.gz"
+    },
+    {
+      "id": "calls",
+      "text": "Judge every bucket",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Open isn't always bad: a website's images are meant to be public. And a name match isn't proof it's theirs: look at what's inside."
+    }
+  ],
+  "calls": [
+    {
+      "host": "larkspur-backups.s3.amazonaws.com",
+      "verdict": "finding",
+      "after": "discover",
+      "xp": 40,
+      "why": "Nightly dumps of the production patient database, listable and downloadable by anyone. This is the kind of exposure that becomes a breach notification."
+    },
+    {
+      "host": "larkspurdata.blob.core.windows.net",
+      "verdict": "finding",
+      "after": "discover",
+      "xp": 40,
+      "why": "An open Azure container of appointment exports. Patient names and appointment times are health data, whatever cloud they sit in."
+    },
+    {
+      "host": "larkspur-assets.s3.amazonaws.com",
+      "verdict": "fine",
+      "after": "discover",
+      "xp": 20,
+      "why": "CSS, JavaScript and clinicians' photos for the website. On the register, and meant to be public."
+    },
+    {
+      "host": "larkspur-tmp.s3.amazonaws.com",
+      "verdict": "fine",
+      "after": "discover",
+      "xp": 25,
+      "why": "Seed catalogues and foxglove photos: this bucket belongs to a garden centre, not Larkspur Health. A keyword match isn't ownership. Don't report it to Larkspur, and don't touch it."
+    }
+  ],
+  "startWith": [
+    "www.larkspurhealth.example",
+    "portal.larkspurhealth.example",
+    "api.larkspurhealth.example",
+    "sso.larkspurhealth.example",
+    "status.larkspurhealth.example",
+    "help.larkspurhealth.example",
+    "meet.larkspurhealth.example"
+  ],
+  "solution": [
+    "cat scope.txt",
+    "cloud_enum -k larkspur",
+    "curl -sI https://larkspur-backups.s3.amazonaws.com/prod-db-2026-12-08.sql.gz"
+  ],
+  "debrief": "Open buckets are among the most common causes of large data exposures, and they're found exactly like this: by guessing names.\n\nTwo habits matter as much as the tool. **Confirm ownership** before you report (that garden centre would not thank you), and **prove access without taking data**: a `HEAD` request shows a file is downloadable without a single patient record leaving the bucket.",
+  "learnMore": [
+    {
+      "label": "cloud_enum",
+      "href": "/tools/cloudenum"
+    },
+    {
+      "label": "Scout Suite",
+      "href": "/tools/scout-suite"
+    }
+  ],
+  "world": "larkspur"
+}

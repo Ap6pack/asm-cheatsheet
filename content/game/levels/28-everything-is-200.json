@@ -1,0 +1,87 @@
+{
+  "slug": "everything-is-200",
+  "number": 28,
+  "title": "Everything Is 200",
+  "tagline": "When every page exists, none of them do.",
+  "briefing": "Larkspur's API gateway serves its web app for **any** path it doesn't recognise, with status 200. Point ffuf at it and every word in the wordlist \"exists\".\n\nffuf can tell real pages apart by what's different about them. `-fs <size>` filters responses of a given size, and `-ac` **auto-calibrates**: it requests a few random paths first and filters anything that looks like their answer. Save only the real hits to `hits.txt`.",
+  "tools": [
+    "httpx",
+    "curl",
+    "ffuf"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "hits",
+      "text": "Save only the real endpoints to hits.txt",
+      "xp": 40,
+      "goal": {
+        "type": "file",
+        "name": "hits.txt",
+        "contains": [
+          "graphql"
+        ],
+        "excludes": [
+          "wp-admin"
+        ]
+      },
+      "hint": "-s prints just the words: ffuf -u https://api.larkspurhealth.example/FUZZ -w common.txt -ac -s > hits.txt",
+      "command": "ffuf -u https://api.larkspurhealth.example/FUZZ -w common.txt -ac -s > hits.txt"
+    },
+    {
+      "id": "gql",
+      "text": "Ask the GraphQL endpoint to describe itself",
+      "xp": 30,
+      "goal": {
+        "type": "fetch",
+        "host": "api.larkspurhealth.example",
+        "path": "/graphql"
+      },
+      "hint": "GraphQL introspection lists every type the API knows. Quote the URL: curl -s \"https://api.larkspurhealth.example/graphql?query={__schema{types{name}}}\"",
+      "command": "curl -s \"https://api.larkspurhealth.example/graphql?query={__schema{types{name}}}\""
+    },
+    {
+      "id": "calls",
+      "text": "Judge the API",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Introspection in production hands attackers a map of the data."
+    }
+  ],
+  "calls": [
+    {
+      "host": "api.larkspurhealth.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 40,
+      "why": "GraphQL introspection is on in production, so anyone can list the schema: Patient, Prescription, ClinicianNote. It isn't a breach by itself, but it's a map for one. Turn introspection off outside development."
+    }
+  ],
+  "startWith": [
+    "www.larkspurhealth.example",
+    "portal.larkspurhealth.example",
+    "api.larkspurhealth.example",
+    "sso.larkspurhealth.example",
+    "status.larkspurhealth.example",
+    "help.larkspurhealth.example",
+    "meet.larkspurhealth.example"
+  ],
+  "solution": [
+    "ffuf -u https://api.larkspurhealth.example/FUZZ -w common.txt -ac -s > hits.txt",
+    "curl -s \"https://api.larkspurhealth.example/graphql?query={__schema{types{name}}}\""
+  ],
+  "debrief": "Catch-all responses are everywhere: single-page apps, API gateways, CDNs, wildcard DNS. A scan that \"finds\" 30 pages is a scan that found nothing.\n\nThe habit is the same as with wildcard DNS in World 2: **work out what \"doesn't exist\" looks like, then filter it out**.",
+  "learnMore": [
+    {
+      "label": "ffuf",
+      "href": "/tools/ffuf"
+    },
+    {
+      "label": "Triage your first scan",
+      "href": "/labs/triage-first-scan"
+    }
+  ],
+  "world": "larkspur"
+}

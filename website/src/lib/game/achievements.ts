@@ -33,6 +33,7 @@ const D = "bramblebean.example";
 const K = "kestrelfreight.example";
 const H = "halcyonlabs.example";
 const T = "tidewell.example";
+const L = "larkspurhealth.example";
 const called = (c: AchievementContext, host: string, verdict: "finding" | "fine", root = D) =>
   c.run.calls[`${host}.${root}`]?.verdict === verdict;
 const won = (c: AchievementContext, slug: string) => c.level.slug === slug && c.status.complete;
@@ -75,6 +76,14 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "dangling-detector", title: "Dangling Detector", icon: "🪝", xp: 25, description: "Find a subdomain anyone could take over.", check: (c) => Object.values(c.run.vulns).some((ids) => ids.some((id) => id.startsWith("takeover:"))) },
   { id: "edge-aware", title: "Edge Aware", icon: "☁️", xp: 20, description: "Finish Open Doors without port-scanning a CDN.", check: (c) => c.level.slug === "open-doors" && c.status.complete && c.run.scopeBlocks.length === 0 },
   { id: "day-one", title: "Day One", icon: "🤝", xp: 50, description: "Beat the attacker on the day the deal closed.", check: (c) => won(c, "day-one") },
+  // World 5: Larkspur Health.
+  { id: "bucket-brigade", title: "Bucket Brigade", icon: "🗄️", xp: 20, description: "Find cloud storage by guessing its name.", check: (c) => c.run.clouds.length > 0 },
+  { id: "not-yours", title: "Not Yours", icon: "🌼", xp: 25, description: "Spot a bucket that only looks like your client's.", check: (c) => c.run.calls["larkspur-tmp.s3.amazonaws.com"]?.verdict === "fine" },
+  { id: "zero-packets", title: "Zero Packets", icon: "🔭", xp: 20, description: "Find a server through a search engine's index.", check: (c) => c.run.searched.length > 0 },
+  { id: "heap-of-trouble", title: "Heap of Trouble", icon: "🧠", xp: 20, description: "Find an exposed heap dump.", check: (c) => c.run.fetched.some((f) => f.endsWith(" /actuator/heapdump")) },
+  { id: "calibrated", title: "Calibrated", icon: "🎚️", xp: 20, description: "Filter a catch-all server's noise out of a fuzzing run.", check: (c) => won(c, "everything-is-200") },
+  { id: "recycled", title: "Recycled", icon: "♻️", xp: 25, description: "Report a DNS record pointing at a cloud address your client gave back.", check: (c) => called(c, "billing", "finding", L) },
+  { id: "storm-chaser", title: "Storm Chaser", icon: "⛈️", xp: 50, description: "Beat the crawler in Cloud Burst.", check: (c) => won(c, "cloud-burst") },
 ];
 
 export function achievement(id: string): Achievement | undefined {

@@ -92,6 +92,7 @@ export function crtshEntries(world: GameWorld, query: string): CrtEntry[] {
   const entries: CrtEntry[] = [];
   for (const host of world.hosts) {
     for (const cert of host.certificates ?? []) {
+      if (cert.selfSigned) continue;
       const names = cert.names ?? [host.name];
       if (!names.some((n) => re.test(n))) continue;
       const start = new Date(`${cert.issued}T00:00:00Z`);
@@ -120,7 +121,7 @@ export function crtshEntries(world: GameWorld, query: string): CrtEntry[] {
   return entries.sort((a, b) => b.entry_timestamp.localeCompare(a.entry_timestamp));
 }
 
-function pageBody(host: WorldHost): string {
+export function pageBody(host: WorldHost): string {
   const http = host.http!;
   return http.body ?? `<!doctype html>\n<html><head><title>${http.title}</title></head>\n<body><h1>${http.title}</h1></body></html>`;
 }
@@ -215,7 +216,7 @@ export const curl: CommandHandler = (args, ctx) => {
       status = extra.status;
       body = extra.body.split("\n");
       headers.push(`content-type: ${extra.contentType ?? "text/plain"}`);
-    } else if (path !== "/") {
+    } else if (path !== "/" && !host.http.catchAll) {
       status = 404;
       body = ["<html><head><title>404 Not Found</title></head><body><h1>Not Found</h1></body></html>"];
     } else {

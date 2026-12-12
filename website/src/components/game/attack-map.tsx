@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils/cn";
 import type { GameWorld } from "@/lib/game/types";
 import type { LevelRun } from "@/lib/game/level";
 import { isShadow } from "@/lib/game/level";
+import { bucketLabel } from "@/lib/game/world";
 
 interface AttackMapProps {
   world: GameWorld;
@@ -37,7 +38,7 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 
 /** Hosts under the primary root lose it; hosts under other roots keep their name, minus ".example". */
 const short = (host: string, root: string) =>
-  host.endsWith(`.${root}`) ? host.slice(0, -root.length - 1) : host.replace(/\.example$/, "");
+  host.endsWith(`.${root}`) ? host.slice(0, -root.length - 1) : bucketLabel(host) ?? host.replace(/\.example$/, "");
 
 /**
  * A host's slot on the ellipse. Busy worlds stagger alternate hosts inward

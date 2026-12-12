@@ -1,0 +1,152 @@
+{
+  "slug": "cloud-burst",
+  "number": 30,
+  "title": "Cloud Burst",
+  "tagline": "Bots sweep the cloud for open storage around the clock. They've reached Larkspur.",
+  "briefing": "An automated crawler is working through cloud storage names and search-engine results looking for health data. It's found the word \"larkspur\".\n\n**Every command you run gives it time for one move.** It's after the open backups, the unauthenticated Kibana and the dangling billing record. Find them and report them first.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dnsx",
+    "anew",
+    "cdncheck",
+    "cloud_enum",
+    "uncover",
+    "ffuf",
+    "cloudlist",
+    "curl"
+  ],
+  "par": 4,
+  "objectives": [
+    {
+      "id": "buckets",
+      "text": "Find the open backups",
+      "xp": 30,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "larkspur-backups.s3.amazonaws.com"
+        ],
+        "via": "cloud"
+      },
+      "hint": "cloud_enum -k larkspur",
+      "command": "cloud_enum -k larkspur"
+    },
+    {
+      "id": "search",
+      "text": "Find the server with no DNS trail",
+      "xp": 30,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "telemetry.larkspurhealth.example"
+        ],
+        "via": "search"
+      },
+      "hint": "uncover -q 'ssl:\"Larkspur Health\"' -e shodan,censys",
+      "command": "uncover -q 'ssl:\"Larkspur Health\"' -e shodan,censys"
+    },
+    {
+      "id": "dangling",
+      "text": "Find the record pointing at a released address",
+      "xp": 30,
+      "goal": {
+        "type": "resolve",
+        "hosts": [
+          "billing.larkspurhealth.example"
+        ]
+      },
+      "hint": "cloudlist -pc provider-config.yaml -ip -silent > cloud-ips.txt, then subfinder -d larkspurhealth.example -silent | dnsx -a -resp-only -silent | anew cloud-ips.txt",
+      "command": "subfinder -d larkspurhealth.example -silent | dnsx -a -resp-only -silent | anew cloud-ips.txt"
+    },
+    {
+      "id": "calls",
+      "text": "Report them before the crawler lands",
+      "xp": 60,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Backups, Kibana, billing. And the website's asset bucket is supposed to be open."
+    }
+  ],
+  "calls": [
+    {
+      "host": "larkspur-backups.s3.amazonaws.com",
+      "verdict": "finding",
+      "after": "discover",
+      "xp": 40,
+      "why": "Patient database dumps, open to anyone."
+    },
+    {
+      "host": "telemetry.larkspurhealth.example",
+      "verdict": "finding",
+      "after": "discover",
+      "xp": 40,
+      "why": "Kibana with no login, searchable by anyone who finds it on Shodan."
+    },
+    {
+      "host": "billing.larkspurhealth.example",
+      "verdict": "finding",
+      "after": "resolve",
+      "xp": 40,
+      "why": "A DNS record pointing at an AWS address Larkspur no longer owns."
+    },
+    {
+      "host": "larkspur-assets.s3.amazonaws.com",
+      "verdict": "fine",
+      "after": "discover",
+      "xp": 20,
+      "why": "Public by design: the website's images and scripts."
+    }
+  ],
+  "race": {
+    "steps": [
+      {
+        "at": 1,
+        "text": "Crawler tries larkspur-* bucket names"
+      },
+      {
+        "at": 5,
+        "text": "Crawler lists larkspur-backups and starts downloading…",
+        "exploits": "larkspur-backups.s3.amazonaws.com"
+      },
+      {
+        "at": 7,
+        "text": "Crawler queries Shodan for Kibana and opens 198.51.100.15:5601…",
+        "exploits": "telemetry.larkspurhealth.example"
+      },
+      {
+        "at": 9,
+        "text": "Crawler is allocated 198.51.100.23 and serves billing.larkspurhealth.example…",
+        "exploits": "billing.larkspurhealth.example"
+      }
+    ]
+  },
+  "startWith": [
+    "www.larkspurhealth.example",
+    "portal.larkspurhealth.example",
+    "api.larkspurhealth.example",
+    "sso.larkspurhealth.example",
+    "status.larkspurhealth.example",
+    "help.larkspurhealth.example",
+    "meet.larkspurhealth.example"
+  ],
+  "solution": [
+    "cloud_enum -k larkspur",
+    "uncover -q 'ssl:\"Larkspur Health\"' -e shodan,censys",
+    "cloudlist -pc provider-config.yaml -ip -silent > cloud-ips.txt",
+    "subfinder -d larkspurhealth.example -silent | dnsx -a -resp-only -silent | anew cloud-ips.txt"
+  ],
+  "debrief": "Cloud exposure is found by automation in minutes, so finding it has to be automated too. Every technique here can run on a schedule: **bucket names, search-engine queries and an inventory diff**, compared against yesterday's results.\n\nFive worlds done. You've gone from a coffee chain's subdomains to a cloud estate's buckets, inventories and recycled addresses.",
+  "learnMore": [
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    },
+    {
+      "label": "Workflows",
+      "href": "/workflows"
+    }
+  ],
+  "world": "larkspur"
+}

@@ -1,0 +1,96 @@
+{
+  "slug": "fuzzy-logic",
+  "number": 27,
+  "title": "Fuzzy Logic",
+  "tagline": "The most dangerous page on a site is the one nobody links to.",
+  "briefing": "Crawlers only find pages something links to. Admin panels, debug endpoints and forgotten backups often have no links at all.\n\n`ffuf` requests every word in a wordlist and reports what answers. `common.txt` holds 30 paths that turn up again and again. The patient portal runs Spring Boot, so watch for **Actuator**, its built-in management endpoints.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "curl",
+    "ffuf"
+  ],
+  "unlocks": [
+    "ffuf"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "read",
+      "text": "Look at the wordlist",
+      "xp": 10,
+      "goal": {
+        "type": "read",
+        "file": "common.txt"
+      },
+      "hint": "cat common.txt",
+      "command": "cat common.txt"
+    },
+    {
+      "id": "heap",
+      "text": "Find the heap dump",
+      "xp": 40,
+      "goal": {
+        "type": "fetch",
+        "host": "portal.larkspurhealth.example",
+        "path": "/actuator/heapdump"
+      },
+      "hint": "FUZZ marks where each word goes: ffuf -u https://portal.larkspurhealth.example/FUZZ -w common.txt",
+      "command": "ffuf -u https://portal.larkspurhealth.example/FUZZ -w common.txt"
+    },
+    {
+      "id": "env",
+      "text": "Find the environment endpoint",
+      "xp": 20,
+      "goal": {
+        "type": "fetch",
+        "host": "portal.larkspurhealth.example",
+        "path": "/actuator/env"
+      },
+      "hint": "The same scan finds it."
+    },
+    {
+      "id": "calls",
+      "text": "Judge the portal",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "A heap dump is a copy of everything in the application's memory."
+    }
+  ],
+  "calls": [
+    {
+      "host": "portal.larkspurhealth.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 50,
+      "why": "Spring Boot Actuator open to the internet. /actuator/heapdump hands anyone a copy of the portal's memory: session tokens, database credentials, records mid-request. Expose only /actuator/health, or put the rest behind authentication."
+    }
+  ],
+  "startWith": [
+    "www.larkspurhealth.example",
+    "portal.larkspurhealth.example",
+    "api.larkspurhealth.example",
+    "sso.larkspurhealth.example",
+    "status.larkspurhealth.example",
+    "help.larkspurhealth.example",
+    "meet.larkspurhealth.example"
+  ],
+  "solution": [
+    "cat common.txt",
+    "ffuf -u https://portal.larkspurhealth.example/FUZZ -w common.txt"
+  ],
+  "debrief": "Content discovery is **loud**: 30 requests here, often thousands in real life. That's why ffuf is an active tool, it stays inside scope, and it never runs against vendors.\n\nNotice `/admin` answered 302: it redirects to single sign-on. That's an admin page done right.",
+  "learnMore": [
+    {
+      "label": "ffuf",
+      "href": "/tools/ffuf"
+    },
+    {
+      "label": "katana",
+      "href": "/tools/katana"
+    }
+  ],
+  "world": "larkspur"
+}

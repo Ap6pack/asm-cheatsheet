@@ -75,7 +75,8 @@ A **world** describes a fictional organisation's internet-facing estate: DNS
 ranges it owns, CDN and cloud ranges, what a vulnerability scanner would
 report, links a crawler can follow, public repositories with (example-only)
 secrets, URLs web archives remember, further root domains it owns (such as an
-acquisition), and which hosts a vendor runs. Worlds are played in their `order`.
+acquisition), cloud storage buckets and cloud-account inventories, and which
+hosts a vendor runs. Worlds are played in their `order`.
 A **level** names the tools it allows, its objectives, the hosts the learner
 must judge and, for each world's final level, the attacker's moves.
 

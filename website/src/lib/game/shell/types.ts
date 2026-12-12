@@ -1,4 +1,4 @@
-import type { GameWorld } from "../types";
+import type { DiscoveryRoute, GameWorld } from "../types";
 
 /**
  * - `out`: a command's standard output
@@ -27,7 +27,7 @@ export interface CommandResult {
  */
 export type GameEvent =
   | { type: "read"; file: string }
-  | { type: "discover"; hosts: string[]; via: "passive" | "ct" | "ptr" | "crawl" | "leak" | "tls" | "archive" }
+  | { type: "discover"; hosts: string[]; via: DiscoveryRoute }
   | { type: "probe"; host: string }
   | { type: "resolve"; host: string }
   | { type: "scan"; host: string }

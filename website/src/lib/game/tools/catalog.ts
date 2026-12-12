@@ -174,6 +174,38 @@ export const TOOL_CATALOG: ToolCard[] = [
     example: "naabu -list hosts.txt -exclude-cdn -silent",
     why: "Finds open ports across many hosts quickly. -exclude-cdn keeps it off CDN edges, where open ports belong to the provider, not your client.",
   },
+  {
+    name: "cloud_enum",
+    summary: "find storage buckets by company keyword",
+    kind: "passive",
+    noise: 1,
+    example: "cloud_enum -k example",
+    why: "Tries likely bucket names in AWS, Azure and Google Cloud and reports which exist and which anyone can list. A keyword match isn't proof of ownership: check what's inside.",
+  },
+  {
+    name: "uncover",
+    summary: "query Shodan, Censys and friends",
+    kind: "passive",
+    noise: 0,
+    example: "uncover -q 'ssl:\"Example Corp\"' -f host:port",
+    why: "Search engines have already scanned the whole internet. Their indexes find services with no DNS name or CT entry, without you sending a packet.",
+  },
+  {
+    name: "ffuf",
+    summary: "fuzz for hidden paths",
+    kind: "active",
+    noise: 3,
+    example: "ffuf -u https://host/FUZZ -w common.txt -ac",
+    why: "Requests every word in a wordlist to find pages nobody links to. -ac auto-calibrates away catch-all responses.",
+  },
+  {
+    name: "cloudlist",
+    summary: "list assets from your cloud accounts",
+    kind: "passive",
+    noise: 0,
+    example: "cloudlist -pc provider-config.yaml -silent",
+    why: "Reads the inventory straight from AWS, Azure or GCP with read-only credentials: the source of truth to compare what's exposed against.",
+  },
   ...(
     [
       ["cat", "print files"],

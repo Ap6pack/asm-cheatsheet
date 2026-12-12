@@ -1,0 +1,610 @@
+{
+  "id": "larkspur",
+  "order": 5,
+  "name": "Larkspur Health",
+  "tagline": "A fictional telehealth company that runs everything in the cloud, including things nobody remembers creating.",
+  "rootDomain": "larkspurhealth.example",
+  "fictional": true,
+  "clock": "2026-12-18T10:05:00Z",
+  "apex": {
+    "a": [
+      "198.51.100.200"
+    ],
+    "mx": [
+      "1 smtp.google.com"
+    ],
+    "txt": [
+      "v=spf1 include:_spf.google.com ~all"
+    ],
+    "ns": [
+      "ns-410.awsdns-51.com",
+      "ns-1720.awsdns-23.co.uk"
+    ]
+  },
+  "providers": [
+    {
+      "cidr": "198.51.100.0/25",
+      "name": "aws",
+      "type": "cloud"
+    },
+    {
+      "cidr": "198.51.100.192/27",
+      "name": "cloudfront",
+      "type": "cdn"
+    }
+  ],
+  "cloudAccounts": [
+    {
+      "provider": "aws",
+      "id": "larkspur-prod",
+      "hosts": [
+        "www.larkspurhealth.example",
+        "portal.larkspurhealth.example",
+        "api.larkspurhealth.example",
+        "meet.larkspurhealth.example",
+        "telemetry.larkspurhealth.example",
+        "mirth.larkspurhealth.example",
+        "reports-staging.larkspurhealth.example",
+        "billing.larkspurhealth.example"
+      ],
+      "ips": [
+        "198.51.100.10",
+        "198.51.100.11",
+        "198.51.100.14",
+        "198.51.100.15",
+        "198.51.100.16",
+        "198.51.100.17"
+      ]
+    }
+  ],
+  "files": {
+    "README.txt": "Larkspur Health (fictional): external attack surface review\n\nLarkspur runs video appointments, prescriptions and a patient portal for\n40,000 patients, almost all of it in AWS, with analytics in Azure and a\nmachine-learning project in Google Cloud.\n\nThe security team wants to know what's exposed that their asset register\ndoesn't show: storage, servers with no DNS name anyone knows, hidden pages.\n\nStart with scope.txt.\n",
+    "scope.txt": "In scope:\n  larkspurhealth.example and all subdomains\n  Larkspur's own cloud storage (AWS, Azure, Google Cloud)\n  Cloud inventory, read-only, via the SecurityAudit role in provider-config.yaml\n\nOut of scope:\n  Vendors: Okta (sso), Atlassian Statuspage (status), Zendesk (help)\n  Anything Larkspur doesn't own, even if its name looks like theirs\n\nRules:\n  Never download patient data. Prove access with headers only (curl -I).\n",
+    "asset-register.csv": "hostname,owner,purpose\nwww.larkspurhealth.example,marketing,Website\nportal.larkspurhealth.example,patient-apps,Patient portal\napi.larkspurhealth.example,patient-apps,API\nsso.larkspurhealth.example,it,Single sign-on (Okta)\nstatus.larkspurhealth.example,sre,Status page\nhelp.larkspurhealth.example,support,Help centre\nmeet.larkspurhealth.example,clinical,Video appointments\nlarkspur-assets.s3.amazonaws.com,marketing,Website images and scripts\nlarkspur-logs.s3.amazonaws.com,sre,Access logs\n",
+    "common.txt": ".env\n.git/config\nactuator\nactuator/env\nactuator/health\nactuator/heapdump\nadmin\napi\nbackup\nbackup.zip\nconfig.json\nconsole\ndebug\ndocs\ngraphql\nhealth\nlogin\nlogout\nmetrics\nphpinfo.php\nrobots.txt\nserver-status\nsitemap.xml\nstatic\nswagger-ui.html\nswagger.json\ntest\nuploads\nwp-admin\nwp-login.php\n",
+    "provider-config.yaml": "# cloudlist provider config: the read-only SecurityAudit role approved\n# for this review. Keys come from the environment, never from this file.\n- provider: aws\n  id: larkspur-prod\n  aws_access_key: $AWS_ACCESS_KEY_ID\n  aws_secret_key: $AWS_SECRET_ACCESS_KEY\n  assume_role_name: SecurityAudit\n"
+  },
+  "hosts": [
+    {
+      "name": "www.larkspurhealth.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-11-10",
+          "issuer": "C=US, O=Google Trust Services, CN=WE1",
+          "names": [
+            "www.larkspurhealth.example",
+            "larkspurhealth.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.200"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Larkspur Health | See a doctor today",
+        "tech": [
+          "Amazon CloudFront",
+          "Next.js"
+        ],
+        "server": "CloudFront"
+      },
+      "ports": [
+        {
+          "port": 80,
+          "service": "http"
+        },
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "portal.larkspurhealth.example",
+      "certificates": [
+        {
+          "issued": "2026-11-02",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.10"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Larkspur Patient Portal",
+        "tech": [
+          "Spring Boot",
+          "Java",
+          "Nginx:1.26.2"
+        ],
+        "server": "nginx/1.26.2"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "nginx 1.26.2"
+        }
+      ],
+      "paths": {
+        "/actuator": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"_links\":{\"self\":{\"href\":\"/actuator\"},\"health\":{\"href\":\"/actuator/health\"},\"env\":{\"href\":\"/actuator/env\"},\"heapdump\":{\"href\":\"/actuator/heapdump\"}}}"
+        },
+        "/actuator/health": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"status\":\"UP\"}"
+        },
+        "/actuator/env": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"activeProfiles\":[\"prod\"],\"propertySources\":[{\"name\":\"systemEnvironment\",\"properties\":{\"AWS_REGION\":{\"value\":\"eu-west-2\"},\"SPRING_DATASOURCE_URL\":{\"value\":\"jdbc:postgresql://patients-db.internal:5432/portal\"},\"SPRING_DATASOURCE_PASSWORD\":{\"value\":\"******\"}}}]}"
+        },
+        "/actuator/heapdump": {
+          "status": 200,
+          "contentType": "application/octet-stream",
+          "body": "(binary: Java heap dump, 212 MB. Heap dumps hold whatever was in memory: session tokens, database passwords, patient records being processed.)"
+        },
+        "/login": {
+          "status": 200,
+          "body": "<!doctype html><html><head><title>Sign in | Larkspur Patient Portal</title></head><body><a href=\"https://sso.larkspurhealth.example/\">Sign in with Larkspur ID</a></body></html>"
+        },
+        "/admin": {
+          "status": 302,
+          "body": "Redirecting to https://sso.larkspurhealth.example/"
+        },
+        "/robots.txt": {
+          "status": 200,
+          "body": "User-agent: *\nDisallow: /admin"
+        }
+      }
+    },
+    {
+      "name": "api.larkspurhealth.example",
+      "certificates": [
+        {
+          "issued": "2026-11-02",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.11"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Larkspur",
+        "tech": [
+          "Node.js",
+          "Express",
+          "Apollo Server"
+        ],
+        "server": "nginx",
+        "catchAll": true,
+        "body": "<!doctype html><html><head><title>Larkspur</title></head><body><div id=\"root\"></div><script src=\"/static/app.js\"></script></body></html>"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ],
+      "paths": {
+        "/graphql": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"data\":{\"__schema\":{\"queryType\":{\"name\":\"Query\"},\"types\":[{\"name\":\"Query\"},{\"name\":\"Patient\"},{\"name\":\"Appointment\"},{\"name\":\"Prescription\"},{\"name\":\"InsurancePolicy\"},{\"name\":\"ClinicianNote\"}]}}}"
+        },
+        "/health": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"status\":\"ok\"}"
+        }
+      }
+    },
+    {
+      "name": "sso.larkspurhealth.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-10-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Okta",
+      "dns": {
+        "cname": "larkspurhealth.okta.com",
+        "targetA": [
+          "192.0.2.160"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Larkspur Health - Sign In",
+        "tech": [
+          "Okta"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "status.larkspurhealth.example",
+      "certificates": [
+        {
+          "issued": "2026-10-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Atlassian Statuspage",
+      "dns": {
+        "cname": "larkspurhealth.statuspage.io",
+        "targetA": [
+          "192.0.2.161"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Larkspur Health Status",
+        "tech": [
+          "Atlassian Statuspage"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "help.larkspurhealth.example",
+      "certificates": [
+        {
+          "issued": "2026-10-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Zendesk",
+      "dns": {
+        "cname": "larkspurhealth.zendesk.com",
+        "targetA": [
+          "192.0.2.162"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Larkspur Help Centre",
+        "tech": [
+          "Zendesk"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "meet.larkspurhealth.example",
+      "certificates": [
+        {
+          "issued": "2026-09-15",
+          "issuer": "C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+          "days": 397,
+          "org": "Larkspur Health Inc"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.14"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Larkspur Meet",
+        "tech": [
+          "Jitsi Meet",
+          "Nginx:1.26.2"
+        ],
+        "server": "nginx"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "telemetry.larkspurhealth.example",
+      "certificates": [
+        {
+          "issued": "2025-09-02",
+          "issuer": "C=GB, O=Larkspur Health Inc, CN=telemetry.larkspurhealth.example",
+          "days": 825,
+          "selfSigned": true,
+          "org": "Larkspur Health Inc"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.15"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Elastic",
+        "tech": [
+          "Kibana:7.10.2"
+        ],
+        "port": 5601
+      },
+      "ports": [
+        {
+          "port": 5601,
+          "service": "esmagent",
+          "serviceV": "ssl/http",
+          "version": "Kibana 7.10.2"
+        }
+      ]
+    },
+    {
+      "name": "mirth.larkspurhealth.example",
+      "certificates": [
+        {
+          "issued": "2025-06-11",
+          "issuer": "C=GB, O=Larkspur Health Inc, CN=mirth.larkspurhealth.example",
+          "days": 825,
+          "selfSigned": true,
+          "org": "Larkspur Health Inc"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.16"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Mirth Connect Administrator",
+        "tech": [
+          "Mirth Connect:4.3.0",
+          "Java"
+        ],
+        "port": 8443
+      },
+      "ports": [
+        {
+          "port": 8443,
+          "service": "https-alt",
+          "serviceV": "ssl/http",
+          "version": "Mirth Connect 4.3.0"
+        }
+      ]
+    },
+    {
+      "name": "reports-staging.larkspurhealth.example",
+      "dns": {
+        "a": [
+          "198.51.100.17"
+        ]
+      },
+      "http": {
+        "scheme": "http",
+        "status": 200,
+        "title": "Metabase",
+        "tech": [
+          "Metabase:0.46.2",
+          "Java"
+        ],
+        "server": "Jetty(11.0.14)"
+      },
+      "ports": [
+        {
+          "port": 80,
+          "service": "http",
+          "version": "Jetty 11.0.14"
+        }
+      ]
+    },
+    {
+      "name": "billing.larkspurhealth.example",
+      "passiveDns": true,
+      "dns": {
+        "a": [
+          "198.51.100.23"
+        ]
+      }
+    },
+    {
+      "name": "larkspur-assets.s3.amazonaws.com",
+      "vendor": "Amazon S3",
+      "dns": {
+        "a": [
+          "192.0.2.170"
+        ]
+      },
+      "cloud": {
+        "provider": "aws",
+        "access": "public",
+        "files": [
+          "css/site.css",
+          "js/app.4f1c2e.js",
+          "img/logo.svg",
+          "img/clinicians/dr-okafor.jpg"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "ListBucketResult",
+        "server": "AmazonS3",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\">\n  <Name>larkspur-assets</Name>\n  <Contents><Key>css/site.css</Key></Contents>\n  <Contents><Key>js/app.4f1c2e.js</Key></Contents>\n  <Contents><Key>img/logo.svg</Key></Contents>\n  <Contents><Key>img/clinicians/dr-okafor.jpg</Key></Contents>\n</ListBucketResult>"
+      }
+    },
+    {
+      "name": "larkspur-backups.s3.amazonaws.com",
+      "vendor": "Amazon S3",
+      "dns": {
+        "a": [
+          "192.0.2.171"
+        ]
+      },
+      "cloud": {
+        "provider": "aws",
+        "access": "public",
+        "files": [
+          "README.txt",
+          "prod-db-2026-12-01.sql.gz",
+          "prod-db-2026-12-08.sql.gz"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "ListBucketResult",
+        "server": "AmazonS3",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\">\n  <Name>larkspur-backups</Name>\n  <Contents><Key>README.txt</Key></Contents>\n  <Contents><Key>prod-db-2026-12-01.sql.gz</Key></Contents>\n  <Contents><Key>prod-db-2026-12-08.sql.gz</Key></Contents>\n</ListBucketResult>"
+      },
+      "paths": {
+        "/prod-db-2026-12-08.sql.gz": {
+          "status": 200,
+          "contentType": "application/gzip",
+          "body": "(binary: gzip-compressed PostgreSQL dump of the production patient database, 1.8 GB)"
+        },
+        "/prod-db-2026-12-01.sql.gz": {
+          "status": 200,
+          "contentType": "application/gzip",
+          "body": "(binary: gzip-compressed PostgreSQL dump of the production patient database, 1.8 GB)"
+        },
+        "/README.txt": {
+          "status": 200,
+          "body": "Nightly pg_dump of larkspur-prod. Retention 30 days. Owner: platform team."
+        }
+      }
+    },
+    {
+      "name": "larkspur-logs.s3.amazonaws.com",
+      "vendor": "Amazon S3",
+      "dns": {
+        "a": [
+          "192.0.2.172"
+        ]
+      },
+      "cloud": {
+        "provider": "aws",
+        "access": "private"
+      },
+      "http": {
+        "scheme": "https",
+        "status": 403,
+        "title": "AccessDenied",
+        "server": "AmazonS3",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>"
+      }
+    },
+    {
+      "name": "larkspur-tmp.s3.amazonaws.com",
+      "vendor": "Amazon S3",
+      "dns": {
+        "a": [
+          "192.0.2.173"
+        ]
+      },
+      "cloud": {
+        "provider": "aws",
+        "access": "public",
+        "files": [
+          "spring-catalogue-2027.pdf",
+          "seedlings/foxglove.jpg",
+          "seedlings/larkspur-blue.jpg",
+          "price-list.xlsx"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "ListBucketResult",
+        "server": "AmazonS3",
+        "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\">\n  <Name>larkspur-tmp</Name>\n  <Contents><Key>spring-catalogue-2027.pdf</Key></Contents>\n  <Contents><Key>seedlings/foxglove.jpg</Key></Contents>\n  <Contents><Key>seedlings/larkspur-blue.jpg</Key></Contents>\n  <Contents><Key>price-list.xlsx</Key></Contents>\n</ListBucketResult>"
+      }
+    },
+    {
+      "name": "larkspurdata.blob.core.windows.net",
+      "vendor": "Azure Blob Storage",
+      "dns": {
+        "a": [
+          "192.0.2.174"
+        ]
+      },
+      "cloud": {
+        "provider": "azure",
+        "access": "public",
+        "container": "exports",
+        "files": [
+          "appointments-2026-11.csv",
+          "appointments-2026-12.csv"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 400,
+        "title": "InvalidQueryParameterValue",
+        "server": "Windows-Azure-Blob/1.0 Microsoft-HTTPAPI/2.0"
+      },
+      "paths": {
+        "/exports": {
+          "status": 200,
+          "contentType": "application/xml",
+          "body": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<EnumerationResults ContainerName=\"https://larkspurdata.blob.core.windows.net/exports\">\n  <Blobs>\n    <Blob><Name>appointments-2026-11.csv</Name></Blob>\n    <Blob><Name>appointments-2026-12.csv</Name></Blob>\n  </Blobs>\n</EnumerationResults>"
+        }
+      }
+    },
+    {
+      "name": "larkspur-ml-models.storage.googleapis.com",
+      "vendor": "Google Cloud Storage",
+      "dns": {
+        "a": [
+          "192.0.2.175"
+        ]
+      },
+      "cloud": {
+        "provider": "gcp",
+        "access": "private"
+      },
+      "http": {
+        "scheme": "https",
+        "status": 403,
+        "title": "AccessDenied",
+        "server": "UploadServer",
+        "body": "<?xml version='1.0' encoding='UTF-8'?><Error><Code>AccessDenied</Code><Message>Access denied.</Message></Error>"
+      }
+    }
+  ]
+}
