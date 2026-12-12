@@ -126,7 +126,7 @@ export function AttackMap({
           <circle
             cx={CX}
             cy={CY}
-            r={30}
+            r={40}
             fill="#0e7490"
             fillOpacity={0.35}
             stroke="#22d3ee"
