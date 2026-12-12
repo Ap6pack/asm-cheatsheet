@@ -6,6 +6,7 @@ import { dig, dnsx } from "../tools/dns";
 import { httpx, nmap } from "../tools/probe";
 import { anew, asnmap, mapcidr, nuclei } from "../tools/infra";
 import { alterx, cdncheck, katana, trufflehog } from "../tools/appsec";
+import { gau, naabu, subzy, tlsx } from "../tools/expansion";
 import { cat, cut, echo, grep, head, sort, tail, tee, uniq, wc } from "../tools/text";
 import { readFileLines, writeFileLines } from "./fs";
 import { parseCommandLine } from "./parse";
@@ -43,7 +44,7 @@ const manCmd: CommandHandler = (args, ctx) => {
 
 export const COMMANDS: Record<string, CommandHandler> = {
   subfinder, httpx, dig, dnsx, nmap, curl, jq, anew, nuclei, asnmap, mapcidr,
-  alterx, katana, trufflehog, cdncheck,
+  alterx, katana, trufflehog, cdncheck, tlsx, gau, subzy, naabu,
   cat, echo, grep, wc, sort, uniq, cut, head, tail, tee,
   ls, rm, clear, history, pwd, whoami, hostname, date, env, export: exportCmd,
   sudo, exit, cd, help: helpCmd, man: manCmd,
@@ -189,7 +190,7 @@ export function runCommand(world: GameWorld, prev: ShellState, input: string): R
         127
       );
     } else if (state.allowedTools && GATED.has(name) && !state.allowedTools.includes(name) && !UNGATED_EXTRA.has(name)) {
-      result = fail(`${name}: 🔒 locked. You'll unlock it in a later level.`, 126, "info");
+      result = fail(`${name}: 🔒 locked: not part of this level's toolkit. Type help to see what's available.`, 126, "info");
     } else {
       const ctx: ShellContext = {
         world,

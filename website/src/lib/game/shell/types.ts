@@ -27,7 +27,7 @@ export interface CommandResult {
  */
 export type GameEvent =
   | { type: "read"; file: string }
-  | { type: "discover"; hosts: string[]; via: "passive" | "ct" | "ptr" | "crawl" | "leak" }
+  | { type: "discover"; hosts: string[]; via: "passive" | "ct" | "ptr" | "crawl" | "leak" | "tls" | "archive" }
   | { type: "probe"; host: string }
   | { type: "resolve"; host: string }
   | { type: "scan"; host: string }
@@ -35,6 +35,7 @@ export type GameEvent =
   | { type: "fetch"; host: string; path: string }
   | { type: "wildcard"; name: string }
   | { type: "secret"; host: string; detector: string; verified: boolean }
+  | { type: "tls"; host: string; issues: string[] }
   | { type: "scope-block"; host: string }
   | { type: "pipeline"; tools: string[] }
   | { type: "easter-egg"; id: string };

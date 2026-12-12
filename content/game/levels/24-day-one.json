@@ -1,0 +1,158 @@
+{
+  "slug": "day-one",
+  "number": 24,
+  "title": "Day One",
+  "tagline": "The acquisition is in the news. So is everything Tidewell left open.",
+  "briefing": "The deal closed this morning and the press release is everywhere. An attacker reads the news too: newly acquired companies are soft targets.\n\n**Every command you run gives the attacker time for one move.** They'll go for the dangling record, the open cache and the zombie API. Sweep, find, report, before they land.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "tlsx",
+    "gau",
+    "subzy",
+    "naabu",
+    "curl",
+    "nmap"
+  ],
+  "files": {
+    "tidewell-subs.txt": "www.tidewell.example\napp.tidewell.example\npay.tidewell.example\nvpn.tidewell.example\nadmin.tidewell.example\npromo.tidewell.example\ncareers.tidewell.example\nhelp.tidewell.example\ncache.tidewell.example\njump.tidewell.example\nsftp.tidewell.example\n",
+    "scope-hosts.txt": "www.tidewell.example\napp.tidewell.example\npay.tidewell.example\nvpn.tidewell.example\nadmin.tidewell.example\nlegacy-api.tidewell.example\ncache.tidewell.example\njump.tidewell.example\nsftp.tidewell.example\n"
+  },
+  "par": 3,
+  "objectives": [
+    {
+      "id": "takeover",
+      "text": "Find the dangling GitHub Pages record",
+      "xp": 30,
+      "goal": {
+        "type": "vuln",
+        "host": "promo.tidewell.example",
+        "id": "takeover:github-pages"
+      },
+      "hint": "subzy run --targets tidewell-subs.txt --hide_fails",
+      "command": "subzy run --targets tidewell-subs.txt --hide_fails"
+    },
+    {
+      "id": "ports",
+      "text": "Find the open cache",
+      "xp": 30,
+      "goal": {
+        "type": "scan",
+        "host": "cache.tidewell.example"
+      },
+      "hint": "naabu -list scope-hosts.txt -ec -silent",
+      "command": "naabu -list scope-hosts.txt -ec -silent"
+    },
+    {
+      "id": "archive",
+      "text": "Find the zombie API",
+      "xp": 30,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "legacy-api.tidewell.example"
+        ],
+        "via": "archive"
+      },
+      "hint": "gau --subs tidewell.example",
+      "command": "gau --subs tidewell.example"
+    },
+    {
+      "id": "calls",
+      "text": "Report them before the attacker lands",
+      "xp": 60,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "A dangling CNAME, an open Redis and an API that exports customers."
+    }
+  ],
+  "calls": [
+    {
+      "host": "promo.tidewell.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "Claimable on GitHub Pages: an attacker's phishing page on a Tidewell domain, the week customers expect emails about the merger."
+    },
+    {
+      "host": "cache.tidewell.example",
+      "verdict": "finding",
+      "after": "scan",
+      "xp": 40,
+      "why": "Redis open to the internet with no password."
+    },
+    {
+      "host": "legacy-api.tidewell.example",
+      "verdict": "finding",
+      "after": "discover",
+      "xp": 40,
+      "why": "The v1 API still exports every customer account without a login."
+    },
+    {
+      "host": "sftp.tidewell.example",
+      "verdict": "fine",
+      "after": "scan",
+      "xp": 20,
+      "why": "SSH on the file-transfer host. Expected, and patched."
+    }
+  ],
+  "race": {
+    "steps": [
+      {
+        "at": 1,
+        "text": "Attacker reads the acquisition press release"
+      },
+      {
+        "at": 4,
+        "text": "Attacker creates tidewell-promo.github.io…",
+        "exploits": "promo.tidewell.example"
+      },
+      {
+        "at": 6,
+        "text": "Attacker connects to Redis on 203.0.113.155…",
+        "exploits": "cache.tidewell.example"
+      },
+      {
+        "at": 8,
+        "text": "Attacker downloads /v1/export?account=all…",
+        "exploits": "legacy-api.tidewell.example"
+      }
+    ]
+  },
+  "startWith": [
+    "www.coralpoint.example",
+    "sso.coralpoint.example",
+    "portal.coralpoint.example",
+    "claims.coralpoint.example",
+    "status.coralpoint.example",
+    "www.tidewell.example",
+    "app.tidewell.example",
+    "pay.tidewell.example",
+    "vpn.tidewell.example",
+    "admin.tidewell.example",
+    "promo.tidewell.example",
+    "careers.tidewell.example",
+    "help.tidewell.example",
+    "cache.tidewell.example",
+    "jump.tidewell.example",
+    "sftp.tidewell.example"
+  ],
+  "solution": [
+    "subzy run --targets tidewell-subs.txt --hide_fails",
+    "naabu -list scope-hosts.txt -ec -silent",
+    "gau --subs tidewell.example"
+  ],
+  "debrief": "Day one of an acquisition is when the buyer knows least and attackers pay most attention. The answer is to **sweep the new estate before the deal is announced**, with every technique you've used: certificates, archives, takeover checks and port scans.\n\nFour worlds done. You've grown from mapping a coffee chain to securing a merger.",
+  "learnMore": [
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    },
+    {
+      "label": "Incident-replay labs",
+      "href": "/labs"
+    }
+  ],
+  "world": "coralpoint"
+}

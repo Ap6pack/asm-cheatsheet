@@ -18,6 +18,11 @@ export interface LevelRun {
   ptr: string[];
   crawled: string[];
   leaked: string[];
+  /** Found in certificate names (tlsx) and in web archives (gau). */
+  tlsNames: string[];
+  archived: string[];
+  /** host → certificate issues tlsx found (empty when the certificate is fine). */
+  tls: Record<string, string[]>;
   /** host → trufflehog detectors reported in repositories it serves. */
   secrets: Record<string, string[]>;
   /** "host detector" for each secret trufflehog verified. */
@@ -68,6 +73,9 @@ export function newRun(level: GameLevel): LevelRun {
     ptr: [],
     crawled: [],
     leaked: [],
+    tlsNames: [],
+    archived: [],
+    tls: {},
     secrets: {},
     verified: [],
     vulns: {},
@@ -102,7 +110,9 @@ export function isShadow(world: GameWorld, host: string): boolean {
 }
 
 /** Where each discovery route records the hosts it found. */
-const ROUTES: Record<"passive" | "ct" | "ptr" | "crawl" | "leak", (run: LevelRun) => string[]> = {
+const ROUTES: Record<"passive" | "ct" | "ptr" | "crawl" | "leak" | "tls" | "archive", (run: LevelRun) => string[]> = {
+  tls: (r) => r.tlsNames,
+  archive: (r) => r.archived,
   passive: (r) => r.passive,
   ct: (r) => r.ct,
   ptr: (r) => r.ptr,
@@ -123,6 +133,9 @@ function cloneRun(run: LevelRun): LevelRun {
     ptr: [...run.ptr],
     crawled: [...run.crawled],
     leaked: [...run.leaked],
+    tlsNames: [...run.tlsNames],
+    archived: [...run.archived],
+    tls: Object.fromEntries(Object.entries(run.tls).map(([k, v]) => [k, [...v]])),
     secrets: Object.fromEntries(Object.entries(run.secrets).map(([k, v]) => [k, [...v]])),
     verified: [...run.verified],
     vulns: Object.fromEntries(Object.entries(run.vulns).map(([k, v]) => [k, [...v]])),
@@ -195,6 +208,10 @@ export function applyEvents(
       case "wildcard":
         run.wildcard = true;
         break;
+      case "tls":
+        reveal([e.host]);
+        run.tls[e.host] = [...new Set([...(run.tls[e.host] ?? []), ...e.issues])];
+        break;
       case "secret":
         reveal([e.host]);
         run.secrets[e.host] = [...new Set([...(run.secrets[e.host] ?? []), e.detector])];
@@ -263,6 +280,8 @@ export function objectiveMet(
       return run.wildcard;
     case "secret":
       return (run.secrets[g.host] ?? []).includes(g.detector);
+    case "tls":
+      return g.issue ? (run.tls[g.host] ?? []).includes(g.issue) : run.tls[g.host] !== undefined;
     case "file": {
       if (!shell) return false;
       const read = readFileLines(shell, g.name);
@@ -292,6 +311,8 @@ export function callAvailable(call: LevelCall, run: LevelRun): boolean {
       return run.fetched.some((f) => f.startsWith(`${call.host} `));
     case "secret":
       return run.secrets[call.host] !== undefined;
+    case "tls":
+      return run.tls[call.host] !== undefined;
   }
 }
 
@@ -395,7 +416,9 @@ export const RANKS = [
   { xp: 3700, title: "ASM Architect" },
   { xp: 4500, title: "Principal Hunter" },
   { xp: 5200, title: "Head of Exposure" },
-  { xp: 5900, title: "Attack Surface Legend" },
+  { xp: 5900, title: "M&A Recon Lead" },
+  { xp: 6600, title: "Exposure Director" },
+  { xp: 7300, title: "Attack Surface Legend" },
 ] as const;
 
 export function rankFor(xp: number) {

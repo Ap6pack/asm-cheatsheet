@@ -1,0 +1,115 @@
+{
+  "slug": "wayback",
+  "number": 21,
+  "title": "Wayback",
+  "tagline": "The internet never forgets a URL. Neither should you.",
+  "briefing": "Some hosts have no certificate in CT logs and no passive DNS. But web archives and crawlers remember **every URL they ever saw**.\n\n`gau` (getallurls) pulls those URLs from public archives. `--subs` includes subdomains, `--blacklist` drops images and stylesheets, and `--o` saves the list. Find the Tidewell API that the handover forgot.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "tlsx",
+    "gau",
+    "curl"
+  ],
+  "unlocks": [
+    "gau"
+  ],
+  "par": 3,
+  "objectives": [
+    {
+      "id": "archive",
+      "text": "Find a host that only the archives remember",
+      "xp": 40,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "legacy-api.tidewell.example"
+        ],
+        "via": "archive"
+      },
+      "hint": "gau --subs tidewell.example",
+      "command": "gau --subs tidewell.example"
+    },
+    {
+      "id": "file",
+      "text": "Save the URLs, without the images",
+      "xp": 30,
+      "goal": {
+        "type": "file",
+        "name": "urls.txt",
+        "contains": [
+          "https://legacy-api.tidewell.example/v1/export?format=csv&account=all"
+        ],
+        "excludes": [
+          ".png"
+        ]
+      },
+      "hint": "gau --subs tidewell.example --blacklist png,jpg,css,js --o urls.txt",
+      "command": "gau --subs tidewell.example --blacklist png,jpg,css,js --o urls.txt"
+    },
+    {
+      "id": "fetch",
+      "text": "Check whether the old export still works",
+      "xp": 30,
+      "goal": {
+        "type": "fetch",
+        "host": "legacy-api.tidewell.example",
+        "path": "/v1/export"
+      },
+      "hint": "Quote the URL, the & would break the shell: curl -s \"https://legacy-api.tidewell.example/v1/export?format=csv&account=all\"",
+      "command": "curl -s \"https://legacy-api.tidewell.example/v1/export?format=csv&account=all\""
+    },
+    {
+      "id": "calls",
+      "text": "Judge the legacy API",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Customer data, no login."
+    }
+  ],
+  "calls": [
+    {
+      "host": "legacy-api.tidewell.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 50,
+      "why": "A 'deprecated' API that still answers: one unauthenticated request exports every customer account as CSV. Deprecated is not the same as switched off."
+    }
+  ],
+  "startWith": [
+    "www.coralpoint.example",
+    "sso.coralpoint.example",
+    "portal.coralpoint.example",
+    "claims.coralpoint.example",
+    "status.coralpoint.example",
+    "www.tidewell.example",
+    "app.tidewell.example",
+    "pay.tidewell.example",
+    "vpn.tidewell.example",
+    "admin.tidewell.example",
+    "promo.tidewell.example",
+    "careers.tidewell.example",
+    "help.tidewell.example",
+    "cache.tidewell.example",
+    "jump.tidewell.example",
+    "sftp.tidewell.example"
+  ],
+  "solution": [
+    "gau --subs tidewell.example --blacklist png,jpg,css,js --o urls.txt",
+    "curl -s \"https://legacy-api.tidewell.example/v1/export?format=csv&account=all\""
+  ],
+  "debrief": "`legacy-api` had no certificate in CT logs and no passive DNS: nothing a normal sweep would find. The archives remembered it because somebody once linked to its docs.\n\n**Zombie APIs** like this are common after migrations. The new version ships, the old one keeps running, and nobody owns it any more.",
+  "learnMore": [
+    {
+      "label": "gau",
+      "href": "/tools/gau-getallurls"
+    },
+    {
+      "label": "katana",
+      "href": "/tools/katana"
+    }
+  ],
+  "world": "coralpoint"
+}

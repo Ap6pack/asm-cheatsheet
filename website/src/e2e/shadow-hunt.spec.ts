@@ -34,7 +34,7 @@ test.describe("Shadow Hunt", () => {
     await page.goto("/play");
     await waitForHydration(page);
     // First Light, Shadow Spotter and Under Par
-    await expect(page.getByRole("heading", { name: "Badges 3/28" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Badges 3/34" })).toBeVisible();
   });
 
   test("a locked level points back to the one before it", async ({ page }) => {

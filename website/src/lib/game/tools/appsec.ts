@@ -1,7 +1,7 @@
 import { writeFileLines } from "../shell/fs";
 import { err, fail, info, type CommandHandler, type OutputLine } from "../shell/types";
 import type { WorldSecret } from "../types";
-import { findHost, inCidr, isUnderRoot, normaliseHostInput, resolve, stableBetween } from "../world";
+import { findHost, inCidr, isUnderRoot, normaliseHostInput, resolve, stableBetween, scopeText, rootFor } from "../world";
 import { flagString, parseGoFlags, readTargets } from "./args";
 
 /**
@@ -53,14 +53,15 @@ export const alterx: CommandHandler = (args, ctx) => {
     out.push(name);
   };
   for (const name of known) {
-    if (!isUnderRoot(world, name) || name === world.rootDomain) continue;
-    const sub = name.slice(0, -(world.rootDomain.length + 1));
+    const root = rootFor(world, name);
+    if (!root || name === root) continue;
+    const sub = name.slice(0, -(root.length + 1));
     for (const w of ALTERX_WORDS) {
-      add(`${w}-${sub}.${world.rootDomain}`);
-      add(`${sub}-${w}.${world.rootDomain}`);
-      add(`${w}.${sub}.${world.rootDomain}`);
+      add(`${w}-${sub}.${root}`);
+      add(`${sub}-${w}.${root}`);
+      add(`${w}.${sub}.${root}`);
     }
-    for (const n of [1, 2, 3]) add(`${sub}${n}.${world.rootDomain}`);
+    for (const n of [1, 2, 3]) add(`${sub}${n}.${root}`);
   }
   const limit = Number(flagString(parsed, "limit")) || 0;
   const results = limit > 0 ? out.slice(0, limit) : out;
@@ -114,7 +115,7 @@ export const katana: CommandHandler = (args, ctx) => {
   for (const raw of input.targets) {
     const name = urlHost(raw);
     if (!isUnderRoot(world, name)) {
-      stderr.push(info(`sim: this simulated internet only contains ${world.rootDomain}.`));
+      stderr.push(info(`sim: this simulated internet only contains ${scopeText(world)}.`));
       continue;
     }
     const host = findHost(world, name);
@@ -200,7 +201,7 @@ export const trufflehog: CommandHandler = (args, ctx) => {
   const world = ctx.world;
   const repo = world.repos?.find((r) => r.url === url || r.url === `${url}.git` || r.url.replace(/\.git$/, "") === url);
   if (!repo) {
-    if (!isUnderRoot(world, normaliseHostInput(url))) return fail(`sim: this simulated internet only contains ${world.rootDomain}.`, 1, "info");
+    if (!isUnderRoot(world, normaliseHostInput(url))) return fail(`sim: this simulated internet only contains ${scopeText(world)}.`, 1, "info");
     return fail(`error cloning repo {"repo": "${url}", "error": "repository not found"}`);
   }
   const shown = repo.secrets.filter((s) => results.includes(s.verified ? "verified" : "unverified"));

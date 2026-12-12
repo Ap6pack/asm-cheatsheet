@@ -22,6 +22,10 @@ export interface WorldCertificate {
   names?: string[];
   /** Validity in days. Defaults to 90. */
   days?: number;
+  /** Subject organisation (O=), as tlsx -so prints it. */
+  org?: string;
+  /** Signed by its own key rather than a CA. */
+  selfSigned?: boolean;
 }
 
 export interface WorldDns {
@@ -94,6 +98,11 @@ export interface WorldHost {
   findings?: WorldFinding[];
   /** Paths curl can fetch besides "/", e.g. "/.git/config". */
   paths?: Record<string, { status: number; body: string; contentType?: string }>;
+  /**
+   * The CNAME points at an unclaimed resource on this service (e.g. "GitHub
+   * Pages", "Heroku"): subzy reports it vulnerable to takeover.
+   */
+  takeover?: string;
   /** URLs the page links to or loads. katana follows them. */
   links?: string[];
   /** URLs that appear only inside the page's JavaScript: katana lists them with -jc. */
@@ -133,6 +142,8 @@ export interface WorldProvider {
   type: "cdn" | "cloud" | "waf";
 }
 
+export type TlsIssue = "expired" | "self-signed" | "mismatched";
+
 export type Severity = "info" | "low" | "medium" | "high" | "critical";
 
 export interface WorldFinding {
@@ -169,8 +180,15 @@ export interface GameWorld {
   files: Record<string, string>;
   /** DNS records for the root domain itself (MX, TXT, NS). */
   apex: WorldDns;
+  /**
+   * Other domains the organisation owns, such as an acquired company's. Hosts
+   * may sit under any of them; each has its own apex records.
+   */
+  otherRoots?: { domain: string; apex: WorldDns }[];
   /** Address ranges the organisation owns. Hosts in them answer reverse (PTR) lookups. */
   netblocks?: WorldNetblock[];
+  /** URLs web archives (Wayback Machine, Common Crawl…) hold for the organisation's domains, as gau lists them. */
+  archive?: string[];
   /** Public repositories trufflehog can scan. */
   repos?: WorldRepo[];
   /** CDN, cloud and WAF ranges cdncheck recognises. */
@@ -185,7 +203,7 @@ export type ObjectiveGoal =
   /** `cat` the named file. */
   | { type: "read"; file: string }
   /** Every listed host is on the map. `via` restricts how it was found. */
-  | { type: "discover"; hosts: string[]; via?: "passive" | "ct" | "ptr" | "crawl" | "leak" }
+  | { type: "discover"; hosts: string[]; via?: "passive" | "ct" | "ptr" | "crawl" | "leak" | "tls" | "archive" }
   /** httpx (or curl) has probed every listed host. */
   | { type: "probe"; hosts: string[] }
   /** dig or dnsx has resolved every listed host. */
@@ -200,6 +218,8 @@ export type ObjectiveGoal =
   | { type: "fetch"; host: string; path: string }
   /** A lookup of a name that doesn't exist came back from wildcard DNS. */
   | { type: "wildcard" }
+  /** tlsx has checked `host`'s certificate, and found `issue` if one is given. */
+  | { type: "tls"; host: string; issue?: TlsIssue }
   /** trufflehog reported a `detector` secret in a repository `host` serves. */
   | { type: "secret"; host: string; detector: string }
   /**
@@ -229,7 +249,7 @@ export interface LevelCall {
   host: string;
   verdict: "finding" | "fine";
   /** What must have happened to the host before it can be judged. */
-  after: "discover" | "probe" | "resolve" | "scan" | "vuln" | "fetch" | "secret";
+  after: "discover" | "probe" | "resolve" | "scan" | "vuln" | "fetch" | "secret" | "tls";
   /** Shown after the call, right or wrong. */
   why: string;
   xp: number;

@@ -1,6 +1,6 @@
 import { writeFileLines } from "../shell/fs";
 import { err, fail, info, type CommandHandler, type OutputLine } from "../shell/types";
-import { findHost, formatDigWhen, isUnderRoot, normaliseHostInput, ptrLookup, resolve, stableBetween } from "../world";
+import { findHost, formatDigWhen, isUnderRoot, normaliseHostInput, ptrLookup, resolve, stableBetween, scopeText, roots, rootFor, apexFor } from "../world";
 import { flagString, parseGoFlags, readTargets } from "./args";
 
 /** DNS lookups: dig, and dnsx for resolving lists. */
@@ -27,9 +27,9 @@ export const dig: CommandHandler = (args, ctx) => {
   const world = ctx.world;
   const fqdn = normaliseHostInput(name);
   const stderr: OutputLine[] = [];
-  if (!isUnderRoot(world, fqdn)) stderr.push(info(`sim: this simulated internet only contains ${world.rootDomain}.`));
+  if (!isUnderRoot(world, fqdn)) stderr.push(info(`sim: this simulated internet only contains ${scopeText(world)}.`));
   const host = findHost(world, fqdn);
-  const isApex = fqdn === world.rootDomain;
+  const isApex = roots(world).includes(fqdn);
   const res = resolve(world, fqdn);
   const nx = !isApex && res.nxdomain;
   if (host) ctx.events.push({ type: "resolve", host: host.name });
@@ -38,7 +38,7 @@ export const dig: CommandHandler = (args, ctx) => {
   const answers: string[] = [];
   const rec = (n: string, ttl: number, t: string, v: string) => `${n}.\t${ttl}\tIN\t${t}\t${v}`;
   if (isApex) {
-    const apex = world.apex;
+    const apex = apexFor(world, fqdn);
     if (type === "MX") apex.mx?.forEach((v) => answers.push(rec(fqdn, 3600, "MX", `${v}.`)));
     else if (type === "TXT") apex.txt?.forEach((v) => answers.push(rec(fqdn, 3600, "TXT", `"${v}"`)));
     else if (type === "NS") apex.ns?.forEach((v) => answers.push(rec(fqdn, 86400, "NS", `${v}.`)));
@@ -57,7 +57,8 @@ export const dig: CommandHandler = (args, ctx) => {
     return { stdout: answers.map((l) => l.split("\t").at(-1)!), stderr, exitCode: 0 };
   }
   const status = nx ? "NXDOMAIN" : "NOERROR";
-  const soa = `${world.rootDomain}.\t900\tIN\tSOA\tns1.${world.rootDomain}. hostmaster.${world.rootDomain}. 2026120701 7200 900 1209600 900`;
+  const zone = rootFor(world, fqdn) ?? world.rootDomain;
+  const soa = `${zone}.\t900\tIN\tSOA\tns1.${zone}. hostmaster.${zone}. 2026120701 7200 900 1209600 900`;
   const authority = answers.length === 0 ? [soa] : [];
   if (answerOnly) return { stdout: answers, stderr, exitCode: 0 };
   const out = [

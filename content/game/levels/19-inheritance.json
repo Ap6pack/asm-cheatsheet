@@ -1,0 +1,126 @@
+{
+  "slug": "inheritance",
+  "number": 19,
+  "title": "Inheritance",
+  "tagline": "Coralpoint bought a company. It also bought every server that company forgot about.",
+  "briefing": "Coralpoint Insurance (fictional) has just acquired Tidewell, a small payments start-up. Nobody handed over a list of Tidewell's internet-facing systems, only a three-line spreadsheet.\n\nCertificates often know more than people do. One certificate can name many hosts (its **Subject Alternative Names**, or SANs). `tlsx -san` reads them, and a Coralpoint certificate that names Tidewell hosts tells you the two estates are already joined.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "tlsx",
+    "dig",
+    "curl"
+  ],
+  "unlocks": [
+    "tlsx"
+  ],
+  "par": 3,
+  "objectives": [
+    {
+      "id": "read",
+      "text": "Read the press release",
+      "xp": 10,
+      "goal": {
+        "type": "read",
+        "file": "press-release.txt"
+      },
+      "hint": "cat press-release.txt",
+      "command": "cat press-release.txt"
+    },
+    {
+      "id": "sans",
+      "text": "Find Tidewell names in Coralpoint's certificates",
+      "xp": 40,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "www.tidewell.example",
+          "app.tidewell.example"
+        ],
+        "via": "tls"
+      },
+      "hint": "Pipe Coralpoint's subdomains into tlsx and print only the SANs: subfinder -d coralpoint.example -silent | tlsx -san -resp-only -silent",
+      "command": "subfinder -d coralpoint.example -silent | tlsx -san -resp-only -silent"
+    },
+    {
+      "id": "passive",
+      "text": "Enumerate the newly owned tidewell.example",
+      "xp": 30,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "pay.tidewell.example",
+          "vpn.tidewell.example",
+          "admin.tidewell.example",
+          "cache.tidewell.example"
+        ],
+        "via": "passive"
+      },
+      "hint": "tidewell.example is in scope now. subfinder -d tidewell.example -silent",
+      "command": "subfinder -d tidewell.example -silent"
+    },
+    {
+      "id": "probe",
+      "text": "Probe Tidewell's web servers",
+      "xp": 30,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "admin.tidewell.example",
+          "pay.tidewell.example"
+        ]
+      },
+      "hint": "subfinder -d tidewell.example -silent | httpx -sc -title -td",
+      "command": "subfinder -d tidewell.example -silent | httpx -sc -title -td"
+    },
+    {
+      "id": "calls",
+      "text": "Judge what you inherited",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "A database admin panel on the open internet is never fine."
+    }
+  ],
+  "calls": [
+    {
+      "host": "admin.tidewell.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "phpMyAdmin facing the internet: one weak password away from Tidewell's whole database. Database admin panels belong behind a VPN or SSO."
+    },
+    {
+      "host": "www.tidewell.example",
+      "verdict": "fine",
+      "after": "probe",
+      "xp": 20,
+      "why": "Tidewell's marketing site, behind Cloudflare. Not on the handover sheet, but it's meant to be public."
+    }
+  ],
+  "startWith": [
+    "www.coralpoint.example",
+    "sso.coralpoint.example",
+    "portal.coralpoint.example",
+    "claims.coralpoint.example",
+    "status.coralpoint.example"
+  ],
+  "solution": [
+    "cat press-release.txt",
+    "subfinder -d coralpoint.example -silent | tlsx -san -resp-only -silent",
+    "subfinder -d tidewell.example -silent | httpx -sc -title -td"
+  ],
+  "debrief": "The handover sheet listed three hosts. Passive sources found eleven. That gap is normal after an acquisition, and it's why **M&A is one of the riskiest moments for an attack surface**: the buyer inherits everything, and the people who knew the estate often leave.\n\nThe SANs on `sso.coralpoint.example` showed Coralpoint's single sign-on already serves Tidewell's domain. Certificates link estates together.",
+  "learnMore": [
+    {
+      "label": "tlsx",
+      "href": "/tools/tlsx"
+    },
+    {
+      "label": "subfinder",
+      "href": "/tools/subfinder"
+    }
+  ],
+  "world": "coralpoint"
+}

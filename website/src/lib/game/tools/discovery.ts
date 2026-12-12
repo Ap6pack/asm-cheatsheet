@@ -1,7 +1,7 @@
 import { writeFileLines } from "../shell/fs";
 import { err, fail, info, type CommandHandler, type OutputLine } from "../shell/types";
 import type { GameWorld, WorldHost } from "../types";
-import { findHost, isUnderRoot, normaliseHostInput, passiveSubdomains, resolve, stableBetween, stableHash } from "../world";
+import { findHost, isUnderRoot, normaliseHostInput, passiveSubdomains, resolve, stableBetween, stableHash, scopeText, roots } from "../world";
 import { flagString, parseGoFlags } from "./args";
 
 /**
@@ -45,11 +45,11 @@ export const subfinder: CommandHandler = (args, ctx) => {
   if (!silent) stderr.push(err(`[INF] Enumerating subdomains for ${target}`));
 
   let results: string[] = [];
-  if (target === world.rootDomain) {
-    results = passiveSubdomains(world);
+  if (roots(world).includes(target)) {
+    results = passiveSubdomains(world, target);
     ctx.events.push({ type: "discover", hosts: results, via: "passive" });
   } else if (!isUnderRoot(world, target)) {
-    stderr.push(info(`sim: this simulated internet only contains ${world.rootDomain}.`));
+    stderr.push(info(`sim: this simulated internet only contains ${scopeText(world)}.`));
   }
 
   if (!silent) {
@@ -191,7 +191,7 @@ export const curl: CommandHandler = (args, ctx) => {
   } else {
     const host = findHost(world, hostname);
     if (!host || host.dns.nxdomain || !isUnderRoot(world, hostname)) {
-      if (!isUnderRoot(world, hostname)) stderr.push(info(`sim: this simulated internet only contains ${world.rootDomain} and crt.sh.`));
+      if (!isUnderRoot(world, hostname)) stderr.push(info(`sim: this simulated internet only contains ${scopeText(world)} and crt.sh.`));
       return { stdout: [], stderr: [...stderr, err(`curl: (6) Could not resolve host: ${hostname}`)], exitCode: 6 };
     }
     if (!host.http) {
