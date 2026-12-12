@@ -1,0 +1,427 @@
+{
+  "id": "wrenfield",
+  "order": 7,
+  "name": "Wrenfield Borough Council",
+  "tagline": "A fictional town council with polling day in four weeks. Its attack surface starts with DNS, mail and the people who run it.",
+  "rootDomain": "wrenfield.example",
+  "fictional": true,
+  "clock": "2027-01-11T09:00:00Z",
+  "apex": {
+    "a": [
+      "203.0.113.80"
+    ],
+    "mx": [
+      "10 mail.wrenfield.example"
+    ],
+    "txt": [
+      "v=spf1 mx ip4:203.0.113.25 -all"
+    ],
+    "dmarc": "v=DMARC1; p=reject; rua=mailto:dmarc-reports@wrenfield.example",
+    "ns": [
+      "ns1.wrenfield.example",
+      "ns2.wrenfield.example"
+    ]
+  },
+  "otherRoots": [
+    {
+      "domain": "visitwrenfield.example",
+      "apex": {
+        "a": [
+          "203.0.113.84"
+        ],
+        "mx": [
+          "10 aspmx.l.google.com"
+        ],
+        "txt": [
+          "v=spf1 include:_spf.google.com ~all"
+        ],
+        "dmarc": "v=DMARC1; p=none; rua=mailto:dmarc@visitwrenfield.example",
+        "ns": [
+          "ns1.wrenfield.example",
+          "ns2.wrenfield.example"
+        ]
+      }
+    },
+    {
+      "domain": "wrenfieldcouncil.example",
+      "apex": {
+        "a": [
+          "203.0.113.80"
+        ],
+        "ns": [
+          "ns1.wrenfield.example",
+          "ns2.wrenfield.example"
+        ]
+      }
+    }
+  ],
+  "people": [
+    {
+      "email": "j.okafor@wrenfield.example",
+      "source": "bing"
+    },
+    {
+      "email": "planning@wrenfield.example",
+      "source": "duckduckgo"
+    },
+    {
+      "email": "m.lindqvist@wrenfield.example",
+      "source": "duckduckgo"
+    },
+    {
+      "email": "elections@wrenfield.example",
+      "source": "bing"
+    },
+    {
+      "email": "foi@wrenfield.example",
+      "source": "duckduckgo"
+    },
+    {
+      "email": "s.patel@wrenfield.example",
+      "source": "yahoo"
+    },
+    {
+      "email": "council.tax@wrenfield.example",
+      "source": "bing"
+    }
+  ],
+  "files": {
+    "README.txt": "Wrenfield Borough Council (fictional): external DNS and mail review\n\nPolling day for the council elections is in four weeks. The council's IT team\nwants to know what an attacker could do with its DNS, its mail domains and the\nstaff addresses anyone can find, before someone tries.\n\nThe council owns three domains: see domains.txt.\n",
+    "scope.txt": "In scope:\n  wrenfield.example, visitwrenfield.example, wrenfieldcouncil.example\n  and all their subdomains, active testing included\n\nOut of scope:\n  Vendors: Okta (sso), Google (visitwrenfield.example mail)\n  Nameservers run by Cloudflare and Amazon Route 53\n",
+    "domains.txt": "wrenfield.example\nvisitwrenfield.example\nwrenfieldcouncil.example\n",
+    "asset-register.csv": "hostname,owner,purpose\nwww.wrenfield.example,comms,Council website\nmail.wrenfield.example,it,Mail (MX)\nwebmail.wrenfield.example,it,Staff webmail\npay.wrenfield.example,finance,Council tax payments\nplanning.wrenfield.example,planning,Planning portal\nsso.wrenfield.example,it,Staff sign-in (Okta)\nns1.wrenfield.example,it,Primary nameserver\nns2.wrenfield.example,it,Secondary nameserver\nlibrary.wrenfield.example,libraries,Library website (Cloudflare)\nelections.wrenfield.example,democratic-services,Election results (2023)\nwww.visitwrenfield.example,tourism,Visitor website\n"
+  },
+  "hosts": [
+    {
+      "name": "www.wrenfield.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-12-02",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11",
+          "names": [
+            "www.wrenfield.example",
+            "wrenfield.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.80"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Wrenfield Borough Council | Home",
+        "tech": [
+          "Drupal:10",
+          "Nginx:1.26.2"
+        ],
+        "server": "nginx"
+      },
+      "ports": [
+        {
+          "port": 80,
+          "service": "http"
+        },
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "ns1.wrenfield.example",
+      "passiveDns": true,
+      "dns": {
+        "a": [
+          "203.0.113.53"
+        ]
+      },
+      "ports": [
+        {
+          "port": 53,
+          "service": "domain",
+          "version": "ISC BIND 9.18.28"
+        }
+      ]
+    },
+    {
+      "name": "ns2.wrenfield.example",
+      "passiveDns": true,
+      "axfr": true,
+      "dns": {
+        "a": [
+          "198.51.100.53"
+        ]
+      },
+      "ports": [
+        {
+          "port": 53,
+          "service": "domain",
+          "version": "ISC BIND 9.11.4"
+        }
+      ]
+    },
+    {
+      "name": "mail.wrenfield.example",
+      "passiveDns": true,
+      "dns": {
+        "a": [
+          "203.0.113.25"
+        ]
+      },
+      "ports": [
+        {
+          "port": 25,
+          "service": "smtp",
+          "version": "Postfix smtpd"
+        }
+      ]
+    },
+    {
+      "name": "webmail.wrenfield.example",
+      "searchIndexed": true,
+      "dns": {
+        "a": [
+          "203.0.113.26"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Outlook",
+        "tech": [
+          "Microsoft Exchange Server 2013",
+          "IIS:8.5"
+        ],
+        "server": "Microsoft-IIS/8.5"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "sso.wrenfield.example",
+      "passiveDns": true,
+      "searchIndexed": true,
+      "vendor": "Okta",
+      "dns": {
+        "cname": "wrenfield.okta.com",
+        "targetA": [
+          "198.51.100.170"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Wrenfield Borough Council - Sign In",
+        "tech": [
+          "Okta"
+        ]
+      }
+    },
+    {
+      "name": "pay.wrenfield.example",
+      "certificates": [
+        {
+          "issued": "2026-11-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.81"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Pay your Council Tax | Wrenfield Borough Council",
+        "tech": [
+          "ASP.NET",
+          "IIS:10.0"
+        ],
+        "server": "Microsoft-IIS/10.0"
+      },
+      "tlsProtocols": [
+        "TLS 1",
+        "TLS 1.1",
+        "TLS 1.2"
+      ],
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "planning.wrenfield.example",
+      "certificates": [
+        {
+          "issued": "2026-12-05",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.82"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Planning Portal | Wrenfield Borough Council",
+        "tech": [
+          "Java",
+          "Nginx:1.26.2"
+        ],
+        "server": "nginx"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "library.wrenfield.example",
+      "certificates": [
+        {
+          "issued": "2026-11-28",
+          "issuer": "C=US, O=Google Trust Services, CN=WE1"
+        }
+      ],
+      "delegation": {
+        "ns": [
+          "kate.ns.cloudflare.com",
+          "rob.ns.cloudflare.com"
+        ],
+        "provider": "Cloudflare",
+        "dangling": false
+      },
+      "dns": {
+        "a": [
+          "198.51.100.141"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Wrenfield Libraries | Borrow, read, discover",
+        "tech": [
+          "Cloudflare",
+          "WordPress:6.7.1"
+        ],
+        "server": "cloudflare"
+      }
+    },
+    {
+      "name": "elections.wrenfield.example",
+      "passiveDns": true,
+      "delegation": {
+        "ns": [
+          "ns-1187.awsdns-20.org",
+          "ns-412.awsdns-51.com",
+          "ns-1902.awsdns-45.co.uk",
+          "ns-731.awsdns-27.net"
+        ],
+        "provider": "Amazon Route 53",
+        "dangling": true
+      },
+      "dns": {}
+    },
+    {
+      "name": "cctv.wrenfield.example",
+      "dns": {
+        "a": [
+          "203.0.113.90"
+        ]
+      },
+      "http": {
+        "scheme": "http",
+        "status": 200,
+        "title": "Network Video Recorder - Login",
+        "server": "uc-httpd 1.0.0"
+      },
+      "ports": [
+        {
+          "port": 80,
+          "service": "http"
+        },
+        {
+          "port": 554,
+          "service": "rtsp"
+        }
+      ]
+    },
+    {
+      "name": "intranet.wrenfield.example",
+      "internal": true,
+      "dns": {
+        "a": [
+          "10.20.0.10"
+        ]
+      }
+    },
+    {
+      "name": "dc01.wrenfield.example",
+      "internal": true,
+      "dns": {
+        "a": [
+          "10.20.0.5"
+        ]
+      }
+    },
+    {
+      "name": "hr-payroll.wrenfield.example",
+      "internal": true,
+      "dns": {
+        "a": [
+          "10.20.0.31"
+        ]
+      }
+    },
+    {
+      "name": "backup-nas.wrenfield.example",
+      "internal": true,
+      "dns": {
+        "a": [
+          "10.20.0.40"
+        ]
+      }
+    },
+    {
+      "name": "www.visitwrenfield.example",
+      "certificates": [
+        {
+          "issued": "2026-12-01",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11",
+          "names": [
+            "www.visitwrenfield.example",
+            "visitwrenfield.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.84"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Visit Wrenfield | Markets, walks and the Wren Festival",
+        "tech": [
+          "WordPress:6.7.1"
+        ]
+      }
+    }
+  ]
+}

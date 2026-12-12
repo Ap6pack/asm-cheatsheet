@@ -34,6 +34,8 @@ export type GameEvent =
   | { type: "vuln"; host: string; id: string; severity: string }
   | { type: "fetch"; host: string; path: string }
   | { type: "wildcard"; name: string }
+  /** A DNS query for `rtype` records of `name`. */
+  | { type: "record"; name: string; rtype: string }
   | { type: "secret"; host: string; detector: string; verified: boolean }
   | { type: "tls"; host: string; issues: string[] }
   | { type: "scope-block"; host: string }

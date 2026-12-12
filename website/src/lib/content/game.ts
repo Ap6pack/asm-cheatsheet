@@ -37,6 +37,9 @@ function checker(source: string) {
 }
 
 const DOC_IP = /^(192\.0\.2|198\.51\.100|203\.0\.113)\.\d{1,3}$/;
+/** RFC 1918 private space, allowed only for hosts marked `internal`. */
+const PRIVATE_IP = /^(10\.\d{1,3}|172\.(1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}$/;
+const TLS_PROTOCOLS = ['SSLv2', 'SSLv3', 'TLS 1', 'TLS 1.1', 'TLS 1.2', 'TLS 1.3'];
 
 export function validateWorld(data: unknown, source: string, expectedId?: string): GameWorld {
   const c = checker(source);
@@ -75,6 +78,11 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
   const underOwned = (name: string) => ownedRoots.some((r) => name === r || name.endsWith(`.${r}`));
   const apex = c.obj(w.apex, '"apex"');
   checkIps(apex.a, 'apex.a');
+  const checkDmarc = (a: Obj, where: string) => {
+    if (a.dmarc !== undefined && !(typeof a.dmarc === 'string' && a.dmarc.startsWith('v=DMARC1;'))) c.fail(`${where}.dmarc must be a DMARC record starting "v=DMARC1;"`);
+  };
+  checkDmarc(apex, 'apex');
+  (w.otherRoots as Obj[] | undefined)?.forEach((r, i) => checkDmarc(r.apex as Obj, `otherRoots[${i}].apex`));
   if (apex.wildcard !== undefined) {
     const wild = c.obj(apex.wildcard, 'apex.wildcard');
     checkIps(wild.a, 'apex.wildcard.a');
@@ -121,7 +129,25 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
     if (names.has(name)) c.fail(`host "${name}" is listed twice`);
     names.add(name);
     const dns = c.obj(h.dns, `${name}.dns`);
-    checkIps(dns.a, `${name}.dns.a`);
+    if (h.internal === true) {
+      if (!Array.isArray(dns.a) || !dns.a.every((ip) => typeof ip === 'string' && PRIVATE_IP.test(ip))) c.fail(`${name}.dns.a: an internal host must list RFC 1918 addresses`);
+      if (h.http || h.ports || h.passiveDns || h.certificates) c.fail(`${name}: an internal host can't be reached or seen by passive sources (no http, ports, passiveDns or certificates)`);
+    } else checkIps(dns.a, `${name}.dns.a`);
+    if (h.delegation !== undefined) {
+      const d = c.obj(h.delegation, `${name}.delegation`);
+      c.strArr(d, 'ns', `${name}.delegation.`);
+      c.str(d, 'provider', `${name}.delegation.`);
+      if (typeof d.dangling !== 'boolean') c.fail(`${name}.delegation.dangling must be true or false`);
+      if (d.dangling && (dns.a || dns.cname || h.http)) c.fail(`${name}: a dangling delegation can't resolve or serve anything`);
+    }
+    if (h.tlsProtocols !== undefined) {
+      const protos = c.strArr(h, 'tlsProtocols', `${name}.`);
+      if (!protos.every((p) => TLS_PROTOCOLS.includes(p))) c.fail(`${name}.tlsProtocols must hold ${TLS_PROTOCOLS.join(', ')}`);
+      if (!h.http || (h.http as Obj).scheme !== 'https') c.fail(`${name}.tlsProtocols needs an https service`);
+    }
+    if (h.axfr !== undefined && (typeof h.axfr !== 'boolean' || ![apex, ...((w.otherRoots as Obj[] | undefined) ?? []).map((r) => r.apex as Obj)].some((a) => Array.isArray(a.ns) && a.ns.includes(name)))) {
+      c.fail(`${name}.axfr: the host must be one of a zone's nameservers (apex "ns")`);
+    }
     checkIps(dns.targetA, `${name}.dns.targetA`);
     if (dns.cname && !dns.targetA) c.fail(`${name}: a CNAME needs targetA`);
     if (h.http !== undefined) {
@@ -174,6 +200,14 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
     if (h.takeover !== undefined && (!dns.cname || typeof h.takeover !== 'string')) c.fail(`${name}.takeover needs a CNAME (it names the service the dangling CNAME points at)`);
     if (dns.cname && !h.vendor) c.fail(`${name}: a host that CNAMEs to a third party needs "vendor" (the scope guard uses it)`);
   });
+  if (w.people !== undefined) {
+    c.arr(w, 'people').forEach((raw, i) => {
+      const p = c.obj(raw, `people[${i}]`);
+      const email = c.str(p, 'email', `people[${i}].`);
+      if (!underOwned(email.split('@')[1] ?? '')) c.fail(`people[${i}].email must be an address at ${ownedRoots.join(' or ')}`);
+      c.str(p, 'source', `people[${i}].`);
+    });
+  }
   if (w.archive !== undefined) {
     for (const url of c.strArr(w, 'archive')) {
       const host = url.replace(/^https?:\/\//, '').replace(/[/:?#].*$/, '');
@@ -214,8 +248,8 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
   return data as GameWorld;
 }
 
-const VIAS = ['passive', 'ct', 'ptr', 'crawl', 'leak', 'tls', 'archive', 'cloud', 'search', 'inventory', 'brute'];
-const GOALS = ['alert', 'day', 'cron', 'read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
+const VIAS = ['passive', 'ct', 'ptr', 'crawl', 'leak', 'tls', 'archive', 'cloud', 'search', 'inventory', 'brute', 'axfr', 'harvest'];
+const GOALS = ['record', 'alert', 'day', 'cron', 'read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
 
 export function validateLevel(
   data: unknown,
@@ -282,7 +316,7 @@ export function validateLevel(
     }
     if (g.type === 'tls') {
       host(c.str(g, 'host', `${where}goal.`), `${where}goal`);
-      if (g.issue !== undefined && !['expired', 'self-signed', 'mismatched'].includes(g.issue)) c.fail(`${where}goal.issue must be expired, self-signed or mismatched`);
+      if (g.issue !== undefined && !['expired', 'self-signed', 'mismatched', 'deprecated'].includes(g.issue)) c.fail(`${where}goal.issue must be expired, self-signed, mismatched or deprecated`);
     }
     if (g.type === 'scan' || g.type === 'vuln' || g.type === 'fetch') host(c.str(g, 'host', `${where}goal.`), `${where}goal`);
     if (g.type === 'vuln') {
@@ -296,6 +330,11 @@ export function validateLevel(
       c.str(g, 'name', `${where}goal.`);
       c.strArr(g, 'contains', `${where}goal.`);
       if (g.excludes !== undefined) c.strArr(g, 'excludes', `${where}goal.`);
+      if (g.excludeLines !== undefined) c.strArr(g, 'excludeLines', `${where}goal.`);
+    }
+    if (g.type === 'record') {
+      if (!['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'SOA', 'AXFR'].includes(c.str(g, 'rtype', `${where}goal.`))) c.fail(`${where}goal.rtype must be an upper-case DNS record type such as TXT or NS`);
+      c.strArr(g, 'names', `${where}goal.`);
     }
     if (g.type === 'alert') {
       c.strArr(g, 'contains', `${where}goal.`);

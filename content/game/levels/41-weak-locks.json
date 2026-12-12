@@ -1,0 +1,88 @@
+{
+  "slug": "weak-locks",
+  "number": 41,
+  "title": "Weak Locks",
+  "tagline": "The certificate is valid. The handshake is from 2006.",
+  "world": "wrenfield",
+  "briefing": "A valid certificate tells you who you're talking to. It says nothing about **how** the connection is protected. TLS 1.0 (1999) and 1.1 (2006) were formally deprecated in 2021 (RFC 8996), and payment card rules have required early TLS to be switched off since 2018.\n\n`testssl.sh --protocols` tests every SSL and TLS version a server accepts. It's an active test, so the scope guard still applies: `sso` belongs to Okta.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "tlsx",
+    "testssl.sh"
+  ],
+  "unlocks": [
+    "testssl.sh"
+  ],
+  "startWith": [
+    "pay.wrenfield.example",
+    "planning.wrenfield.example",
+    "sso.wrenfield.example"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "pay",
+      "text": "Test the payments site's protocols",
+      "xp": 40,
+      "goal": {
+        "type": "tls",
+        "host": "pay.wrenfield.example",
+        "issue": "deprecated"
+      },
+      "hint": "testssl.sh --protocols pay.wrenfield.example",
+      "command": "testssl.sh --protocols pay.wrenfield.example"
+    },
+    {
+      "id": "planning",
+      "text": "Test the planning portal",
+      "xp": 20,
+      "goal": {
+        "type": "tls",
+        "host": "planning.wrenfield.example"
+      },
+      "hint": "testssl.sh -p planning.wrenfield.example",
+      "command": "testssl.sh -p planning.wrenfield.example"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Deprecated means deprecated."
+    }
+  ],
+  "calls": [
+    {
+      "host": "pay.wrenfield.example",
+      "verdict": "finding",
+      "after": "tls",
+      "xp": 50,
+      "why": "The council-tax payment site still accepts TLS 1.0 and 1.1 and doesn't offer TLS 1.3. PCI DSS has required early TLS to be disabled since June 2018, so this alone fails a card-payment compliance scan. Turn both off."
+    },
+    {
+      "host": "planning.wrenfield.example",
+      "verdict": "fine",
+      "after": "tls",
+      "xp": 30,
+      "why": "TLS 1.2 and 1.3 only. Nothing to report."
+    }
+  ],
+  "solution": [
+    "testssl.sh --protocols pay.wrenfield.example",
+    "testssl.sh -p planning.wrenfield.example"
+  ],
+  "debrief": "Same council, same certificate authority, very different servers. Configuration drifts: the planning portal was rebuilt last year, the payments site wasn't.\n\nRun the full `testssl.sh` (no `-p`) and you also get a grade: TLS 1.0 or 1.1 caps it at **B**.",
+  "learnMore": [
+    {
+      "label": "testssl.sh",
+      "href": "/tools/testsslsh"
+    },
+    {
+      "label": "tlsx",
+      "href": "/tools/tlsx"
+    }
+  ]
+}

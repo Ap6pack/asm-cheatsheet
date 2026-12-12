@@ -1,0 +1,92 @@
+{
+  "slug": "lame-duck",
+  "number": 40,
+  "title": "Lame Duck",
+  "tagline": "The council handed a name to Amazon, then forgot to take it back.",
+  "world": "wrenfield",
+  "briefing": "A name can be **delegated**: NS records in the parent zone say \"ask these nameservers instead\". The 2023 election-results site was delegated to Amazon Route 53, and `library` is delegated to Cloudflare.\n\nIf the zone at the provider is deleted but the NS records stay, lookups fail with **SERVFAIL**, and someone else may be able to create that zone at the same provider and answer for the name. To see a delegation that no longer works, ask the parent zone's own nameserver: `dig NS <name> @ns1.wrenfield.example`.",
+  "tools": [
+    "subfinder",
+    "dig",
+    "dnsx",
+    "dnsrecon"
+  ],
+  "startWith": [
+    "elections.wrenfield.example",
+    "library.wrenfield.example"
+  ],
+  "par": 4,
+  "objectives": [
+    {
+      "id": "resolve",
+      "text": "Look up both delegated names",
+      "xp": 20,
+      "goal": {
+        "type": "resolve",
+        "hosts": [
+          "elections.wrenfield.example",
+          "library.wrenfield.example"
+        ]
+      },
+      "hint": "dig elections.wrenfield.example, and dig +short library.wrenfield.example",
+      "command": "dig elections.wrenfield.example"
+    },
+    {
+      "id": "ns",
+      "text": "Find where each one is delegated",
+      "xp": 40,
+      "goal": {
+        "type": "record",
+        "rtype": "NS",
+        "names": [
+          "elections.wrenfield.example",
+          "library.wrenfield.example"
+        ]
+      },
+      "hint": "dig NS elections.wrenfield.example @ns1.wrenfield.example asks the parent zone, which still hands out the delegation.",
+      "command": "dig NS elections.wrenfield.example @ns1.wrenfield.example"
+    },
+    {
+      "id": "calls",
+      "text": "Judge each delegation",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "One answers. One fails with SERVFAIL."
+    }
+  ],
+  "calls": [
+    {
+      "host": "elections.wrenfield.example",
+      "verdict": "finding",
+      "after": "resolve",
+      "xp": 50,
+      "why": "Delegated to four Route 53 nameservers that no longer hold the zone (SERVFAIL). If an attacker creates a hosted zone for elections.wrenfield.example and lands on one of those nameservers, they control the council's election-results name four weeks before polling day. Delete the NS records now."
+    },
+    {
+      "host": "library.wrenfield.example",
+      "verdict": "fine",
+      "after": "resolve",
+      "xp": 30,
+      "why": "Delegated to Cloudflare, and Cloudflare answers: the zone exists and the site is live."
+    }
+  ],
+  "solution": [
+    "dig elections.wrenfield.example",
+    "dig NS elections.wrenfield.example @ns1.wrenfield.example",
+    "dig NS library.wrenfield.example +short",
+    "dig +short library.wrenfield.example"
+  ],
+  "debrief": "Both names are delegated, but only one still works. `elections` fails with SERVFAIL because the Route 53 zone behind it is gone, while the NS records still sit in the council's zone. That's a **dangling delegation**, the nameserver version of a subdomain takeover, and arguably worse: whoever claims it controls every record under the name.\n\nWhen a cloud DNS zone is deleted, its NS records must go in the same change.",
+  "learnMore": [
+    {
+      "label": "subzy",
+      "href": "/tools/subzy"
+    },
+    {
+      "label": "dnsx",
+      "href": "/tools/dnsx"
+    }
+  ]
+}

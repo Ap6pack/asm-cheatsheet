@@ -1,0 +1,102 @@
+{
+  "slug": "who-works-here",
+  "number": 39,
+  "title": "Who Works Here",
+  "tagline": "Every published address is a username someone will try.",
+  "world": "wrenfield",
+  "briefing": "Attack surface isn't only servers. Staff e-mail addresses become phishing target lists, and often usernames for password spraying against webmail and VPNs.\n\n`theHarvester` asks search engines and certificate logs what they know about a domain. Choose sources with `-b`. Its output mixes banners, addresses and hosts, so `grep` keeps just the addresses.",
+  "tools": [
+    "subfinder",
+    "dig",
+    "httpx",
+    "theHarvester"
+  ],
+  "unlocks": [
+    "theHarvester"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "emails",
+      "text": "Save the staff addresses to emails.txt",
+      "xp": 30,
+      "goal": {
+        "type": "file",
+        "name": "emails.txt",
+        "contains": [
+          "j.okafor@wrenfield.example",
+          "m.lindqvist@wrenfield.example",
+          "elections@wrenfield.example"
+        ]
+      },
+      "hint": "theHarvester -d wrenfield.example -b duckduckgo,bing,crtsh | grep @wrenfield.example > emails.txt",
+      "command": "theHarvester -d wrenfield.example -b duckduckgo,bing,crtsh | grep @wrenfield.example > emails.txt"
+    },
+    {
+      "id": "webmail",
+      "text": "Find the host that only search engines know",
+      "xp": 30,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "webmail.wrenfield.example"
+        ],
+        "via": "harvest"
+      },
+      "hint": "Include a search engine source (duckduckgo or bing): they index pages that certificate logs never saw."
+    },
+    {
+      "id": "probe",
+      "text": "Probe webmail",
+      "xp": 20,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "webmail.wrenfield.example"
+        ]
+      },
+      "hint": "httpx -u webmail.wrenfield.example -sc -title -td",
+      "command": "httpx -u webmail.wrenfield.example -sc -title -td"
+    },
+    {
+      "id": "calls",
+      "text": "Judge the login pages",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Check the version webmail runs. Who runs sso?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "webmail.wrenfield.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Outlook on the web from Microsoft Exchange Server 2013, which left extended support in April 2023: no security updates since. Internet-facing Exchange servers are among the most attacked systems there are, and you've just collected their usernames."
+    },
+    {
+      "host": "sso.wrenfield.example",
+      "verdict": "fine",
+      "after": "discover",
+      "xp": 30,
+      "why": "Staff sign-in on Okta. Okta runs and patches it, and it's out of scope for active testing: note it, and check MFA policy with the council instead."
+    }
+  ],
+  "solution": [
+    "theHarvester -d wrenfield.example -b duckduckgo,bing,crtsh | grep @wrenfield.example > emails.txt",
+    "httpx -u webmail.wrenfield.example -sc -title -td"
+  ],
+  "debrief": "Six addresses from two search engines, and a webmail server that certificate logs never mentioned because it has no public certificate.\n\nPut the two together and you have a password-spraying target list for an Exchange server that hasn't had a security update in years. That's the finding: **the people and the system together**.",
+  "learnMore": [
+    {
+      "label": "theHarvester",
+      "href": "/tools/theharvester"
+    },
+    {
+      "label": "Recon-ng",
+      "href": "/tools/recon-ng"
+    }
+  ]
+}

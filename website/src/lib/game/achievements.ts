@@ -35,6 +35,7 @@ const H = "halcyonlabs.example";
 const T = "tidewell.example";
 const L = "larkspurhealth.example";
 const A = "ashgrove.example";
+const W = "wrenfield.example";
 const called = (c: AchievementContext, host: string, verdict: "finding" | "fine", root = D) =>
   c.run.calls[`${host}.${root}`]?.verdict === verdict;
 const won = (c: AchievementContext, slug: string) => c.level.slug === slug && c.status.complete;
@@ -92,6 +93,13 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "night-shift", title: "Night Shift", icon: "🌙", xp: 25, description: "Wake up to an alert your cron job sent.", check: (c) => won(c, "set-and-forget") },
   { id: "change-detector", title: "Change Detector", icon: "🔀", xp: 25, description: "Alert on a known host whose page changed.", check: (c) => c.run.alerts.some((b) => b.some((l) => l.includes("Index of /statements"))) },
   { id: "week-on-call", title: "Week on Call", icon: "📟", xp: 50, description: "Beat the attacker through five mornings in On Call.", check: (c) => won(c, "on-call") },
+  // World 7: Wrenfield.
+  { id: "zone-transfer", title: "Whole Zone", icon: "📜", xp: 25, description: "Get a nameserver to hand over its whole zone.", check: (c) => c.run.axfr.length > 0 },
+  { id: "postmaster", title: "Postmaster", icon: "✉️", xp: 25, description: "Spot every domain someone could send fake mail from.", check: (c) => won(c, "return-to-sender") },
+  { id: "name-tags", title: "Name Tags", icon: "📇", xp: 20, description: "Harvest staff e-mail addresses from public sources.", check: (c) => won(c, "who-works-here") },
+  { id: "lame-duck", title: "Lame Duck", icon: "🦆", xp: 30, description: "Report a delegation to nameservers that no longer hold the zone.", check: (c) => called(c, "elections", "finding", W) },
+  { id: "locksmith", title: "Locksmith", icon: "🔐", xp: 20, description: "Catch a server still offering TLS 1.0.", check: (c) => Object.values(c.run.tls).some((issues) => issues.includes("deprecated")) },
+  { id: "returning-officer", title: "Returning Officer", icon: "🗳️", xp: 50, description: "Beat the attacker to every weakness on Polling Day.", check: (c) => won(c, "polling-day") },
 ];
 
 export function achievement(id: string): Achievement | undefined {

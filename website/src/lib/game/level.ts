@@ -27,6 +27,11 @@ export interface LevelRun {
   searched: string[];
   inventoried: string[];
   bruted: string[];
+  /** Found by a zone transfer, and by theHarvester. */
+  axfr: string[];
+  harvested: string[];
+  /** "name TYPE" for each DNS query dig or dnsrecon made. */
+  records: string[];
   /** Day of the world's timeline the shell is on. */
   day: number;
   /** Each batch of alerts notify sent, in order. */
@@ -89,6 +94,9 @@ export function newRun(level: GameLevel): LevelRun {
     searched: [],
     inventoried: [],
     bruted: [],
+    axfr: [],
+    harvested: [],
+    records: [],
     day: level.startDay ?? 0,
     alerts: [],
     tls: {},
@@ -131,6 +139,8 @@ const ROUTES: Record<DiscoveryRoute, (run: LevelRun) => string[]> = {
   search: (r) => r.searched,
   inventory: (r) => r.inventoried,
   brute: (r) => r.bruted,
+  axfr: (r) => r.axfr,
+  harvest: (r) => r.harvested,
   tls: (r) => r.tlsNames,
   archive: (r) => r.archived,
   passive: (r) => r.passive,
@@ -159,6 +169,9 @@ function cloneRun(run: LevelRun): LevelRun {
     searched: [...run.searched],
     inventoried: [...run.inventoried],
     bruted: [...run.bruted],
+    axfr: [...run.axfr],
+    harvested: [...run.harvested],
+    records: [...run.records],
     alerts: run.alerts.map((a) => [...a]),
     tls: Object.fromEntries(Object.entries(run.tls).map(([k, v]) => [k, [...v]])),
     secrets: Object.fromEntries(Object.entries(run.secrets).map(([k, v]) => [k, [...v]])),
@@ -233,6 +246,9 @@ export function applyEvents(
         break;
       case "wildcard":
         run.wildcard = true;
+        break;
+      case "record":
+        addUnique(run.records, [`${e.name} ${e.rtype}`]);
         break;
       case "tls":
         reveal([e.host]);
@@ -316,12 +332,18 @@ export function objectiveMet(
       const read = readFileLines(shell, g.name);
       if ("error" in read) return false;
       const lines = read.lines.map((l) => l.trim());
-      return hasAll(lines, g.contains) && !(g.excludes ?? []).some((x) => lines.some((l) => l.includes(x)));
+      return (
+        hasAll(lines, g.contains) &&
+        !(g.excludes ?? []).some((x) => lines.some((l) => l.includes(x))) &&
+        !(g.excludeLines ?? []).some((x) => lines.includes(x))
+      );
     }
     case "alert":
       return run.alerts.some(
         (batch) => g.contains.every((x) => batch.some((l) => l.includes(x))) && !(g.excludes ?? []).some((x) => batch.some((l) => l.includes(x)))
       );
+    case "record":
+      return g.names.every((n) => run.records.includes(`${n.toLowerCase()} ${g.rtype.toUpperCase()}`));
     case "day":
       return run.day >= g.day;
     case "cron":
@@ -462,7 +484,9 @@ export const RANKS = [
   { xp: 8000, title: "Automation Lead" },
   { xp: 8700, title: "Continuous Monitoring Lead" },
   { xp: 9400, title: "Chief Exposure Officer" },
-  { xp: 10100, title: "Attack Surface Legend" },
+  { xp: 10100, title: "DNS Warden" },
+  { xp: 10800, title: "Perimeter Strategist" },
+  { xp: 11500, title: "Attack Surface Legend" },
 ] as const;
 
 export function rankFor(xp: number) {

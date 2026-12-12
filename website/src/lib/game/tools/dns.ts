@@ -1,50 +1,130 @@
 import { writeFileLines } from "../shell/fs";
-import { err, fail, info, type CommandHandler, type OutputLine } from "../shell/types";
-import { findHost, formatDigWhen, isUnderRoot, normaliseHostInput, ptrLookup, resolve, stableBetween, scopeText, roots, rootFor, apexFor } from "../world";
+import { err, fail, info, type CommandHandler, type GameEvent, type OutputLine } from "../shell/types";
+import { findHost, formatDigWhen, isUnderRoot, normaliseHostInput, ptrLookup, resolve, stableBetween, scopeText, roots, rootFor, apexFor, zoneRecords } from "../world";
+import type { GameWorld, WorldHost } from "../types";
 import { flagString, parseGoFlags, readTargets } from "./args";
 
 /** DNS lookups: dig, and dnsx for resolving lists. */
 
-const TYPES = ["A", "AAAA", "CNAME", "MX", "TXT", "NS", "SOA", "ANY"];
+const TYPES = ["A", "AAAA", "CNAME", "MX", "TXT", "NS", "SOA", "ANY", "AXFR"];
+
+/** The owned zone `server` (a name or address) is an authoritative nameserver for, if any. */
+function serverZone(world: GameWorld, server: string): { zone: string; host?: WorldHost } | null {
+  const s = normaliseHostInput(server);
+  for (const zone of roots(world)) {
+    for (const ns of apexFor(world, zone).ns ?? []) {
+      const host = findHost(world, ns);
+      if (ns === s || host?.dns.a?.includes(s)) return { zone, host };
+    }
+  }
+  return null;
+}
+
+/** A zone transfer, as dig axfr and dnsrecon -t axfr make it. Null when the server refuses. */
+export function zoneTransfer(world: GameWorld, zone: string, server: WorldHost | undefined): [string, number, string, string][] | null {
+  if (!server?.axfr || !(apexFor(world, zone).ns ?? []).includes(server.name)) return null;
+  return zoneRecords(world, zone);
+}
+
+/** Report the hosts a transfer revealed. */
+export function transferEvents(ctx: { world: GameWorld; events: GameEvent[] }, zone: string, records: [string, number, string, string][]) {
+  const hosts = [...new Set(records.map((r) => r[0]).filter((n) => findHost(ctx.world, n)))];
+  if (hosts.length) ctx.events.push({ type: "discover", hosts, via: "axfr" });
+  ctx.events.push({ type: "record", name: zone, rtype: "AXFR" });
+}
 
 export const dig: CommandHandler = (args, ctx) => {
   let short = false;
   let answerOnly = false;
   let type = "A";
   let name: string | undefined;
+  let server: string | undefined;
+  const positionals: string[] = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "+short") short = true;
     else if (a === "+noall") answerOnly = true;
-    else if (a === "+answer" || a.startsWith("@") || a.startsWith("+")) continue;
+    else if (a.startsWith("@")) server = a.slice(1);
+    else if (a === "+answer" || a.startsWith("+")) continue;
     else if (a === "-t") type = (args[++i] ?? "A").toUpperCase();
-    else if (TYPES.includes(a.toUpperCase()) && name !== undefined) type = a.toUpperCase();
     else if (a.startsWith("-")) return fail(`Invalid option: ${a}`);
-    else name = a;
+    else positionals.push(a);
+  }
+  // As in dig, a record type can come before or after the name: dig NS example.com, dig example.com NS.
+  for (const p of positionals) {
+    if (TYPES.includes(p.toUpperCase()) && positionals.length > 1) type = p.toUpperCase();
+    else name = p;
   }
   if (!name) return fail(info("Usage: dig <name> [type] [+short]  e.g. dig www.example.com").text, 1, "info");
 
   const world = ctx.world;
   const fqdn = normaliseHostInput(name);
   const stderr: OutputLine[] = [];
-  if (!isUnderRoot(world, fqdn)) stderr.push(info(`sim: this simulated internet only contains ${scopeText(world)}.`));
+  if (!isUnderRoot(world, fqdn) && !fqdn.startsWith("_dmarc.")) stderr.push(info(`sim: this simulated internet only contains ${scopeText(world)}.`));
+  const parent = server ? serverZone(world, server) : null;
+  const header = `; <<>> DiG 9.18.39 <<>> ${args.join(" ")}`;
+
+  if (type === "AXFR") {
+    const zone = rootFor(world, fqdn) === fqdn ? fqdn : null;
+    const records = zone && parent?.zone === zone ? zoneTransfer(world, zone, parent.host) : null;
+    ctx.events.push({ type: "record", name: fqdn, rtype: "AXFR" });
+    if (!records) {
+      const hint = !server
+        ? info("sim: ask one of the zone's nameservers directly: dig axfr <zone> @<nameserver> (find them with dig NS <zone>)")
+        : null;
+      return { stdout: short ? [] : [header, ";; global options: +cmd", "; Transfer failed."], stderr: hint ? [...stderr, hint] : stderr, exitCode: 0 };
+    }
+    transferEvents(ctx, fqdn, records);
+    const lines = records.map(([n, ttl, t, v]) => `${n}.\t${ttl}\tIN\t${t}\t${v}`);
+    lines.push(lines[0]);
+    if (short) return { stdout: records.map((r) => r[3]), stderr, exitCode: 0 };
+    return {
+      stdout: [
+        header,
+        ";; global options: +cmd",
+        ...lines,
+        `;; Query time: ${stableBetween(fqdn, 20, 60)} msec`,
+        `;; SERVER: ${parent!.host!.dns.a?.[0]}#53(${parent!.host!.name}) (TCP)`,
+        `;; WHEN: ${formatDigWhen(ctx.now)}`,
+        `;; XFR size: ${lines.length} records (messages 1, bytes ${lines.join("").length + 40})`,
+      ],
+      stderr,
+      exitCode: 0,
+    };
+  }
+
   const host = findHost(world, fqdn);
   const isApex = roots(world).includes(fqdn);
   const res = resolve(world, fqdn);
   const nx = !isApex && res.nxdomain;
   if (host) ctx.events.push({ type: "resolve", host: host.name });
   if (res.wildcard) ctx.events.push({ type: "wildcard", name: fqdn });
+  ctx.events.push({ type: "record", name: fqdn, rtype: type });
 
   const answers: string[] = [];
+  const authority: string[] = [];
   const rec = (n: string, ttl: number, t: string, v: string) => `${n}.\t${ttl}\tIN\t${t}\t${v}`;
-  if (isApex) {
+  const dmarcRoot = fqdn.startsWith("_dmarc.") ? fqdn.slice(7) : null;
+  let status = nx ? "NXDOMAIN" : "NOERROR";
+  // Asking the parent zone's nameserver about a delegated name gets a referral, even if the child zone is gone.
+  const referral = !!(host?.delegation && parent && rootFor(world, fqdn) === parent.zone);
+  if (dmarcRoot && roots(world).includes(dmarcRoot)) {
+    const dmarc = apexFor(world, dmarcRoot).dmarc;
+    if (type === "TXT" && dmarc) answers.push(rec(fqdn, 3600, "TXT", `"${dmarc}"`));
+    if (!dmarc) status = "NXDOMAIN";
+  } else if (referral) {
+    host!.delegation!.ns.forEach((ns) => authority.push(rec(fqdn, 172800, "NS", `${ns}.`)));
+  } else if (res.servfail) {
+    status = "SERVFAIL";
+  } else if (isApex) {
     const apex = apexFor(world, fqdn);
     if (type === "MX") apex.mx?.forEach((v) => answers.push(rec(fqdn, 3600, "MX", `${v}.`)));
     else if (type === "TXT") apex.txt?.forEach((v) => answers.push(rec(fqdn, 3600, "TXT", `"${v}"`)));
     else if (type === "NS") apex.ns?.forEach((v) => answers.push(rec(fqdn, 86400, "NS", `${v}.`)));
     else if (type === "A") apex.a?.forEach((v) => answers.push(rec(fqdn, 300, "A", v)));
   } else if (host && !nx) {
-    if (type === "TXT") host.dns.txt?.forEach((v) => answers.push(rec(fqdn, 300, "TXT", `"${v}"`)));
+    if (type === "NS" && host.delegation) host.delegation.ns.forEach((ns) => answers.push(rec(fqdn, 86400, "NS", `${ns}.`)));
+    else if (type === "TXT") host.dns.txt?.forEach((v) => answers.push(rec(fqdn, 300, "TXT", `"${v}"`)));
     else if (res.cname && (type === "A" || type === "CNAME" || type === "ANY")) {
       answers.push(rec(fqdn, 300, "CNAME", `${res.cname}.`));
       if (type !== "CNAME") res.addresses.forEach((ip) => answers.push(rec(res.cname!, 60, "A", ip)));
@@ -54,19 +134,20 @@ export const dig: CommandHandler = (args, ctx) => {
   }
 
   if (short) {
-    return { stdout: answers.map((l) => l.split("\t").at(-1)!), stderr, exitCode: 0 };
+    return { stdout: (referral ? authority : answers).map((l) => l.split("\t").at(-1)!), stderr, exitCode: 0 };
   }
-  const status = nx ? "NXDOMAIN" : "NOERROR";
-  const zone = rootFor(world, fqdn) ?? world.rootDomain;
-  const soa = `${zone}.\t900\tIN\tSOA\tns1.${zone}. hostmaster.${zone}. 2026120701 7200 900 1209600 900`;
-  const authority = answers.length === 0 ? [soa] : [];
+  const zone = rootFor(world, fqdn) ?? rootFor(world, dmarcRoot ?? "") ?? world.rootDomain;
+  const soa = `${zone}.\t900\tIN\tSOA\t${apexFor(world, zone).ns?.[0] ?? `ns1.${zone}`}. hostmaster.${zone}. 2026120701 7200 900 1209600 900`;
+  if (answers.length === 0 && authority.length === 0 && status !== "SERVFAIL") authority.push(soa);
   if (answerOnly) return { stdout: answers, stderr, exitCode: 0 };
+  const serverLine = parent?.host ? `${parent.host.dns.a?.[0]}#53(${parent.host.name}) (UDP)` : "127.0.0.53#53(127.0.0.53) (UDP)";
   const out = [
-    `; <<>> DiG 9.18.39 <<>> ${args.join(" ")}`,
+    header,
     ";; global options: +cmd",
     ";; Got answer:",
     `;; ->>HEADER<<- opcode: QUERY, status: ${status}, id: ${stableBetween(fqdn + type, 1000, 65000)}`,
-    `;; flags: qr rd ra; QUERY: 1, ANSWER: ${answers.length}, AUTHORITY: ${authority.length}, ADDITIONAL: 1`,
+    `;; flags: qr rd${parent && !referral ? " aa" : " ra"}; QUERY: 1, ANSWER: ${answers.length}, AUTHORITY: ${authority.length}, ADDITIONAL: 1`,
+    ...(referral ? [";; WARNING: recursion requested but not available"] : []),
     "",
     ";; QUESTION SECTION:",
     `;${fqdn}.\t\tIN\t${type}`,
@@ -74,7 +155,7 @@ export const dig: CommandHandler = (args, ctx) => {
     ...(answers.length ? [";; ANSWER SECTION:", ...answers, ""] : []),
     ...(authority.length ? [";; AUTHORITY SECTION:", ...authority, ""] : []),
     `;; Query time: ${stableBetween(fqdn, 8, 40)} msec`,
-    ";; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)",
+    `;; SERVER: ${serverLine}`,
     `;; WHEN: ${formatDigWhen(ctx.now)}`,
     `;; MSG SIZE  rcvd: ${60 + answers.join("").length}`,
   ];

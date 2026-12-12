@@ -24,10 +24,11 @@ A world is everything the simulated tools can see.
 | `rootDomain` | Must end in `.example` (RFC 2606). |
 | `otherRoots` | Optional further root domains the organisation owns, such as a company it acquired: `[{ domain, apex }]`. Each `domain` ends in `.example` and `apex` has the same shape as `apex` below (without `wildcard`). Hosts may sit under any root, subfinder enumerates each, and every root counts as in scope. |
 | `fictional` | Must be `true`. |
+| `people` | Optional e-mail addresses published on the web, for theHarvester: `{ email, source }`. `email` must be at an owned root; `source` is the search engine that indexed it (`bing`, `duckduckgo` or `yahoo`). |
 | `clock` | ISO time the in-game clock starts at. Each command advances it one minute. |
 | `days` | Optional, 1 to 14: the world runs over that many days after day 0. `sleep 1d` moves to the next morning (the clock jumps a day) and runs the learner's cron jobs. Hosts may use `since`, `until` and `timeline` (below). |
 | `files` | The home directory: file name → contents. These files are read-only in the game. `asset-register.csv` is special: hosts not in its first column count as **shadow assets**. |
-| `apex` | DNS records for the root domain (`a`, `mx`, `txt`, `ns`). Optional `wildcard: { a, http? }`: every name under the root that isn't a host resolves to `a` and serves `http`, so brute-forced names all "exist". |
+| `apex` | DNS records for the root domain (`a`, `mx`, `txt`, `ns`, and `dmarc`: the TXT record at `_dmarc.<domain>`, starting `v=DMARC1;`; leave it out and the lookup is NXDOMAIN). Optional `wildcard: { a, http? }`: every name under the root that isn't a host resolves to `a` and serves `http`, so brute-forced names all "exist". |
 | `netblocks` | Optional address ranges the organisation owns: `{ asn, org, cidr }`. asnmap reports them, and hosts with an `a` record inside one answer reverse (PTR) lookups. `asn` must be a documentation ASN (AS64496 to AS64511, RFC 5398) and `cidr` must sit inside an RFC 5737 range, /16 to /32. |
 | `repos` | Optional public repositories trufflehog can scan: `{ url, host, secrets }`. `host` is the world host serving it and `url` must start with `https://<host>/`. Each secret is `{ detector, raw, verified, file, line, commit, email, timestamp, reveals? }`; `raw` must contain `EXAMPLE` so it can never be a real credential, and `reveals` names a host the secret points at (scanning puts it on the map). |
 | `archive` | Optional URLs that web archives remember, for `gau`. Each must be under an owned root. Hosts that appear only here are found `via: "archive"`. |
@@ -41,6 +42,11 @@ Each host has a `name` under an owned root domain (or, for a bucket, the provide
 - `passiveDns: true`: subfinder finds it even without a certificate.
 - `certificates`: `{ issued, issuer, names?, days?, org?, selfSigned? }`. These feed crt.sh, and subfinder too. The last one is the certificate the host serves, which tlsx reads: `names` are its SANs, `days` its lifetime (default 90), `org` its subject organisation, and `selfSigned` marks it self-signed. tlsx reports it expired once `issued + days` is before the world clock, and mismatched when no name covers the host.
 - `ctOnly: true`: only a live crt.sh query shows it (the certificate is too new for subfinder's datasets).
+- `axfr: true`: a nameserver (listed in a zone's apex `ns`) that answers zone transfers for anyone. dnsrecon -t axfr and dig axfr then return the whole zone, and every host in it is found `via: "axfr"`.
+- `internal: true`: an internal name published in public DNS. Its `a` must be RFC 1918, and it has no http, ports, passiveDns or certificates: only a zone transfer or a direct lookup shows it.
+- `delegation`: `{ ns, provider, dangling }`. The name is delegated to `ns`. With `dangling: true` the zone there is gone: lookups fail with SERVFAIL (no `a`, `cname` or `http` allowed), but asking the parent zone's nameserver (`dig NS <name> @ns1...`) still returns the NS records.
+- `tlsProtocols`: the TLS versions an https host offers, for testssl.sh (`SSLv2`, `SSLv3`, `TLS 1`, `TLS 1.1`, `TLS 1.2`, `TLS 1.3`; default TLS 1.2 and 1.3). SSL and TLS 1.0/1.1 count as deprecated.
+- `searchIndexed: true`: search engines index the host, so theHarvester's search sources find it even without certificates or passive DNS.
 - `since` / `until`: in a world with `days`, the host exists from day `since` and is gone from day `until`.
 - `timeline`: `[{ day, http?, ports?, findings?, paths? }]`. From that day on, the given fields replace the host's own, so a known host can start serving something new.
 - A host with no passive DNS and no certificates is found only by brute force (bbot's `dnsbrute` module, `via: "brute"`), if its first label is in bbot's word list.
@@ -83,17 +89,18 @@ Objective `goal` types:
 | `type` | Met when |
 |---|---|
 | `read` | The learner has `cat` the `file`. |
-| `discover` | Every one of `hosts` is on the map. `via: "passive"` (subfinder), `"ct"` (crt.sh), `"ptr"` (dnsx -ptr), `"crawl"` (katana), `"leak"` (a secret trufflehog found), `"tls"` (a SAN tlsx read), `"archive"` (gau), `"cloud"` (cloud_enum), `"search"` (uncover), `"inventory"` (cloudlist) or `"brute"` (bbot's dnsbrute) restricts how it was found. |
+| `discover` | Every one of `hosts` is on the map. `via: "passive"` (subfinder), `"ct"` (crt.sh), `"ptr"` (dnsx -ptr), `"crawl"` (katana), `"leak"` (a secret trufflehog found), `"tls"` (a SAN tlsx read), `"archive"` (gau), `"cloud"` (cloud_enum), `"search"` (uncover), `"inventory"` (cloudlist), `"brute"` (bbot's dnsbrute), `"axfr"` (a zone transfer) or `"harvest"` (theHarvester) restricts how it was found. |
 | `probe` | httpx or curl has requested every one of `hosts`. |
 | `resolve` | dig or dnsx has resolved every one of `hosts`. |
 | `scan` | nmap or naabu has scanned `host`. |
 | `pipeline` | The learner has piped one ASM tool into another. |
 | `vuln` | nuclei (or subzy, for `takeover:` ids) has reported template `id` on `host`. The `id` must be one of the host's `findings`, or a generic one with a `:` such as `tech-detect:nginx`. |
 | `fetch` | curl has fetched `path` from `host`, or ffuf found it. |
-| `tls` | tlsx has read `host`'s certificate. With `issue` (`expired`, `self-signed` or `mismatched`), tlsx must have reported that problem, which needs its matching flag. |
+| `tls` | tlsx has read `host`'s certificate, or testssl.sh has tested it. With `issue` (`expired`, `self-signed` or `mismatched`), tlsx must have reported that problem, which needs its matching flag; `deprecated` means testssl.sh found SSL or TLS 1.0/1.1 offered. |
+| `record` | dig or dnsrecon has queried every one of `names` for `rtype` records (`TXT`, `NS`, `MX`, `AXFR`…). |
 | `secret` | trufflehog has reported a `detector` secret (such as `OpenAI`) in a repository `host` serves. |
 | `wildcard` | A lookup of a name that doesn't exist was answered by wildcard DNS. |
-| `file` | A file named `name` holds every line in `contains`, and no line contains any string in `excludes`. |
+| `file` | A file named `name` holds every line in `contains`, no line contains any string in `excludes`, and no line is exactly one of `excludeLines`. |
 | `alert` | One `notify` batch holds every string in `contains`, and none in `excludes`. |
 | `day` | The learner has reached `day` (worlds with `days`; after `startDay`). |
 | `cron` | The learner's crontab has a valid entry that runs a `.sh` script. |
