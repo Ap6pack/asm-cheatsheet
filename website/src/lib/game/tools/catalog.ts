@@ -110,6 +110,38 @@ export const TOOL_CATALOG: ToolCard[] = [
     example: "mapcidr -cidr 203.0.113.64/27 -silent",
     why: "Turns 203.0.113.64/27 into the 32 addresses inside it, ready for reverse DNS or a port scan.",
   },
+  {
+    name: "alterx",
+    summary: "generate subdomain permutations",
+    kind: "utility",
+    noise: 0,
+    example: "alterx -l subs.txt -silent | dnsx -silent",
+    why: "Teams name things in patterns: api, api-staging, ml-api. alterx turns the names you know into the names you haven't found yet, and dnsx checks which exist.",
+  },
+  {
+    name: "katana",
+    summary: "crawl a web app for links and endpoints",
+    kind: "active",
+    noise: 2,
+    example: "katana -u https://app.halcyonlabs.example -jc -silent",
+    why: "Front-end JavaScript names every API it talks to. With -jc, katana reads it and lists endpoints no DNS dataset knows about.",
+  },
+  {
+    name: "trufflehog",
+    summary: "find secrets in git history",
+    kind: "passive",
+    noise: 1,
+    example: "trufflehog git https://git.halcyonlabs.example/halcyon/agent-demo.git",
+    why: "Scans every commit, not just the latest, and checks whether each key still works. A secret deleted last week is still in the history.",
+  },
+  {
+    name: "cdncheck",
+    summary: "tell CDN, cloud and WAF addresses apart",
+    kind: "passive",
+    noise: 0,
+    example: "subfinder -d halcyonlabs.example -silent | cdncheck -resp",
+    why: "Behind a CDN, an address is the provider's, not your client's. cdncheck says which, so you scan what's theirs and spot origins that skip the WAF.",
+  },
   ...(
     [
       ["cat", "print files"],

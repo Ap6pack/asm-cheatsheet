@@ -1,0 +1,116 @@
+{
+  "slug": "shadow-ai",
+  "number": 16,
+  "title": "Shadow AI",
+  "tagline": "Someone is running models on the internet. Find out what they expose.",
+  "briefing": "Remember `ml-api`? It resolved, but no website answered. AI tools love non-standard ports: **Ollama** listens on 11434, and it has no authentication by default.\n\nAnd `chat-staging` runs **Langflow**, a visual builder for AI agents. Check its version.\n\nScan the ports, look at what Ollama serves, and check Langflow for known bugs.",
+  "tools": [
+    "httpx",
+    "nmap",
+    "curl",
+    "nuclei",
+    "dnsx"
+  ],
+  "par": 3,
+  "objectives": [
+    {
+      "id": "scan",
+      "text": "Find what ml-api is listening on",
+      "xp": 30,
+      "goal": {
+        "type": "scan",
+        "host": "ml-api.halcyonlabs.example"
+      },
+      "hint": "nmap -sV ml-api.halcyonlabs.example",
+      "command": "nmap -sV ml-api.halcyonlabs.example"
+    },
+    {
+      "id": "tags",
+      "text": "Ask Ollama which models it serves",
+      "xp": 30,
+      "goal": {
+        "type": "fetch",
+        "host": "ml-api.halcyonlabs.example",
+        "path": "/api/tags"
+      },
+      "hint": "Ollama's API lists its models at /api/tags. Note the port: http://host:11434/api/tags",
+      "command": "curl -s http://ml-api.halcyonlabs.example:11434/api/tags"
+    },
+    {
+      "id": "vuln",
+      "text": "Check Langflow for critical bugs",
+      "xp": 40,
+      "goal": {
+        "type": "vuln",
+        "host": "chat-staging.halcyonlabs.example",
+        "id": "CVE-2025-3248"
+      },
+      "hint": "nuclei -u https://chat-staging.halcyonlabs.example -s critical",
+      "command": "nuclei -u https://chat-staging.halcyonlabs.example -s critical -silent"
+    },
+    {
+      "id": "calls",
+      "text": "Judge the AI infrastructure",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "An API with no login that lists a model fine-tuned on customer data. A KEV-listed bug in an agent builder."
+    }
+  ],
+  "calls": [
+    {
+      "host": "ml-api.halcyonlabs.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 40,
+      "why": "Ollama with no authentication: anyone can run Halcyon's GPUs, pull or delete models, and query a model fine-tuned on support tickets. Put it behind a VPN or an authenticating proxy, and bind it to localhost."
+    },
+    {
+      "host": "chat-staging.halcyonlabs.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "CVE-2025-3248: Langflow before 1.3.0 runs code sent to /api/v1/validate/code without authentication. CISA added it to the KEV list in May 2025. Upgrade, and don't put staging AI tools on the internet."
+    },
+    {
+      "host": "chat.halcyonlabs.example",
+      "verdict": "fine",
+      "after": "discover",
+      "xp": 20,
+      "why": "The help centre runs on Intercom. It's an AI chat too, but the vendor operates and secures it."
+    }
+  ],
+  "startWith": [
+    "www.halcyonlabs.example",
+    "app.halcyonlabs.example",
+    "api.halcyonlabs.example",
+    "docs.halcyonlabs.example",
+    "git.halcyonlabs.example",
+    "status.halcyonlabs.example",
+    "chat.halcyonlabs.example",
+    "blog.halcyonlabs.example",
+    "www-origin.halcyonlabs.example",
+    "ml-api.halcyonlabs.example",
+    "chat-staging.halcyonlabs.example",
+    "app-dev.halcyonlabs.example",
+    "docs-v2.halcyonlabs.example"
+  ],
+  "solution": [
+    "nmap -sV ml-api.halcyonlabs.example",
+    "curl -s http://ml-api.halcyonlabs.example:11434/api/tags",
+    "nuclei -u https://chat-staging.halcyonlabs.example -s critical -silent"
+  ],
+  "debrief": "**Shadow AI** is shadow IT with GPUs: model servers, notebooks and agent builders that engineers start for an experiment and forget. They often skip authentication, run on unusual ports and sit next to sensitive data.\n\nAdd the common AI ports (11434 for Ollama, 8888 for Jupyter, 7860 for Gradio, 5000 for MLflow) to your scans.",
+  "learnMore": [
+    {
+      "label": "nuclei",
+      "href": "/tools/nuclei"
+    },
+    {
+      "label": "naabu",
+      "href": "/tools/naabu"
+    }
+  ],
+  "world": "halcyon"
+}

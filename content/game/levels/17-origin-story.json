@@ -1,0 +1,105 @@
+{
+  "slug": "origin-story",
+  "number": 17,
+  "title": "Origin Story",
+  "tagline": "The website sits behind Cloudflare. Does the server behind it?",
+  "briefing": "Most of Halcyon's sites sit behind Cloudflare, which filters attacks before they reach the real server. But if the **origin** server is reachable directly, an attacker just goes around the shield.\n\n`cdncheck` says which addresses belong to a CDN, a cloud or a WAF. Save the names behind the CDN to `cdn.txt`, then look closely at the one that isn't.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dnsx",
+    "nmap",
+    "cdncheck"
+  ],
+  "unlocks": [
+    "cdncheck"
+  ],
+  "par": 3,
+  "objectives": [
+    {
+      "id": "cdn",
+      "text": "Save the hosts behind the CDN to cdn.txt",
+      "xp": 40,
+      "goal": {
+        "type": "file",
+        "name": "cdn.txt",
+        "contains": [
+          "www.halcyonlabs.example",
+          "app.halcyonlabs.example",
+          "api.halcyonlabs.example"
+        ],
+        "excludes": [
+          "www-origin.halcyonlabs.example",
+          "git.halcyonlabs.example"
+        ]
+      },
+      "hint": "Keep only CDN matches: subfinder -d halcyonlabs.example -silent | cdncheck -mcdn -silent > cdn.txt",
+      "command": "subfinder -d halcyonlabs.example -silent | cdncheck -mcdn -silent > cdn.txt"
+    },
+    {
+      "id": "probe",
+      "text": "Probe the server that skips the CDN",
+      "xp": 30,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "www-origin.halcyonlabs.example"
+        ]
+      },
+      "hint": "httpx -u www-origin.halcyonlabs.example -sc -title -td",
+      "command": "httpx -u www-origin.halcyonlabs.example -sc -title -td"
+    },
+    {
+      "id": "calls",
+      "text": "Make the call",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Compare www-origin's title and tech with www's. Same site, no Cloudflare."
+    }
+  ],
+  "calls": [
+    {
+      "host": "www-origin.halcyonlabs.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "The same site as www, served straight from AWS with no Cloudflare in front. Anyone can skip the WAF and the rate limits. Let the origin accept traffic only from Cloudflare's ranges, or use a tunnel."
+    },
+    {
+      "host": "api.halcyonlabs.example",
+      "verdict": "fine",
+      "after": "discover",
+      "xp": 20,
+      "why": "Behind Cloudflare, as intended. Scanning its address would scan Cloudflare, not Halcyon."
+    }
+  ],
+  "startWith": [
+    "www.halcyonlabs.example",
+    "app.halcyonlabs.example",
+    "api.halcyonlabs.example",
+    "docs.halcyonlabs.example",
+    "git.halcyonlabs.example",
+    "status.halcyonlabs.example",
+    "chat.halcyonlabs.example",
+    "blog.halcyonlabs.example",
+    "www-origin.halcyonlabs.example"
+  ],
+  "solution": [
+    "subfinder -d halcyonlabs.example -silent | cdncheck -mcdn -silent > cdn.txt",
+    "httpx -u www-origin.halcyonlabs.example -sc -title -td"
+  ],
+  "debrief": "Two lessons in one. **Don't scan the CDN**: those addresses are the provider's. And **look for origins**: a certificate for `www-origin` gave the bypass away.\n\nTry `cdncheck -resp` to see every match and its provider.",
+  "learnMore": [
+    {
+      "label": "cdncheck",
+      "href": "/tools/cdncheck"
+    },
+    {
+      "label": "Advanced techniques",
+      "href": "/reference"
+    }
+  ],
+  "world": "halcyon"
+}

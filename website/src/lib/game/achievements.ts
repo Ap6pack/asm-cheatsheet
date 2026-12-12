@@ -31,6 +31,7 @@ export interface Achievement {
 
 const D = "bramblebean.example";
 const K = "kestrelfreight.example";
+const H = "halcyonlabs.example";
 const called = (c: AchievementContext, host: string, verdict: "finding" | "fine", root = D) =>
   c.run.calls[`${host}.${root}`]?.verdict === verdict;
 const won = (c: AchievementContext, slug: string) => c.level.slug === slug && c.status.complete;
@@ -59,6 +60,13 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "receipts", title: "Receipts", icon: "🧾", xp: 20, description: "Fetch the exact file a scanner flagged, to prove it.", check: (c) => c.run.fetched.length > 0 },
   { id: "wildcard-tamer", title: "Wildcard Tamer", icon: "🃏", xp: 20, description: "Catch wildcard DNS answering for a name that doesn't exist.", check: (c) => c.run.wildcard },
   { id: "spray-stopper", title: "Spray Stopper", icon: "☂️", xp: 50, description: "Beat the botnet in Spray Night.", check: (c) => won(c, "spray-night") },
+  // World 3: Halcyon Labs.
+  { id: "pattern-spotter", title: "Pattern Spotter", icon: "🧩", xp: 20, description: "Find a host by guessing its name from the ones you know.", check: (c) => [`app-dev.${H}`, `chat-staging.${H}`, `ml-api.${H}`].some((h) => c.run.resolved.includes(h)) },
+  { id: "source-diver", title: "Source Diver", icon: "🤿", xp: 20, description: "Find a host that only a site's JavaScript mentions.", check: (c) => [`backoffice.${H}`, `inference.${H}`].some((h) => c.run.crawled.includes(h)) },
+  { id: "still-works", title: "It Still Works", icon: "🔑", xp: 25, description: "Find a verified secret in a repository's history.", check: (c) => c.run.verified.length > 0 },
+  { id: "shadow-ai", title: "Shadow AI", icon: "🤖", xp: 25, description: "Get a model server to list its models without logging in.", check: (c) => c.run.fetched.some((f) => f.endsWith(" /api/tags")) },
+  { id: "origin-finder", title: "Origin Finder", icon: "🎯", xp: 25, description: "Report a server that lets attackers skip the CDN.", check: (c) => called(c, "www-origin", "finding", H) },
+  { id: "rush-stopper", title: "Rush Stopper", icon: "🏁", xp: 50, description: "Beat the attacker in Model Rush.", check: (c) => won(c, "model-rush") },
 ];
 
 export function achievement(id: string): Achievement | undefined {

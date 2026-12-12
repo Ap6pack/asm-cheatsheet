@@ -1,0 +1,125 @@
+{
+  "slug": "model-rush",
+  "number": 18,
+  "title": "Model Rush",
+  "tagline": "Attackers scan the whole internet for open AI servers. They just reached Halcyon.",
+  "briefing": "A scanner is sweeping the internet for exposed AI infrastructure: Ollama on 11434, Langflow, open notebooks. Halcyon's turn is now.\n\n**Every command you run gives the attacker time for one move.** Find Halcyon's hidden AI hosts, including the one on a non-standard port, and report them before the attacker gets there.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dnsx",
+    "alterx",
+    "katana",
+    "trufflehog",
+    "nuclei",
+    "curl",
+    "cdncheck",
+    "nmap"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "map",
+      "text": "Find and probe every hidden AI host",
+      "xp": 40,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "ml-api.halcyonlabs.example",
+          "chat-staging.halcyonlabs.example",
+          "app-dev.halcyonlabs.example"
+        ]
+      },
+      "hint": "Permutations, then probe both the web ports and Ollama's: subfinder ... | alterx -silent | dnsx -silent | httpx -sc -title -td -ports 443,11434",
+      "command": "subfinder -d halcyonlabs.example -silent | alterx -silent | dnsx -silent | httpx -sc -title -td -ports 443,11434"
+    },
+    {
+      "id": "calls",
+      "text": "Report them before the attacker lands",
+      "xp": 60,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Ollama without auth, Langflow 1.2.0, JupyterLab with no token."
+    }
+  ],
+  "calls": [
+    {
+      "host": "ml-api.halcyonlabs.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Unauthenticated Ollama: free GPU time and a fine-tuned model for anyone."
+    },
+    {
+      "host": "chat-staging.halcyonlabs.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Langflow 1.2.0: CVE-2025-3248, remote code execution without logging in."
+    },
+    {
+      "host": "app-dev.halcyonlabs.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "JupyterLab with no token: a browser-based shell on Halcyon's server."
+    },
+    {
+      "host": "docs-v2.halcyonlabs.example",
+      "verdict": "fine",
+      "after": "resolve",
+      "xp": 20,
+      "why": "The vendor-hosted docs beta. Not every new name is a hole."
+    }
+  ],
+  "race": {
+    "steps": [
+      {
+        "at": 1,
+        "text": "Attacker sweeps 203.0.113.0/24 for port 11434"
+      },
+      {
+        "at": 3,
+        "text": "Attacker pulls models from Ollama on 203.0.113.40…",
+        "exploits": "ml-api.halcyonlabs.example"
+      },
+      {
+        "at": 5,
+        "text": "Attacker posts code to Langflow's /api/v1/validate/code…",
+        "exploits": "chat-staging.halcyonlabs.example"
+      },
+      {
+        "at": 7,
+        "text": "Attacker opens a terminal in JupyterLab…",
+        "exploits": "app-dev.halcyonlabs.example"
+      }
+    ]
+  },
+  "startWith": [
+    "www.halcyonlabs.example",
+    "app.halcyonlabs.example",
+    "api.halcyonlabs.example",
+    "docs.halcyonlabs.example",
+    "git.halcyonlabs.example",
+    "status.halcyonlabs.example",
+    "chat.halcyonlabs.example",
+    "blog.halcyonlabs.example",
+    "www-origin.halcyonlabs.example"
+  ],
+  "solution": [
+    "subfinder -d halcyonlabs.example -silent | alterx -silent | dnsx -silent | httpx -sc -title -td -ports 443,11434"
+  ],
+  "debrief": "Exposed AI infrastructure gets found in hours, not weeks: attackers scan for these ports and paths constantly. The defence is the same loop you've practised for three worlds: **discover, probe, judge, fix**, run before they do.\n\nThree worlds done. You've mapped a coffee chain, watched a logistics firm all night and caught an AI start-up's shadow servers.",
+  "learnMore": [
+    {
+      "label": "Incident-replay labs",
+      "href": "/labs"
+    },
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    }
+  ],
+  "world": "halcyon"
+}

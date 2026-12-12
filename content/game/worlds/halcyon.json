@@ -1,0 +1,619 @@
+{
+  "id": "halcyon",
+  "order": 3,
+  "name": "Halcyon Labs",
+  "tagline": "A fictional AI start-up that ships fast, names servers in patterns and keeps its secrets in git.",
+  "rootDomain": "halcyonlabs.example",
+  "fictional": true,
+  "clock": "2026-12-14T19:05:00Z",
+  "files": {
+    "README.txt": "Evening, analyst.\n\nHalcyon Labs (fictional) builds AI agents for customer support. Twelve people,\nthree product launches this quarter, and an engineering team that spins up\nwhatever it needs to hit a demo.\n\nTheir own list is in asset-register.csv; the rules are in scope.txt.\nType help to see your tools.\n",
+    "asset-register.csv": "hostname,owner,environment,notes\nwww.halcyonlabs.example,Marketing,production,Website (Cloudflare)\napp.halcyonlabs.example,Product,production,Customer console (Cloudflare)\napi.halcyonlabs.example,Platform,production,Public API (Cloudflare)\ndocs.halcyonlabs.example,Product,production,Docs (Mintlify)\ngit.halcyonlabs.example,Engineering,production,Public code (Gitea)\nstatus.halcyonlabs.example,Platform,production,Status page (Atlassian Statuspage)\nchat.halcyonlabs.example,Support,production,Help centre (Intercom)\nblog.halcyonlabs.example,Marketing,production,Blog (Ghost)\n",
+    "scope.txt": "Authorised scope: Halcyon Labs external assessment\n\nIN SCOPE\n  *.halcyonlabs.example: discovery, DNS, web requests, crawling\n  Public repositories on git.halcyonlabs.example\n  Active scanning (nmap, nuclei): hosts Halcyon runs itself, including its AWS servers\n\nOUT OF SCOPE for active scanning\n  Vendor-run hosts: Mintlify, Atlassian Statuspage, Intercom, Ghost\n  Cloudflare's edge: scan the origin you're authorised for, not the CDN\n\nFound credentials: report them. Never use them.\n"
+  },
+  "apex": {
+    "mx": [
+      "1 smtp.google.com"
+    ],
+    "txt": [
+      "v=spf1 include:_spf.google.com ~all"
+    ],
+    "ns": [
+      "ns1.halcyonlabs.example",
+      "ns2.halcyonlabs.example"
+    ],
+    "a": [
+      "198.51.100.10"
+    ]
+  },
+  "providers": [
+    {
+      "cidr": "198.51.100.0/26",
+      "name": "cloudflare",
+      "type": "cdn"
+    },
+    {
+      "cidr": "203.0.113.0/25",
+      "name": "aws",
+      "type": "cloud"
+    }
+  ],
+  "repos": [
+    {
+      "url": "https://git.halcyonlabs.example/halcyon/agent-demo.git",
+      "host": "git.halcyonlabs.example",
+      "secrets": [
+        {
+          "detector": "OpenAI",
+          "raw": "sk-proj-EXAMPLE-halcyon-demo-key-not-real",
+          "verified": true,
+          "file": ".env",
+          "line": 2,
+          "commit": "9f2c41d7a0b35e8c6d1f4a2b7e9c0d3f5a6b8c1e",
+          "email": "Sam Okafor <sam@halcyonlabs.example>",
+          "timestamp": "2026-11-28 23:41:07 +0000"
+        },
+        {
+          "detector": "URI",
+          "raw": "https://mlflow-admin:EXAMPLE-Tr4ck-2026@mlflow.halcyonlabs.example",
+          "verified": true,
+          "file": "notebooks/train.py",
+          "line": 14,
+          "commit": "4b7e0a9c2d6f1e3a5c8b0d2f4e6a8c0b2d4f6a8c",
+          "email": "Sam Okafor <sam@halcyonlabs.example>",
+          "timestamp": "2026-12-02 01:12:55 +0000",
+          "reveals": "mlflow.halcyonlabs.example"
+        },
+        {
+          "detector": "AWS",
+          "raw": "AKIAIOSFODNN7EXAMPLE",
+          "verified": false,
+          "file": "deploy/old-config.yaml",
+          "line": 6,
+          "commit": "e1d3c5b7a9f0e2d4c6b8a0f1e3d5c7b9a1f3e5d7",
+          "email": "Ren Alvarez <ren@halcyonlabs.example>",
+          "timestamp": "2026-08-19 16:20:31 +0000"
+        }
+      ]
+    }
+  ],
+  "hosts": [
+    {
+      "name": "www.halcyonlabs.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-11-01",
+          "issuer": "C=US, O=Google Trust Services, CN=WE1",
+          "names": [
+            "www.halcyonlabs.example",
+            "halcyonlabs.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.10"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Halcyon Labs | Support agents that ship",
+        "tech": [
+          "Cloudflare",
+          "Next.js",
+          "HSTS"
+        ],
+        "server": "cloudflare"
+      },
+      "links": [
+        "https://app.halcyonlabs.example/login",
+        "https://docs.halcyonlabs.example/",
+        "https://blog.halcyonlabs.example/"
+      ],
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/https",
+          "version": "cloudflare"
+        }
+      ]
+    },
+    {
+      "name": "app.halcyonlabs.example",
+      "certificates": [
+        {
+          "issued": "2026-11-01",
+          "issuer": "C=US, O=Google Trust Services, CN=WE1"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.11"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Halcyon Console",
+        "tech": [
+          "Cloudflare",
+          "React"
+        ],
+        "server": "cloudflare"
+      },
+      "links": [
+        "https://app.halcyonlabs.example/login",
+        "https://app.halcyonlabs.example/static/js/main.8f3c1a.js",
+        "https://app.halcyonlabs.example/static/css/app.7d21e0.css",
+        "https://www.halcyonlabs.example/"
+      ],
+      "jsLinks": [
+        "https://api.halcyonlabs.example/v1/agents",
+        "https://inference.halcyonlabs.example/v1/chat/completions",
+        "https://backoffice.halcyonlabs.example/internal/users",
+        "https://backoffice.halcyonlabs.example/internal/feature-flags"
+      ],
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/https",
+          "version": "cloudflare"
+        }
+      ]
+    },
+    {
+      "name": "api.halcyonlabs.example",
+      "certificates": [
+        {
+          "issued": "2026-11-01",
+          "issuer": "C=US, O=Google Trust Services, CN=WE1"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.12"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 401,
+        "title": "401 Unauthorized",
+        "tech": [
+          "Cloudflare"
+        ],
+        "server": "cloudflare"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/https",
+          "version": "cloudflare"
+        }
+      ]
+    },
+    {
+      "name": "docs.halcyonlabs.example",
+      "certificates": [
+        {
+          "issued": "2026-10-10",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Mintlify",
+      "dns": {
+        "cname": "halcyon.mintlify.app",
+        "targetA": [
+          "192.0.2.31"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Halcyon Docs",
+        "tech": [
+          "Mintlify",
+          "Next.js"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "git.halcyonlabs.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-10-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.20"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Halcyon Code",
+        "tech": [
+          "Gitea:1.22.3",
+          "Go"
+        ],
+        "server": "nginx"
+      },
+      "ports": [
+        {
+          "port": 22,
+          "service": "ssh",
+          "version": "OpenSSH 9.6p1 Ubuntu 3ubuntu13.5 (Ubuntu Linux; protocol 2.0)"
+        },
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "nginx"
+        }
+      ]
+    },
+    {
+      "name": "status.halcyonlabs.example",
+      "certificates": [
+        {
+          "issued": "2026-10-10",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Atlassian Statuspage",
+      "dns": {
+        "cname": "halcyonlabs.statuspage.io",
+        "targetA": [
+          "192.0.2.32"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Halcyon Labs Status",
+        "tech": [
+          "Atlassian Statuspage"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "chat.halcyonlabs.example",
+      "certificates": [
+        {
+          "issued": "2026-10-10",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Intercom",
+      "dns": {
+        "cname": "custom.intercom.help",
+        "targetA": [
+          "192.0.2.33"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Halcyon Help Center",
+        "tech": [
+          "Intercom"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "blog.halcyonlabs.example",
+      "certificates": [
+        {
+          "issued": "2026-10-10",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Ghost",
+      "dns": {
+        "cname": "halcyon.ghost.io",
+        "targetA": [
+          "192.0.2.34"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "The Halcyon Blog",
+        "tech": [
+          "Ghost:5.105"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "www-origin.halcyonlabs.example",
+      "certificates": [
+        {
+          "issued": "2026-09-03",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.21"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Halcyon Labs | Support agents that ship",
+        "tech": [
+          "Next.js",
+          "Nginx:1.24.0"
+        ],
+        "server": "nginx/1.24.0"
+      },
+      "ports": [
+        {
+          "port": 22,
+          "service": "ssh",
+          "version": "OpenSSH 9.6p1 Ubuntu 3ubuntu13.5 (Ubuntu Linux; protocol 2.0)"
+        },
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "nginx 1.24.0 (Ubuntu)"
+        }
+      ]
+    },
+    {
+      "name": "ml-api.halcyonlabs.example",
+      "dns": {
+        "a": [
+          "203.0.113.40"
+        ]
+      },
+      "http": {
+        "scheme": "http",
+        "status": 200,
+        "title": "Ollama is running",
+        "tech": [
+          "Ollama"
+        ],
+        "port": 11434,
+        "body": "Ollama is running"
+      },
+      "paths": {
+        "/api/tags": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\n  \"models\": [\n    {\n      \"name\": \"llama3.1:8b\",\n      \"size\": 4920753328,\n      \"modified_at\": \"2026-11-30T10:12:44Z\"\n    },\n    {\n      \"name\": \"qwen2.5-coder:7b\",\n      \"size\": 4683087519,\n      \"modified_at\": \"2026-12-01T09:03:10Z\"\n    },\n    {\n      \"name\": \"halcyon-support-ft:latest\",\n      \"size\": 4920760012,\n      \"modified_at\": \"2026-12-09T22:47:31Z\",\n      \"details\": {\n        \"family\": \"llama\",\n        \"parent_model\": \"llama3.1:8b\",\n        \"notes\": \"fine-tuned on 2026 support tickets\"\n      }\n    }\n  ]\n}"
+        }
+      },
+      "ports": [
+        {
+          "port": 22,
+          "service": "ssh",
+          "version": "OpenSSH 9.6p1 Ubuntu 3ubuntu13.5 (Ubuntu Linux; protocol 2.0)"
+        },
+        {
+          "port": 11434,
+          "service": "unknown",
+          "serviceV": "http",
+          "version": "Golang net/http server"
+        }
+      ]
+    },
+    {
+      "name": "chat-staging.halcyonlabs.example",
+      "dns": {
+        "a": [
+          "203.0.113.41"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Langflow",
+        "tech": [
+          "Langflow:1.2.0",
+          "Python",
+          "Uvicorn"
+        ],
+        "server": "uvicorn"
+      },
+      "findings": [
+        {
+          "id": "CVE-2025-3248",
+          "severity": "critical",
+          "path": "/api/v1/validate/code",
+          "tags": [
+            "cve",
+            "langflow",
+            "rce",
+            "kev"
+          ]
+        }
+      ],
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "uvicorn"
+        }
+      ]
+    },
+    {
+      "name": "app-dev.halcyonlabs.example",
+      "dns": {
+        "a": [
+          "203.0.113.42"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "JupyterLab",
+        "tech": [
+          "JupyterLab:4.2.5",
+          "Python",
+          "TornadoServer:6.4.1"
+        ],
+        "server": "TornadoServer/6.4.1"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "Tornado httpd 6.4.1"
+        }
+      ]
+    },
+    {
+      "name": "docs-v2.halcyonlabs.example",
+      "vendor": "Mintlify",
+      "dns": {
+        "cname": "halcyon-beta.mintlify.app",
+        "targetA": [
+          "192.0.2.35"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Halcyon Docs (beta)",
+        "tech": [
+          "Mintlify",
+          "Next.js"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "backoffice.halcyonlabs.example",
+      "dns": {
+        "a": [
+          "203.0.113.43"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Halcyon Back Office API",
+        "tech": [
+          "Express",
+          "Node.js"
+        ],
+        "server": "nginx",
+        "body": "{\"service\":\"halcyon-admin\",\"version\":\"0.9.4\",\"routes\":[\"/internal/users\",\"/internal/feature-flags\"]}"
+      },
+      "paths": {
+        "/internal/users": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\n  \"users\": [\n    {\n      \"id\": 1,\n      \"email\": \"sam@halcyonlabs.example\",\n      \"role\": \"owner\"\n    },\n    {\n      \"id\": 2,\n      \"email\": \"ops@acme-retail.example\",\n      \"role\": \"customer-admin\",\n      \"plan\": \"enterprise\"\n    },\n    {\n      \"id\": 3,\n      \"email\": \"it@brightline.example\",\n      \"role\": \"customer-admin\",\n      \"plan\": \"growth\"\n    }\n  ],\n  \"total\": 2318\n}"
+        },
+        "/internal/feature-flags": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\"agent_autopay\":false,\"skip_auth_for_internal\":true}"
+        }
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "nginx"
+        }
+      ]
+    },
+    {
+      "name": "inference.halcyonlabs.example",
+      "dns": {
+        "a": [
+          "203.0.113.44"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 401,
+        "title": "401 Unauthorized",
+        "tech": [
+          "FastAPI",
+          "Uvicorn"
+        ],
+        "server": "uvicorn",
+        "body": "{\"error\":\"invalid or missing api key\"}"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "uvicorn"
+        }
+      ]
+    },
+    {
+      "name": "mlflow.halcyonlabs.example",
+      "dns": {
+        "a": [
+          "203.0.113.45"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 401,
+        "title": "401 Unauthorized",
+        "tech": [
+          "MLflow",
+          "Python",
+          "Gunicorn"
+        ],
+        "server": "gunicorn"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "gunicorn"
+        }
+      ]
+    }
+  ]
+}

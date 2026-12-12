@@ -1,0 +1,104 @@
+{
+  "slug": "name-games",
+  "number": 13,
+  "title": "Name Games",
+  "tagline": "Engineers name servers in patterns. Guess the pattern, find the servers.",
+  "briefing": "Halcyon Labs (fictional) ships fast. Every time an engineer needs a box for a demo, a new name appears: no certificate, nothing in passive DNS, nowhere subfinder can see.\n\nBut people name things in **patterns**. `subs.txt` holds the names you already know. `alterx` turns them into likely variants (`api-staging`, `dev-app`, `docs2`…), and `dnsx` tells you which really exist.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dnsx",
+    "dig",
+    "alterx"
+  ],
+  "unlocks": [
+    "alterx"
+  ],
+  "files": {
+    "subs.txt": "www.halcyonlabs.example\napp.halcyonlabs.example\napi.halcyonlabs.example\ndocs.halcyonlabs.example\ngit.halcyonlabs.example\nstatus.halcyonlabs.example\nchat.halcyonlabs.example\nblog.halcyonlabs.example\nwww-origin.halcyonlabs.example\n"
+  },
+  "par": 2,
+  "objectives": [
+    {
+      "id": "perm",
+      "text": "Find the hidden names with permutations",
+      "xp": 40,
+      "goal": {
+        "type": "resolve",
+        "hosts": [
+          "ml-api.halcyonlabs.example",
+          "chat-staging.halcyonlabs.example",
+          "app-dev.halcyonlabs.example",
+          "docs-v2.halcyonlabs.example"
+        ]
+      },
+      "hint": "Generate variants and resolve them: alterx -l subs.txt -silent | dnsx -silent",
+      "command": "alterx -l subs.txt -silent | dnsx -silent"
+    },
+    {
+      "id": "probe",
+      "text": "Probe what you found",
+      "xp": 30,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "app-dev.halcyonlabs.example",
+          "chat-staging.halcyonlabs.example"
+        ]
+      },
+      "hint": "Add httpx to the end of the pipe: ... | dnsx -silent | httpx -sc -title -td",
+      "command": "alterx -l subs.txt -silent | dnsx -silent | httpx -sc -title -td"
+    },
+    {
+      "id": "calls",
+      "text": "Judge the new hosts",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Click app-dev and docs-v2. A notebook server is a remote shell with a nicer interface."
+    }
+  ],
+  "calls": [
+    {
+      "host": "app-dev.halcyonlabs.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "JupyterLab on the internet, and the page loads without a token prompt. Anyone who finds it can open a terminal and run code on Halcyon's server."
+    },
+    {
+      "host": "docs-v2.halcyonlabs.example",
+      "verdict": "fine",
+      "after": "resolve",
+      "xp": 20,
+      "why": "A beta of the docs site, hosted by Mintlify like the real one. Not on the register yet, but owned, intended and vendor-run."
+    }
+  ],
+  "startWith": [
+    "www.halcyonlabs.example",
+    "app.halcyonlabs.example",
+    "api.halcyonlabs.example",
+    "docs.halcyonlabs.example",
+    "git.halcyonlabs.example",
+    "status.halcyonlabs.example",
+    "chat.halcyonlabs.example",
+    "blog.halcyonlabs.example",
+    "www-origin.halcyonlabs.example"
+  ],
+  "solution": [
+    "alterx -l subs.txt -silent | dnsx -silent | httpx -sc -title -td"
+  ],
+  "debrief": "Permutation scanning finds what passive sources never saw, because nobody ever requested a certificate for it.\n\nNotice `ml-api` resolved, but httpx found no website on it. Something is listening, just not on 80 or 443. Keep that name in mind.",
+  "learnMore": [
+    {
+      "label": "alterx",
+      "href": "/tools/alterx"
+    },
+    {
+      "label": "puredns",
+      "href": "/tools/puredns"
+    }
+  ],
+  "world": "halcyon"
+}

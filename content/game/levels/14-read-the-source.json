@@ -1,0 +1,115 @@
+{
+  "slug": "read-the-source",
+  "number": 14,
+  "title": "Read the Source",
+  "tagline": "The front end knows every API it talks to. So can you.",
+  "briefing": "Halcyon's console at `app.halcyonlabs.example` is a single-page app. Its JavaScript bundle has to know the address of every API it calls, including the ones nobody meant to publish.\n\n`katana` crawls a site like a browser would. Add `-jc` and it reads the JavaScript too, listing every URL it finds.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "curl",
+    "katana"
+  ],
+  "unlocks": [
+    "katana"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "crawl",
+      "text": "Find APIs only the JavaScript mentions",
+      "xp": 40,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "backoffice.halcyonlabs.example",
+          "inference.halcyonlabs.example"
+        ],
+        "via": "crawl"
+      },
+      "hint": "katana -u https://app.halcyonlabs.example -jc -silent",
+      "command": "katana -u https://app.halcyonlabs.example -jc -silent"
+    },
+    {
+      "id": "probe",
+      "text": "Probe the APIs you found",
+      "xp": 30,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "backoffice.halcyonlabs.example",
+          "inference.halcyonlabs.example"
+        ]
+      },
+      "hint": "Pipe katana's URLs into httpx: katana ... -jc -silent | httpx -sc -title"
+    },
+    {
+      "id": "fetch",
+      "text": "Check whether the back-office API asks who you are",
+      "xp": 30,
+      "goal": {
+        "type": "fetch",
+        "host": "backoffice.halcyonlabs.example",
+        "path": "/internal/users"
+      },
+      "hint": "curl -s https://backoffice.halcyonlabs.example/internal/users",
+      "command": "curl -s https://backoffice.halcyonlabs.example/internal/users"
+    },
+    {
+      "id": "calls",
+      "text": "Judge the APIs",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "An API that answers without a key is open to everyone. One that returns 401 is doing its job."
+    }
+  ],
+  "calls": [
+    {
+      "host": "backoffice.halcyonlabs.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 40,
+      "why": "No authentication at all: customer admin emails and plans for 2,318 accounts, one curl away. The feature flags even say skip_auth_for_internal. 'Internal' isn't a security control."
+    },
+    {
+      "host": "inference.halcyonlabs.example",
+      "verdict": "fine",
+      "after": "probe",
+      "xp": 20,
+      "why": "401 without a valid key. Exposed, but it checks who you are. Note it in the inventory and move on."
+    }
+  ],
+  "startWith": [
+    "www.halcyonlabs.example",
+    "app.halcyonlabs.example",
+    "api.halcyonlabs.example",
+    "docs.halcyonlabs.example",
+    "git.halcyonlabs.example",
+    "status.halcyonlabs.example",
+    "chat.halcyonlabs.example",
+    "blog.halcyonlabs.example",
+    "www-origin.halcyonlabs.example",
+    "ml-api.halcyonlabs.example",
+    "chat-staging.halcyonlabs.example",
+    "app-dev.halcyonlabs.example",
+    "docs-v2.halcyonlabs.example"
+  ],
+  "solution": [
+    "katana -u https://app.halcyonlabs.example -jc -silent | httpx -sc -title -td",
+    "curl -s https://backoffice.halcyonlabs.example/internal/users"
+  ],
+  "debrief": "JavaScript is a map of the back end that ships to every visitor. Crawling it is how you find APIs, staging hosts and internal services that no DNS source knows about.\n\nTry it without `-jc` and katana lists the bundle but not what's inside.",
+  "learnMore": [
+    {
+      "label": "katana",
+      "href": "/tools/katana"
+    },
+    {
+      "label": "gau",
+      "href": "/tools/gau-getallurls"
+    }
+  ],
+  "world": "halcyon"
+}
