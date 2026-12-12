@@ -62,6 +62,12 @@ export interface WorldHttp {
    * tools do (Ollama: 11434). httpx finds it only with -ports; curl needs host:port.
    */
   port?: number;
+  /**
+   * The server answers every path with this same page and status, as many
+   * single-page apps and API gateways do. curl and ffuf get it for any path
+   * not in `paths`, so a fuzzer sees every word "exist".
+   */
+  catchAll?: boolean;
 }
 
 export interface WorldPort {
@@ -107,6 +113,33 @@ export interface WorldHost {
   links?: string[];
   /** URLs that appear only inside the page's JavaScript: katana lists them with -jc. */
   jsLinks?: string[];
+  /**
+   * A cloud storage bucket or container rather than a host under the root
+   * domain. Its name is the provider's endpoint, such as
+   * `acme-backups.s3.amazonaws.com`. cloud_enum finds it by keyword.
+   */
+  cloud?: WorldBucket;
+}
+
+export interface WorldBucket {
+  provider: "aws" | "azure" | "gcp";
+  /** "public": anyone can list it. "private": it exists but answers 403. */
+  access: "public" | "private";
+  /** Azure: the container inside the storage account that is open. */
+  container?: string;
+  /** Object keys anyone can list, when public. */
+  files?: string[];
+}
+
+/** One cloud account's assets, as cloudlist lists them through the provider's API. */
+export interface WorldCloudAccount {
+  provider: "aws" | "azure" | "gcp";
+  /** Account or project label, as provider-config.yaml names it. */
+  id: string;
+  /** DNS names the account holds (Route 53 records, load balancers…). */
+  hosts: string[];
+  /** Public addresses the account holds right now. */
+  ips: string[];
 }
 
 /** A credential committed to a public repository, as trufflehog reports it. */
@@ -141,6 +174,13 @@ export interface WorldProvider {
   name: string;
   type: "cdn" | "cloud" | "waf";
 }
+
+/**
+ * How a host was found: subfinder (passive), crt.sh (ct), reverse DNS (ptr),
+ * katana (crawl), trufflehog (leak), tlsx SANs (tls), gau (archive),
+ * cloud_enum (cloud), uncover (search) or cloudlist (inventory).
+ */
+export type DiscoveryRoute = "passive" | "ct" | "ptr" | "crawl" | "leak" | "tls" | "archive" | "cloud" | "search" | "inventory";
 
 export type TlsIssue = "expired" | "self-signed" | "mismatched";
 
@@ -193,6 +233,8 @@ export interface GameWorld {
   repos?: WorldRepo[];
   /** CDN, cloud and WAF ranges cdncheck recognises. */
   providers?: WorldProvider[];
+  /** The organisation's cloud accounts, readable by cloudlist with the audit role in provider-config.yaml. */
+  cloudAccounts?: WorldCloudAccount[];
   hosts: WorldHost[];
 }
 
@@ -203,7 +245,7 @@ export type ObjectiveGoal =
   /** `cat` the named file. */
   | { type: "read"; file: string }
   /** Every listed host is on the map. `via` restricts how it was found. */
-  | { type: "discover"; hosts: string[]; via?: "passive" | "ct" | "ptr" | "crawl" | "leak" | "tls" | "archive" }
+  | { type: "discover"; hosts: string[]; via?: DiscoveryRoute }
   /** httpx (or curl) has probed every listed host. */
   | { type: "probe"; hosts: string[] }
   /** dig or dnsx has resolved every listed host. */

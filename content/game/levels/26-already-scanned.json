@@ -1,0 +1,110 @@
+{
+  "slug": "already-scanned",
+  "number": 26,
+  "title": "Already Scanned",
+  "tagline": "Someone has already port-scanned the whole internet. Ask them what they saw.",
+  "briefing": "Some servers have no DNS name in any passive source and no certificate in CT logs, because their certificate is **self-signed** and self-signed certificates are never logged.\n\nBut search engines like Shodan and Censys scan every IPv4 address continuously and record each certificate they're shown. `uncover` queries them all at once. Search for certificates that name Larkspur's organisation, `ssl:\"Larkspur Health\"`, and you'll find servers without sending them a packet.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dig",
+    "curl",
+    "uncover"
+  ],
+  "unlocks": [
+    "uncover"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "search",
+      "text": "Find servers by their certificates",
+      "xp": 40,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "telemetry.larkspurhealth.example",
+          "mirth.larkspurhealth.example"
+        ],
+        "via": "search"
+      },
+      "hint": "uncover -q 'ssl:\"Larkspur Health\"' -e shodan,censys",
+      "command": "uncover -q 'ssl:\"Larkspur Health\"' -e shodan,censys"
+    },
+    {
+      "id": "probe",
+      "text": "Probe what the search engines found",
+      "xp": 30,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "telemetry.larkspurhealth.example",
+          "mirth.larkspurhealth.example"
+        ]
+      },
+      "hint": "-f host:port prints names with their ports, ready for httpx: uncover -q 'ssl:\"Larkspur Health\"' -e shodan,censys -f host:port -silent | httpx -sc -title -td",
+      "command": "uncover -q 'ssl:\"Larkspur Health\"' -e shodan,censys -f host:port -silent | httpx -sc -title -td"
+    },
+    {
+      "id": "calls",
+      "text": "Judge the servers",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Kibana 7 had no login unless someone turned it on. Mirth Connect 4.3.0 is old: check the version."
+    }
+  ],
+  "calls": [
+    {
+      "host": "telemetry.larkspurhealth.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Kibana 7.10.2 with no login. Before Elastic 8.0, security was off unless someone enabled it, so anyone can search Larkspur's application logs, which in telehealth means patient data."
+    },
+    {
+      "host": "mirth.larkspurhealth.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Mirth Connect 4.3.0, the engine that moves patient records between hospital systems. Versions before 4.4.1 are vulnerable to CVE-2023-43208: remote code execution without logging in, on CISA's Known Exploited Vulnerabilities list."
+    },
+    {
+      "host": "meet.larkspurhealth.example",
+      "verdict": "fine",
+      "after": "probe",
+      "xp": 20,
+      "why": "The video-appointment service, on a CA-issued certificate. Search engines found it too, but it's on the register and meant to be public."
+    }
+  ],
+  "startWith": [
+    "www.larkspurhealth.example",
+    "portal.larkspurhealth.example",
+    "api.larkspurhealth.example",
+    "sso.larkspurhealth.example",
+    "status.larkspurhealth.example",
+    "help.larkspurhealth.example",
+    "meet.larkspurhealth.example"
+  ],
+  "solution": [
+    "uncover -q 'ssl:\"Larkspur Health\"' -e shodan,censys",
+    "uncover -q 'ssl:\"Larkspur Health\"' -e shodan,censys -f host:port -silent | httpx -sc -title -td"
+  ],
+  "debrief": "Neither server was in passive DNS, CT logs or the asset register. Search engines found both, because they'd already connected and recorded the certificates.\n\nIt cuts both ways: **attackers run these exact queries**. If Shodan can see a service, assume someone malicious already has.",
+  "learnMore": [
+    {
+      "label": "uncover",
+      "href": "/tools/uncover"
+    },
+    {
+      "label": "Shodan",
+      "href": "/tools/shodan"
+    },
+    {
+      "label": "Censys",
+      "href": "/tools/censys"
+    }
+  ],
+  "world": "larkspur"
+}

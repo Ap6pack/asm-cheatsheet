@@ -107,7 +107,16 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
   c.arr(w, 'hosts').forEach((raw, i) => {
     const h = c.obj(raw, `hosts[${i}]`);
     const name = c.str(h, 'name', `hosts[${i}].`);
-    if (!ownedRoots.some((r) => name.endsWith(`.${r}`))) c.fail(`hosts[${i}].name "${name}" must be under ${ownedRoots.join(' or ')}`);
+    if (h.cloud !== undefined) {
+      const cloud = c.obj(h.cloud, `${name}.cloud`);
+      const suffix = { aws: '.s3.amazonaws.com', azure: '.blob.core.windows.net', gcp: '.storage.googleapis.com' }[cloud.provider as string];
+      if (!suffix) c.fail(`${name}.cloud.provider must be aws, azure or gcp`);
+      else if (!name.endsWith(suffix) || !/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(name.slice(0, -suffix.length))) c.fail(`${name}: a ${cloud.provider} bucket's name must be <bucket>${suffix}`);
+      if (cloud.access !== 'public' && cloud.access !== 'private') c.fail(`${name}.cloud.access must be public or private`);
+      if (cloud.files !== undefined) c.strArr(cloud, 'files', `${name}.cloud.`);
+      if (cloud.provider === 'azure' && cloud.access === 'public' && typeof cloud.container !== 'string') c.fail(`${name}.cloud.container must name the open container`);
+      if (!h.vendor) c.fail(`${name}: a bucket needs "vendor" (the cloud provider) so the scope guard refuses active scans of it`);
+    } else if (!ownedRoots.some((r) => name.endsWith(`.${r}`))) c.fail(`hosts[${i}].name "${name}" must be under ${ownedRoots.join(' or ')}`);
     if (names.has(name)) c.fail(`host "${name}" is listed twice`);
     names.add(name);
     const dns = c.obj(h.dns, `${name}.dns`);
@@ -122,6 +131,7 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
       if (http.port !== undefined && !(Number.isInteger(http.port) && (http.port as number) > 0 && (http.port as number) < 65536)) {
         c.fail(`${name}.http.port must be a port number`);
       }
+      if (http.catchAll !== undefined && typeof http.catchAll !== 'boolean') c.fail(`${name}.http.catchAll must be true or false`);
     }
     for (const key of ['links', 'jsLinks']) {
       if (h[key] === undefined) continue;
@@ -156,6 +166,16 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
       if (!/^https?:\/\//.test(url) || !underOwned(host)) c.fail(`archive: "${url}" must be an http(s) URL under ${ownedRoots.join(' or ')}`);
     }
   }
+  if (w.cloudAccounts !== undefined) {
+    c.arr(w, 'cloudAccounts').forEach((raw, i) => {
+      const where = `cloudAccounts[${i}]`;
+      const a = c.obj(raw, where);
+      if (!['aws', 'azure', 'gcp'].includes(a.provider as string)) c.fail(`${where}.provider must be aws, azure or gcp`);
+      c.str(a, 'id', `${where}.`);
+      for (const host of c.strArr(a, 'hosts', `${where}.`)) if (!names.has(host)) c.fail(`${where}.hosts: "${host}" isn't a host in this world`);
+      checkIps(c.strArr(a, 'ips', `${where}.`), `${where}.ips`);
+    });
+  }
   if (w.repos !== undefined) {
     c.arr(w, 'repos').forEach((raw, i) => {
       const where = `repos[${i}]`;
@@ -180,6 +200,7 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
   return data as GameWorld;
 }
 
+const VIAS = ['passive', 'ct', 'ptr', 'crawl', 'leak', 'tls', 'archive', 'cloud', 'search', 'inventory'];
 const GOALS = ['read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
 
 export function validateLevel(
@@ -253,7 +274,7 @@ export function validateLevel(
       if (!known && !id.includes(':')) c.fail(`${where}goal: host "${g.host}" has no finding "${id}"`);
     }
     if (g.type === 'fetch' && !c.str(g, 'path', `${where}goal.`).startsWith('/')) c.fail(`${where}goal.path must start with "/"`);
-    if (g.type === 'discover' && g.via !== undefined && !['passive', 'ct', 'ptr', 'crawl', 'leak', 'tls', 'archive'].includes(g.via)) c.fail(`${where}goal.via must be passive, ct, ptr, crawl, leak, tls or archive`);
+    if (g.type === 'discover' && g.via !== undefined && !VIAS.includes(g.via)) c.fail(`${where}goal.via must be one of ${VIAS.join(', ')}`);
     if (g.type === 'file') {
       c.str(g, 'name', `${where}goal.`);
       c.strArr(g, 'contains', `${where}goal.`);

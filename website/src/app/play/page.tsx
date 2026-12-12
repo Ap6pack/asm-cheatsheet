@@ -16,7 +16,7 @@ export default async function PlayPage() {
         <h1 className="text-3xl font-bold">Shadow Hunt</h1>
         <p className="mt-2 max-w-2xl text-[var(--muted-foreground)]">
           Map a company&apos;s attack surface by typing the same commands analysts use: subfinder, httpx, dig, nmap,
-          crt.sh, and later nuclei, anew, asnmap, mapcidr, alterx, katana, trufflehog, cdncheck, tlsx, gau, subzy and naabu. Every host you find lights up the map. Earn XP, stars and badges, collect tools, and finish by racing an
+          crt.sh, and later nuclei, anew, asnmap, mapcidr, alterx, katana, trufflehog, cdncheck, tlsx, gau, subzy, naabu, cloud_enum, uncover, ffuf and cloudlist. Every host you find lights up the map. Earn XP, stars and badges, collect tools, and finish by racing an
           attacker to the weak spots. It all runs in your browser against a fictional company, so nothing real is touched.
         </p>
       </div>

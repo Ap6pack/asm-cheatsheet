@@ -74,6 +74,9 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
     { tool: "tlsx", label: "Check certificate", cmd: `tlsx -u ${host} -san -expired -self-signed -mismatched`, done: tlsIssues !== undefined },
     { tool: "subzy", label: "Check for takeover", cmd: `subzy run --target ${host}`, done: takeovers.length > 0 },
     { tool: "naabu", label: "Scan ports", cmd: `naabu -host ${host} -ec`, done: scanned },
+    ...(h.http && !h.http.port && !h.vendor
+      ? [{ tool: "ffuf", label: "Fuzz paths", cmd: `ffuf -u ${h.http.scheme}://${host}/FUZZ -w common.txt -ac`, done: fetched.length > 0 }]
+      : []),
   ]
     .filter((a) => tools.includes(a.tool))
     .filter((a) => !(a.tool === "naabu" && tools.includes("nmap")));
@@ -93,6 +96,21 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
       </div>
 
       <dl className="mt-2 space-y-1 text-xs">
+        {h.cloud && (
+          <div>
+            <dt className="inline text-[var(--muted-foreground)]">Cloud storage: </dt>
+            <dd className="inline">
+              {h.cloud.access === "public" ? (
+                <span className="text-rose-600 dark:text-rose-400">anyone can list it</span>
+              ) : (
+                "exists, but access is denied"
+              )}
+              {h.cloud.access === "public" && (h.cloud.files?.length ?? 0) > 0 && (
+                <span className="block break-all font-mono text-[11px] text-[var(--muted-foreground)]">{h.cloud.files!.slice(0, 4).join(", ")}</span>
+              )}
+            </dd>
+          </div>
+        )}
         {resolved && (
           <div>
             <dt className="inline text-[var(--muted-foreground)]">DNS: </dt>

@@ -36,8 +36,30 @@ export function scopeText(world: GameWorld): string {
   return roots(world).join(" and ");
 }
 
+/**
+ * In scope: under an owned root domain, or one of the organisation's own
+ * cloud storage buckets.
+ */
 export function isUnderRoot(world: GameWorld, name: string): boolean {
-  return rootFor(world, name) !== undefined;
+  return rootFor(world, name) !== undefined || !!findHost(world, name)?.cloud;
+}
+
+const BUCKET_SUFFIX: Record<string, string> = {
+  aws: ".s3.amazonaws.com",
+  azure: ".blob.core.windows.net",
+  gcp: ".storage.googleapis.com",
+};
+
+/** The endpoint suffix each provider's buckets sit under. */
+export function bucketSuffix(provider: string): string {
+  return BUCKET_SUFFIX[provider];
+}
+
+/** "acme-logs.s3.amazonaws.com" → "s3:acme-logs", for map labels. Null for anything else. */
+export function bucketLabel(name: string): string | null {
+  const m = /^(.+)\.(s3\.amazonaws\.com|blob\.core\.windows\.net|storage\.googleapis\.com)$/.exec(name);
+  if (!m) return null;
+  return `${m[2].startsWith("s3") ? "s3" : m[2].startsWith("blob") ? "azure" : "gcs"}:${m[1]}`;
 }
 
 export function findHost(world: GameWorld, name: string): WorldHost | undefined {
@@ -83,10 +105,15 @@ export function resolve(world: GameWorld, name: string): Resolution {
   return { nxdomain: false, addresses: host.dns.a ?? [] };
 }
 
+/** Self-signed certificates never reach certificate-transparency logs. */
+export function inCtLogs(host: WorldHost): boolean {
+  return (host.certificates ?? []).some((c) => !c.selfSigned);
+}
+
 /** Names passive sources know about: CT logs plus passive DNS datasets. */
 export function passiveSubdomains(world: GameWorld, root = world.rootDomain): string[] {
   return world.hosts
-    .filter((h) => rootFor(world, h.name) === root && !h.ctOnly && (h.passiveDns || (h.certificates?.length ?? 0) > 0))
+    .filter((h) => rootFor(world, h.name) === root && !h.ctOnly && (h.passiveDns || inCtLogs(h)))
     .map((h) => h.name);
 }
 

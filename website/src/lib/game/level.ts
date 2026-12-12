@@ -1,6 +1,6 @@
 import { readFileLines } from "./shell/fs";
 import type { GameEvent, ShellState } from "./shell/types";
-import type { GameLevel, GameWorld, LevelCall, LevelObjective } from "./types";
+import type { DiscoveryRoute, GameLevel, GameWorld, LevelCall, LevelObjective } from "./types";
 import { findHost } from "./world";
 
 /**
@@ -21,6 +21,10 @@ export interface LevelRun {
   /** Found in certificate names (tlsx) and in web archives (gau). */
   tlsNames: string[];
   archived: string[];
+  /** Found by cloud_enum (buckets), uncover (search engines) and cloudlist (cloud inventory). */
+  clouds: string[];
+  searched: string[];
+  inventoried: string[];
   /** host → certificate issues tlsx found (empty when the certificate is fine). */
   tls: Record<string, string[]>;
   /** host → trufflehog detectors reported in repositories it serves. */
@@ -75,6 +79,9 @@ export function newRun(level: GameLevel): LevelRun {
     leaked: [],
     tlsNames: [],
     archived: [],
+    clouds: [],
+    searched: [],
+    inventoried: [],
     tls: {},
     secrets: {},
     verified: [],
@@ -110,7 +117,10 @@ export function isShadow(world: GameWorld, host: string): boolean {
 }
 
 /** Where each discovery route records the hosts it found. */
-const ROUTES: Record<"passive" | "ct" | "ptr" | "crawl" | "leak" | "tls" | "archive", (run: LevelRun) => string[]> = {
+const ROUTES: Record<DiscoveryRoute, (run: LevelRun) => string[]> = {
+  cloud: (r) => r.clouds,
+  search: (r) => r.searched,
+  inventory: (r) => r.inventoried,
   tls: (r) => r.tlsNames,
   archive: (r) => r.archived,
   passive: (r) => r.passive,
@@ -135,6 +145,9 @@ function cloneRun(run: LevelRun): LevelRun {
     leaked: [...run.leaked],
     tlsNames: [...run.tlsNames],
     archived: [...run.archived],
+    clouds: [...run.clouds],
+    searched: [...run.searched],
+    inventoried: [...run.inventoried],
     tls: Object.fromEntries(Object.entries(run.tls).map(([k, v]) => [k, [...v]])),
     secrets: Object.fromEntries(Object.entries(run.secrets).map(([k, v]) => [k, [...v]])),
     verified: [...run.verified],
@@ -418,7 +431,9 @@ export const RANKS = [
   { xp: 5200, title: "Head of Exposure" },
   { xp: 5900, title: "M&A Recon Lead" },
   { xp: 6600, title: "Exposure Director" },
-  { xp: 7300, title: "Attack Surface Legend" },
+  { xp: 7300, title: "Cloud Recon Lead" },
+  { xp: 8000, title: "Chief Exposure Officer" },
+  { xp: 8700, title: "Attack Surface Legend" },
 ] as const;
 
 export function rankFor(xp: number) {

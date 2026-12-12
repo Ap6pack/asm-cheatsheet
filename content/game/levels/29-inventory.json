@@ -1,0 +1,129 @@
+{
+  "slug": "inventory",
+  "number": 29,
+  "title": "Inventory",
+  "tagline": "Ask the cloud what it's running. Then ask DNS what it thinks.",
+  "briefing": "Everything so far looked from the outside. Larkspur has also granted a **read-only audit role**, configured in `provider-config.yaml`. `cloudlist` uses it to list what their AWS account actually holds: DNS records, servers, public IP addresses.\n\nThat's the source of truth. Two things to find: hosts nobody outside knows about, and DNS records pointing at **addresses the account no longer owns**.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dig",
+    "dnsx",
+    "anew",
+    "cdncheck",
+    "cloudlist"
+  ],
+  "unlocks": [
+    "cloudlist"
+  ],
+  "par": 3,
+  "objectives": [
+    {
+      "id": "inventory",
+      "text": "List the hosts in Larkspur's AWS account",
+      "xp": 30,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "reports-staging.larkspurhealth.example"
+        ],
+        "via": "inventory"
+      },
+      "hint": "cloudlist -pc provider-config.yaml -host -silent",
+      "command": "cloudlist -pc provider-config.yaml -host -silent"
+    },
+    {
+      "id": "probe",
+      "text": "Probe the account's hosts",
+      "xp": 20,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "reports-staging.larkspurhealth.example"
+        ]
+      },
+      "hint": "cloudlist -pc provider-config.yaml -host -silent | httpx -sc -title -td",
+      "command": "cloudlist -pc provider-config.yaml -host -silent | httpx -sc -title -td"
+    },
+    {
+      "id": "ips",
+      "text": "Save the account's public IPs",
+      "xp": 20,
+      "goal": {
+        "type": "file",
+        "name": "cloud-ips.txt",
+        "contains": [
+          "198.51.100.10",
+          "198.51.100.17"
+        ]
+      },
+      "hint": "cloudlist -pc provider-config.yaml -ip -silent > cloud-ips.txt",
+      "command": "cloudlist -pc provider-config.yaml -ip -silent > cloud-ips.txt"
+    },
+    {
+      "id": "diff",
+      "text": "Find DNS records pointing outside the account",
+      "xp": 40,
+      "goal": {
+        "type": "file",
+        "name": "unowned.txt",
+        "contains": [
+          "198.51.100.23"
+        ]
+      },
+      "hint": "anew prints only lines the file doesn't have yet: subfinder -d larkspurhealth.example -silent | dnsx -a -resp-only -silent | anew cloud-ips.txt > unowned.txt",
+      "command": "subfinder -d larkspurhealth.example -silent | dnsx -a -resp-only -silent | anew cloud-ips.txt > unowned.txt"
+    },
+    {
+      "id": "calls",
+      "text": "Judge what you found",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "CloudFront and the vendors' addresses are expected. One address is in AWS's range but not in Larkspur's account: cdncheck -i 198.51.100.23 -resp"
+    }
+  ],
+  "calls": [
+    {
+      "host": "reports-staging.larkspurhealth.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Metabase 0.46.2 on the internet. Versions before 0.46.6.1 are vulnerable to CVE-2023-38646, remote code execution before login. Staging or not, it reads the same databases."
+    },
+    {
+      "host": "billing.larkspurhealth.example",
+      "verdict": "finding",
+      "after": "resolve",
+      "xp": 50,
+      "why": "billing points at 198.51.100.23, an AWS address Larkspur released. Anyone who is allocated that address next receives billing.larkspurhealth.example's traffic, and can get a valid certificate for it. Delete the record."
+    }
+  ],
+  "startWith": [
+    "www.larkspurhealth.example",
+    "portal.larkspurhealth.example",
+    "api.larkspurhealth.example",
+    "sso.larkspurhealth.example",
+    "status.larkspurhealth.example",
+    "help.larkspurhealth.example",
+    "meet.larkspurhealth.example"
+  ],
+  "solution": [
+    "cloudlist -pc provider-config.yaml -host -silent | httpx -sc -title -td",
+    "cloudlist -pc provider-config.yaml -ip -silent > cloud-ips.txt",
+    "subfinder -d larkspurhealth.example -silent | dnsx -a -resp-only -silent | anew cloud-ips.txt > unowned.txt"
+  ],
+  "debrief": "Outside-in and inside-out tell you different things. The **inventory** showed a server no passive source knew. The **diff** between DNS and the inventory showed a record pointing at an address Larkspur gave back.\n\nDangling IP records are the cloud cousin of the subdomain takeovers you found in World 4: cloud addresses get recycled, and someone else gets yours.",
+  "learnMore": [
+    {
+      "label": "cloudlist",
+      "href": "/tools/cloudlist"
+    },
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    }
+  ],
+  "world": "larkspur"
+}

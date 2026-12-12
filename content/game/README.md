@@ -30,16 +30,18 @@ A world is everything the simulated tools can see.
 | `netblocks` | Optional address ranges the organisation owns: `{ asn, org, cidr }`. asnmap reports them, and hosts with an `a` record inside one answer reverse (PTR) lookups. `asn` must be a documentation ASN (AS64496 to AS64511, RFC 5398) and `cidr` must sit inside an RFC 5737 range, /16 to /32. |
 | `repos` | Optional public repositories trufflehog can scan: `{ url, host, secrets }`. `host` is the world host serving it and `url` must start with `https://<host>/`. Each secret is `{ detector, raw, verified, file, line, commit, email, timestamp, reveals? }`; `raw` must contain `EXAMPLE` so it can never be a real credential, and `reveals` names a host the secret points at (scanning puts it on the map). |
 | `archive` | Optional URLs that web archives remember, for `gau`. Each must be under an owned root. Hosts that appear only here are found `via: "archive"`. |
+| `cloudAccounts` | Optional cloud accounts cloudlist can read through a provider config: `{ provider: "aws" \| "azure" \| "gcp", id, hosts, ips }`. `hosts` must be world hosts; `ips` are the public addresses the account holds now, so a host whose address isn't listed points somewhere the organisation no longer owns. |
 | `providers` | Optional CDN, cloud and WAF ranges cdncheck recognises: `{ cidr, name, type: "cdn" \| "cloud" \| "waf" }`, inside the RFC 5737 ranges. |
 | `hosts` | See below. |
 
-Each host has a `name` under an owned root domain and a `dns` object (`a`,
+Each host has a `name` under an owned root domain (or, for a bucket, the provider's endpoint) and a `dns` object (`a`,
 `cname` with `targetA`, or `nxdomain: true`). Optional fields:
 
 - `passiveDns: true`: subfinder finds it even without a certificate.
 - `certificates`: `{ issued, issuer, names?, days?, org?, selfSigned? }`. These feed crt.sh, and subfinder too. The last one is the certificate the host serves, which tlsx reads: `names` are its SANs, `days` its lifetime (default 90), `org` its subject organisation, and `selfSigned` marks it self-signed. tlsx reports it expired once `issued + days` is before the world clock, and mismatched when no name covers the host.
 - `ctOnly: true`: only a live crt.sh query shows it (the certificate is too new for subfinder's datasets).
-- `http`: `{ scheme, status, title, tech?, server?, body?, port? }`, used by httpx and curl. With `port`, the service listens there instead of 80/443: httpx finds it only with `-ports`, and curl needs `host:port`.
+- `http`: `{ scheme, status, title, tech?, server?, body?, port?, catchAll? }`, used by httpx, curl and ffuf. With `port`, the service listens there instead of 80/443: httpx finds it only with `-ports`, and curl needs `host:port`. With `catchAll: true`, every path not in `paths` returns the root page with the same status, so ffuf needs `-ac` or `-fs` to see the real ones.
+- `cloud`: the host is a storage bucket, not a name under the root: `{ provider: "aws" \| "azure" \| "gcp", access: "public" \| "private", container?, files? }`. Its `name` must be `<bucket>.s3.amazonaws.com`, `<account>.blob.core.windows.net` or `<bucket>.storage.googleapis.com`, it needs a `vendor` (the provider), and cloud_enum finds it when a keyword is part of the bucket name. Azure needs `container` when public. Buckets count as in scope, but the scope guard still refuses active scans of them. A bucket that merely shares the keyword is a good "fine" call: ownership matters.
 - `links` and `jsLinks`: URLs the page links to, and URLs that appear only in its JavaScript. katana follows `links` within the root domain and lists `jsLinks` with `-jc`; in-scope hosts it finds go on the map.
 - `ports`: `{ port, service, serviceV?, version? }`, used by nmap. `serviceV` and `version` appear with `-sV`.
 - `vendor`: the third party that runs the host. **Required for any host with a CNAME.** The scope guard stops nmap and nuclei from scanning these hosts, and the learner loses a star.
@@ -76,13 +78,13 @@ Objective `goal` types:
 | `type` | Met when |
 |---|---|
 | `read` | The learner has `cat` the `file`. |
-| `discover` | Every one of `hosts` is on the map. `via: "passive"` (subfinder), `"ct"` (crt.sh), `"ptr"` (dnsx -ptr), `"crawl"` (katana), `"leak"` (a secret trufflehog found), `"tls"` (a SAN tlsx read) or `"archive"` (gau) restricts how it was found. |
+| `discover` | Every one of `hosts` is on the map. `via: "passive"` (subfinder), `"ct"` (crt.sh), `"ptr"` (dnsx -ptr), `"crawl"` (katana), `"leak"` (a secret trufflehog found), `"tls"` (a SAN tlsx read), `"archive"` (gau), `"cloud"` (cloud_enum), `"search"` (uncover) or `"inventory"` (cloudlist) restricts how it was found. |
 | `probe` | httpx or curl has requested every one of `hosts`. |
 | `resolve` | dig or dnsx has resolved every one of `hosts`. |
 | `scan` | nmap or naabu has scanned `host`. |
 | `pipeline` | The learner has piped one ASM tool into another. |
 | `vuln` | nuclei (or subzy, for `takeover:` ids) has reported template `id` on `host`. The `id` must be one of the host's `findings`, or a generic one with a `:` such as `tech-detect:nginx`. |
-| `fetch` | curl has fetched `path` from `host`. |
+| `fetch` | curl has fetched `path` from `host`, or ffuf found it. |
 | `tls` | tlsx has read `host`'s certificate. With `issue` (`expired`, `self-signed` or `mismatched`), tlsx must have reported that problem, which needs its matching flag. |
 | `secret` | trufflehog has reported a `detector` secret (such as `OpenAI`) in a repository `host` serves. |
 | `wildcard` | A lookup of a name that doesn't exist was answered by wildcard DNS. |
