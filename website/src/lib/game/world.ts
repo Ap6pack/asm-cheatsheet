@@ -205,3 +205,32 @@ export function ptrLookup(world: GameWorld, ip: string): string | null {
   if (!(world.netblocks ?? []).some((b) => inCidr(ip, b.cidr))) return null;
   return world.hosts.find((h) => !h.dns.nxdomain && h.dns.a?.includes(ip))?.name ?? null;
 }
+
+// ---- Timeline ----
+
+const views = new WeakMap<GameWorld, Map<number, GameWorld>>();
+
+/**
+ * The world as it stands on `day`: hosts that don't exist yet or are gone
+ * are left out, and each host's changes up to that day are applied. Day 0,
+ * or a world with no timeline, is the world itself.
+ */
+export function dayView(world: GameWorld, day: number): GameWorld {
+  if (!world.days && day === 0) return world;
+  const byDay = views.get(world) ?? new Map<number, GameWorld>();
+  views.set(world, byDay);
+  const cached = byDay.get(day);
+  if (cached) return cached;
+  const hosts = world.hosts
+    .filter((h) => (h.since ?? 0) <= day && (h.until === undefined || day < h.until))
+    .map((h) => {
+      const changes = (h.timeline ?? []).filter((c) => c.day <= day).sort((a, b) => a.day - b.day);
+      if (changes.length === 0) return h;
+      const next: WorldHost = { ...h };
+      for (const { day: _day, ...fields } of changes) Object.assign(next, fields);
+      return next;
+    });
+  const view = { ...world, hosts };
+  byDay.set(day, view);
+  return view;
+}

@@ -102,6 +102,7 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
       if (!parseCidr(cidr) || !DOC_RANGES.some((d) => inCidr(cidr.split('/')[0], d))) c.fail(`providers[${i}].cidr must be a CIDR inside the RFC 5737 ranges`);
     });
   }
+  if (w.days !== undefined && !(Number.isInteger(w.days) && (w.days as number) > 0 && (w.days as number) <= 14)) c.fail('"days" must be a whole number of days from 1 to 14');
   const SEVERITIES = ['info', 'low', 'medium', 'high', 'critical'];
   const names = new Set<string>();
   c.arr(w, 'hosts').forEach((raw, i) => {
@@ -157,6 +158,19 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
         if (typeof page.body !== 'string') c.fail(`${name}.paths["${p}"].body must be a string`);
       }
     }
+    for (const key of ['since', 'until']) {
+      if (h[key] === undefined) continue;
+      if (!Number.isInteger(h[key]) || (h[key] as number) < 0 || (h[key] as number) > ((w.days as number) ?? 0)) c.fail(`${name}.${key} must be a day within the world's "days"`);
+    }
+    if (h.timeline !== undefined) {
+      c.arr(h, 'timeline', `${name}.`).forEach((raw, j) => {
+        const t = c.obj(raw, `${name}.timeline[${j}]`);
+        const day = c.num(t, 'day', `${name}.timeline[${j}].`);
+        if (!Number.isInteger(day) || day < 1 || day > ((w.days as number) ?? 0)) c.fail(`${name}.timeline[${j}].day must be a day within the world's "days"`);
+        const extra = Object.keys(t).filter((k) => !['day', 'http', 'ports', 'findings', 'paths'].includes(k));
+        if (extra.length) c.fail(`${name}.timeline[${j}] can only change http, ports, findings or paths (not ${extra.join(', ')})`);
+      });
+    }
     if (h.takeover !== undefined && (!dns.cname || typeof h.takeover !== 'string')) c.fail(`${name}.takeover needs a CNAME (it names the service the dangling CNAME points at)`);
     if (dns.cname && !h.vendor) c.fail(`${name}: a host that CNAMEs to a third party needs "vendor" (the scope guard uses it)`);
   });
@@ -200,8 +214,8 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
   return data as GameWorld;
 }
 
-const VIAS = ['passive', 'ct', 'ptr', 'crawl', 'leak', 'tls', 'archive', 'cloud', 'search', 'inventory'];
-const GOALS = ['read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
+const VIAS = ['passive', 'ct', 'ptr', 'crawl', 'leak', 'tls', 'archive', 'cloud', 'search', 'inventory', 'brute'];
+const GOALS = ['alert', 'day', 'cron', 'read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
 
 export function validateLevel(
   data: unknown,
@@ -237,6 +251,9 @@ export function validateLevel(
     for (const f of c.strArr(l, 'writable')) if (!(f in levelFiles)) c.fail(`"writable": "${f}" must be one of the level's "files"`);
   }
   if (c.num(l, 'par') < 1) c.fail('"par" must be at least 1');
+  if (l.startDay !== undefined && !(Number.isInteger(l.startDay) && (l.startDay as number) >= 0 && (l.startDay as number) < (world.days ?? 0))) {
+    c.fail(`"startDay" must be a day before the end of the world's ${world.days ?? 0}-day timeline`);
+  }
   if (l.startWith !== undefined) c.strArr(l, 'startWith').forEach((h) => host(h, 'startWith'));
 
   const ids = new Set<string>();
@@ -280,6 +297,12 @@ export function validateLevel(
       c.strArr(g, 'contains', `${where}goal.`);
       if (g.excludes !== undefined) c.strArr(g, 'excludes', `${where}goal.`);
     }
+    if (g.type === 'alert') {
+      c.strArr(g, 'contains', `${where}goal.`);
+      if (g.excludes !== undefined) c.strArr(g, 'excludes', `${where}goal.`);
+    }
+    if ((g.type === 'day' || g.type === 'cron') && !world.days) c.fail(`${where}goal "${g.type}" needs a world with "days" (a timeline)`);
+    if (g.type === 'day' && !(Number.isInteger(g.day) && g.day > (l.startDay as number ?? 0) && g.day <= (world.days ?? 0))) c.fail(`${where}goal.day must be after the level's start day and within the world's ${world.days} days`);
     if (g.type === 'calls' && !Array.isArray(l.calls)) c.fail(`${where}goal "calls" needs a "calls" list`);
   });
 
@@ -297,10 +320,14 @@ export function validateLevel(
   if (l.race !== undefined) {
     const steps = c.arr(c.obj(l.race, '"race"'), 'steps', 'race.');
     let last = 0;
+    const byDay = steps.some((raw) => (raw as Obj).day !== undefined);
     steps.forEach((raw, i) => {
       const s = c.obj(raw, `race.steps[${i}]`);
-      const at = c.num(s, 'at', `race.steps[${i}].`);
-      if (at <= last) c.fail(`race.steps[${i}].at must be greater than the step before`);
+      // Steps land after a number of commands (at) or on a day of the timeline (day): one or the other for the whole race.
+      const at = c.num(s, byDay ? 'day' : 'at', `race.steps[${i}].`);
+      if (byDay && s.at !== undefined) c.fail(`race.steps[${i}]: use "at" or "day" for every step, not both`);
+      if (byDay && !world.days) c.fail(`race.steps[${i}].day needs a world with "days"`);
+      if (at <= last) c.fail(`race.steps[${i}] must land after the step before`);
       last = at;
       c.str(s, 'text', `race.steps[${i}].`);
       if (s.exploits !== undefined) host(c.str(s, 'exploits', `race.steps[${i}].`), `race.steps[${i}]`);

@@ -34,6 +34,7 @@ const K = "kestrelfreight.example";
 const H = "halcyonlabs.example";
 const T = "tidewell.example";
 const L = "larkspurhealth.example";
+const A = "ashgrove.example";
 const called = (c: AchievementContext, host: string, verdict: "finding" | "fine", root = D) =>
   c.run.calls[`${host}.${root}`]?.verdict === verdict;
 const won = (c: AchievementContext, slug: string) => c.level.slug === slug && c.status.complete;
@@ -84,6 +85,13 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "calibrated", title: "Calibrated", icon: "🎚️", xp: 20, description: "Filter a catch-all server's noise out of a fuzzing run.", check: (c) => won(c, "everything-is-200") },
   { id: "recycled", title: "Recycled", icon: "♻️", xp: 25, description: "Report a DNS record pointing at a cloud address your client gave back.", check: (c) => called(c, "billing", "finding", L) },
   { id: "storm-chaser", title: "Storm Chaser", icon: "⛈️", xp: 50, description: "Beat the crawler in Cloud Burst.", check: (c) => won(c, "cloud-burst") },
+  // World 6: Ashgrove.
+  { id: "lucky-guess", title: "Lucky Guess", icon: "🎲", xp: 20, description: "Find a host no passive source knows, by brute force.", check: (c) => c.run.bruted.length > 0 },
+  { id: "butler-did-it", title: "The Butler Did It", icon: "🤵", xp: 25, description: "Report an internet-facing Jenkins with a known exploited bug.", check: (c) => called(c, "jenkins", "finding", A) },
+  { id: "signal-not-noise", title: "Signal, Not Noise", icon: "📣", xp: 20, description: "Send an alert that holds only what's new.", check: (c) => won(c, "ping-me") },
+  { id: "night-shift", title: "Night Shift", icon: "🌙", xp: 25, description: "Wake up to an alert your cron job sent.", check: (c) => won(c, "set-and-forget") },
+  { id: "change-detector", title: "Change Detector", icon: "🔀", xp: 25, description: "Alert on a known host whose page changed.", check: (c) => c.run.alerts.some((b) => b.some((l) => l.includes("Index of /statements"))) },
+  { id: "week-on-call", title: "Week on Call", icon: "📟", xp: 50, description: "Beat the attacker through five mornings in On Call.", check: (c) => won(c, "on-call") },
 ];
 
 export function achievement(id: string): Achievement | undefined {

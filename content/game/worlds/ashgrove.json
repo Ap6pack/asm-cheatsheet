@@ -1,0 +1,407 @@
+{
+  "id": "ashgrove",
+  "order": 6,
+  "name": "Ashgrove Credit Union",
+  "tagline": "A fictional credit union that wants attack surface management running every day, not once a year. Your week starts now.",
+  "rootDomain": "ashgrove.example",
+  "fictional": true,
+  "clock": "2026-12-21T06:00:00Z",
+  "days": 5,
+  "apex": {
+    "a": [
+      "198.51.100.140"
+    ],
+    "mx": [
+      "10 mail.ashgrove.example"
+    ],
+    "txt": [
+      "v=spf1 mx include:_spf.google.com -all"
+    ],
+    "ns": [
+      "ns1.ashgrove.example",
+      "ns2.ashgrove.example"
+    ]
+  },
+  "providers": [
+    {
+      "cidr": "198.51.100.128/26",
+      "name": "cloudflare",
+      "type": "cdn"
+    }
+  ],
+  "files": {
+    "README.txt": "Ashgrove Credit Union (fictional): continuous attack surface monitoring\n\nAshgrove had an external pentest once a year. The board wants to know about\nexposures within a day, not within a year.\n\nYour job this week: build a pipeline that finds what's new or changed on\nashgrove.example, alerts the team in Slack, and runs every morning by itself.\nA good pipeline is quiet on a quiet day.\n\nTime passes here: sleep 1d moves the clock on to tomorrow morning.\n",
+    "scope.txt": "In scope:\n  ashgrove.example and all subdomains, active scanning included\n\nOut of scope:\n  Vendors: Atlassian Statuspage (status), Workday (careers), Unbounce (landing pages)\n\nAlerts go to Slack #asm-alerts (notify is already configured).\n",
+    "asset-register.csv": "hostname,owner,purpose\nwww.ashgrove.example,marketing,Website\nonline.ashgrove.example,digital,Online banking\napi.ashgrove.example,digital,Banking API\nvpn.ashgrove.example,it,Remote access VPN\nmail.ashgrove.example,it,Mail\nstatus.ashgrove.example,it,Status page\ncareers.ashgrove.example,hr,Careers (Workday)\nfiles.ashgrove.example,operations,Secure file transfer\n"
+  },
+  "hosts": [
+    {
+      "name": "www.ashgrove.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-11-14",
+          "issuer": "C=US, O=Google Trust Services, CN=WE1",
+          "names": [
+            "www.ashgrove.example",
+            "ashgrove.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.140"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Ashgrove Credit Union | Banking that knows you",
+        "tech": [
+          "Cloudflare",
+          "WordPress:6.7.1"
+        ],
+        "server": "cloudflare"
+      },
+      "ports": [
+        {
+          "port": 80,
+          "service": "http"
+        },
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "online.ashgrove.example",
+      "certificates": [
+        {
+          "issued": "2026-10-30",
+          "issuer": "C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+          "days": 397,
+          "org": "Ashgrove Credit Union"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.60"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Ashgrove Online Banking",
+        "tech": [
+          "Angular",
+          "Nginx:1.26.2"
+        ],
+        "server": "nginx"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "api.ashgrove.example",
+      "certificates": [
+        {
+          "issued": "2026-11-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.61"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 401,
+        "title": "401 Unauthorized",
+        "tech": [
+          "Nginx:1.26.2"
+        ],
+        "server": "nginx"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "vpn.ashgrove.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-09-02",
+          "issuer": "C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+          "days": 397,
+          "org": "Ashgrove Credit Union"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.62"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "GlobalProtect Portal",
+        "tech": [
+          "Palo Alto GlobalProtect"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "mail.ashgrove.example",
+      "passiveDns": true,
+      "dns": {
+        "a": [
+          "203.0.113.63"
+        ]
+      },
+      "ports": [
+        {
+          "port": 25,
+          "service": "smtp",
+          "version": "Postfix smtpd"
+        }
+      ]
+    },
+    {
+      "name": "status.ashgrove.example",
+      "certificates": [
+        {
+          "issued": "2026-10-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Atlassian Statuspage",
+      "dns": {
+        "cname": "ashgrove.statuspage.io",
+        "targetA": [
+          "192.0.2.180"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Ashgrove Credit Union Status",
+        "tech": [
+          "Atlassian Statuspage"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "careers.ashgrove.example",
+      "certificates": [
+        {
+          "issued": "2026-10-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Workday",
+      "dns": {
+        "cname": "ashgrove.wd1.myworkdayjobs.com",
+        "targetA": [
+          "192.0.2.181"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Careers at Ashgrove Credit Union",
+        "tech": [
+          "Workday"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "files.ashgrove.example",
+      "certificates": [
+        {
+          "issued": "2026-11-02",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.64"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Ashgrove Secure File Transfer",
+        "tech": [
+          "Apache HTTP Server:2.4.62"
+        ],
+        "server": "Apache/2.4.62 (Debian)"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ],
+      "timeline": [
+        {
+          "day": 4,
+          "http": {
+            "scheme": "https",
+            "status": 200,
+            "title": "Index of /statements",
+            "tech": [
+              "Apache HTTP Server:2.4.62"
+            ],
+            "server": "Apache/2.4.62 (Debian)",
+            "body": "<html>\n<head><title>Index of /statements</title></head>\n<body>\n<h1>Index of /statements</h1>\n<pre><a href=\"../\">../</a>\n<a href=\"2026-11-member-statements.zip\">2026-11-member-statements.zip</a>   24-Dec-2026 22:41   1.4G\n<a href=\"2026-12-member-statements.zip\">2026-12-member-statements.zip</a>   24-Dec-2026 22:58   1.5G\n</pre>\n</body>\n</html>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "jenkins.ashgrove.example",
+      "dns": {
+        "a": [
+          "203.0.113.65"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Dashboard [Jenkins]",
+        "tech": [
+          "Jenkins:2.426.1",
+          "Java"
+        ],
+        "server": "Jetty(10.0.18)"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "promo-2027.ashgrove.example",
+      "since": 1,
+      "certificates": [
+        {
+          "issued": "2026-12-22",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Unbounce",
+      "dns": {
+        "cname": "unbouncepages.com",
+        "targetA": [
+          "192.0.2.182"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Ashgrove: Save more in 2027",
+        "tech": [
+          "Unbounce"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "uat-online.ashgrove.example",
+      "since": 2,
+      "until": 5,
+      "certificates": [
+        {
+          "issued": "2026-12-23",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.66"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Ashgrove Online Banking [UAT] - test logins enabled",
+        "tech": [
+          "Angular",
+          "Spring Boot"
+        ],
+        "server": "nginx"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "grafana.ashgrove.example",
+      "since": 3,
+      "certificates": [
+        {
+          "issued": "2026-12-24",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.67"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Home - Dashboards - Grafana",
+        "tech": [
+          "Grafana:11.3.0"
+        ],
+        "server": "nginx"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    }
+  ]
+}

@@ -37,6 +37,8 @@ export type GameEvent =
   | { type: "secret"; host: string; detector: string; verified: boolean }
   | { type: "tls"; host: string; issues: string[] }
   | { type: "scope-block"; host: string }
+  /** notify sent these lines as alerts, in one batch. */
+  | { type: "notify"; lines: string[] }
   | { type: "pipeline"; tools: string[] }
   | { type: "easter-egg"; id: string };
 
@@ -53,6 +55,10 @@ export interface ShellState {
   scopeBlocks: string[];
   /** Tools this level allows, or null for every tool. */
   allowedTools: string[] | null;
+  /** Day of the world's timeline: `sleep 1d` adds one. */
+  day: number;
+  /** Installed cron entries, as `crontab -l` prints them. */
+  crontab: string[];
 }
 
 export interface ShellContext {
@@ -68,6 +74,13 @@ export interface ShellContext {
   commandLine: string;
   /** Events this command line produced; tools push onto it. */
   events: GameEvent[];
+  /**
+   * Run another command line in this same shell (for scripts and cron).
+   * Shares state and events with the caller.
+   */
+  run: (line: string) => { lines: OutputLine[]; exitCode: number };
+  /** How deeply scripts are nested, to stop a script calling itself forever. */
+  depth: number;
 }
 
 export type CommandHandler = (

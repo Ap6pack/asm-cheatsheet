@@ -1,0 +1,108 @@
+{
+  "slug": "set-and-forget",
+  "number": 34,
+  "title": "Set and Forget",
+  "tagline": "The best pipeline is the one that runs while you sleep.",
+  "briefing": "`cron` runs commands on a schedule. A crontab line has five time fields, then the command: `0 6 * * *` means 06:00 every day.\n\nThere's no editor here, so pipe the entry in: `echo \"0 6 * * * bash pipeline.sh\" | crontab -`. Check it with `crontab -l`, then go to bed.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dig",
+    "anew",
+    "notify",
+    "crontab"
+  ],
+  "unlocks": [
+    "crontab"
+  ],
+  "files": {
+    "known.txt": "api.ashgrove.example\nashgrove.example\ncareers.ashgrove.example\nfiles.ashgrove.example\njenkins.ashgrove.example\nmail.ashgrove.example\nonline.ashgrove.example\npromo-2027.ashgrove.example\nstatus.ashgrove.example\nuat-online.ashgrove.example\nvpn.ashgrove.example\nwww.ashgrove.example\n",
+    "pipeline.sh": "#!/bin/bash\n# Ashgrove ASM: find new names, probe them, alert Slack.\n# anew prints only names it hasn't seen, and adds them to known.txt.\nsubfinder -d ashgrove.example -silent | anew known.txt | httpx -silent -sc -title -td | notify -silent\n"
+  },
+  "writable": [
+    "known.txt"
+  ],
+  "startDay": 2,
+  "par": 2,
+  "objectives": [
+    {
+      "id": "cron",
+      "text": "Schedule the pipeline for 06:00 every day",
+      "xp": 30,
+      "goal": {
+        "type": "cron"
+      },
+      "hint": "echo \"0 6 * * * bash pipeline.sh\" | crontab -",
+      "command": "echo \"0 6 * * * bash pipeline.sh\" | crontab -"
+    },
+    {
+      "id": "tomorrow",
+      "text": "Sleep on it",
+      "xp": 10,
+      "goal": {
+        "type": "day",
+        "day": 3
+      },
+      "hint": "sleep 1d",
+      "command": "sleep 1d"
+    },
+    {
+      "id": "alert",
+      "text": "Wake up to an alert",
+      "xp": 40,
+      "goal": {
+        "type": "alert",
+        "contains": [
+          "grafana.ashgrove.example"
+        ]
+      },
+      "hint": "If cron is set up, sleep 1d is all it takes."
+    },
+    {
+      "id": "calls",
+      "text": "Judge it",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "The title is the dashboard home page, not a login page."
+    }
+  ],
+  "calls": [
+    {
+      "host": "grafana.ashgrove.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Grafana's home dashboard loads without a login: anonymous access is on. Dashboards show internal hostnames and metrics, and its data sources can query internal databases. Turn anonymous access off."
+    }
+  ],
+  "startWith": [
+    "www.ashgrove.example",
+    "online.ashgrove.example",
+    "api.ashgrove.example",
+    "vpn.ashgrove.example",
+    "mail.ashgrove.example",
+    "status.ashgrove.example",
+    "careers.ashgrove.example",
+    "files.ashgrove.example",
+    "promo-2027.ashgrove.example",
+    "uat-online.ashgrove.example"
+  ],
+  "solution": [
+    "echo \"0 6 * * * bash pipeline.sh\" | crontab -",
+    "sleep 1d"
+  ],
+  "debrief": "You found it before anyone asked, without typing a scan. That's the shift from **assessment** to **monitoring**.\n\nOne gap remains. Your pipeline only asks \"is this name new?\" What if a host you already know starts doing something dangerous?",
+  "learnMore": [
+    {
+      "label": "Workflows",
+      "href": "/workflows"
+    },
+    {
+      "label": "notify",
+      "href": "/tools/notify"
+    }
+  ],
+  "world": "ashgrove"
+}

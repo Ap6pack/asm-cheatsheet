@@ -1,4 +1,5 @@
 import type { GameWorld } from "../types";
+import { dayView } from "../world";
 import { cd, clear, date, env, exit, exportCmd, history, hostname, ls, pwd, rm, sudo, whoami } from "../tools/builtins";
 import { TOOL_CATALOG, toolCard } from "../tools/catalog";
 import { curl, jq, subfinder } from "../tools/discovery";
@@ -8,6 +9,7 @@ import { anew, asnmap, mapcidr, nuclei } from "../tools/infra";
 import { alterx, cdncheck, katana, trufflehog } from "../tools/appsec";
 import { gau, naabu, subzy, tlsx } from "../tools/expansion";
 import { cloudEnum, cloudlist, ffuf, uncover } from "../tools/cloud";
+import { bash, bbot, crontab, notify, sleep } from "../tools/automation";
 import { cat, cut, echo, grep, head, sort, tail, tee, uniq, wc } from "../tools/text";
 import { readFileLines, writeFileLines } from "./fs";
 import { parseCommandLine } from "./parse";
@@ -47,6 +49,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
   subfinder, httpx, dig, dnsx, nmap, curl, jq, anew, nuclei, asnmap, mapcidr,
   alterx, katana, trufflehog, cdncheck, tlsx, gau, subzy, naabu,
   cloud_enum: cloudEnum, uncover, ffuf, cloudlist,
+  bbot, notify, crontab, bash, sh: bash, sleep,
   cat, echo, grep, wc, sort, uniq, cut, head, tail, tee,
   ls, rm, clear, history, pwd, whoami, hostname, date, env, export: exportCmd,
   sudo, exit, cd, help: helpCmd, man: manCmd,
@@ -60,7 +63,8 @@ export function createShellState(
   world: GameWorld,
   allowedTools: string[] | null = null,
   extraFiles: Record<string, string> = {},
-  writable: string[] = []
+  writable: string[] = [],
+  startDay = 0
 ): ShellState {
   const files = { ...world.files, ...extraFiles };
   return {
@@ -71,6 +75,8 @@ export function createShellState(
     commandCount: 0,
     scopeBlocks: [],
     allowedTools,
+    day: startDay,
+    crontab: [],
   };
 }
 
@@ -91,6 +97,7 @@ function cloneState(s: ShellState): ShellState {
     history: [...s.history],
     scopeBlocks: [...s.scopeBlocks],
     allowedTools: s.allowedTools ? [...s.allowedTools] : null,
+    crontab: [...s.crontab],
   };
 }
 
@@ -123,7 +130,6 @@ export function runCommand(world: GameWorld, prev: ShellState, input: string): R
 
   state.history.push(trimmed);
   state.commandCount += 1;
-  const now = new Date(Date.parse(world.clock) + state.commandCount * 60_000);
 
   const egg = Object.keys(EGGS).find((k) => trimmed === k || trimmed.startsWith(`${k} `) || (k === "rm -rf" && trimmed.startsWith(k)));
   if (egg) {
@@ -131,6 +137,30 @@ export function runCommand(world: GameWorld, prev: ShellState, input: string): R
     return done([{ text: EGGS[egg], kind: "info" }], 0);
   }
 
+  const result = executeLine(world, state, trimmed, events, 0);
+  return done(result.lines, result.exitCode, result.clear);
+}
+
+/** The in-world time: the start clock, plus a day per `sleep 1d`, plus a minute per command. */
+export function worldNow(world: GameWorld, state: ShellState): Date {
+  return new Date(Date.parse(world.clock) + state.day * 86_400_000 + state.commandCount * 60_000);
+}
+
+const MAX_SCRIPT_DEPTH = 3;
+
+/**
+ * Parse and run one command line in `state`, which it changes in place.
+ * Tools see the world as it stands on the shell's current day. Scripts and
+ * cron jobs call back in here through `ctx.run`.
+ */
+function executeLine(
+  baseWorld: GameWorld,
+  state: ShellState,
+  trimmed: string,
+  events: GameEvent[],
+  depth: number
+): { lines: OutputLine[]; exitCode: number; clear: boolean } {
+  const done = (lines: OutputLine[], exitCode: number, clear = false) => ({ lines, exitCode, clear });
   const parsed = parseCommandLine(trimmed, state.env);
   if (!parsed.ok) return done([{ text: `bash: ${parsed.error}`, kind: "err" }], 2);
 
@@ -184,7 +214,8 @@ export function runCommand(world: GameWorld, prev: ShellState, input: string): R
     }
 
     let result: CommandResult;
-    const handler = COMMANDS[name];
+    // ./script.sh runs the script, as bash script.sh would.
+    const handler = name.startsWith("./") && name.length > 2 ? (a: string[], c: ShellContext) => bash([name.slice(2), ...a], c) : COMMANDS[name];
     if (!handler) {
       const close = Object.keys(COMMANDS).filter((c) => levenshtein(c, name) <= 2);
       result = fail(
@@ -195,13 +226,19 @@ export function runCommand(world: GameWorld, prev: ShellState, input: string): R
       result = fail(`${name}: 🔒 locked: not part of this level's toolkit. Type help to see what's available.`, 126, "info");
     } else {
       const ctx: ShellContext = {
-        world,
+        world: dayView(baseWorld, state.day),
         state,
         stdin,
         stdoutIsTerminal: last && !outFile,
-        now,
+        now: worldNow(baseWorld, state),
         commandLine: trimmed,
         events,
+        depth,
+        run: (line) => {
+          if (depth >= MAX_SCRIPT_DEPTH) return { lines: [{ text: "bash: scripts nested too deeply", kind: "err" }], exitCode: 1 };
+          const r = executeLine(baseWorld, state, line, events, depth + 1);
+          return { lines: r.lines, exitCode: r.exitCode };
+        },
       };
       result = handler(args, ctx);
       if (GATED.has(name)) toolsUsed.push(name);

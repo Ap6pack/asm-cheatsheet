@@ -206,6 +206,30 @@ export const TOOL_CATALOG: ToolCard[] = [
     example: "cloudlist -pc provider-config.yaml -silent",
     why: "Reads the inventory straight from AWS, Azure or GCP with read-only credentials: the source of truth to compare what's exposed against.",
   },
+  {
+    name: "bbot",
+    summary: "run many recon modules in one scan",
+    kind: "active",
+    noise: 2,
+    example: "bbot -t example.example -p subdomain-enum -rf passive -y",
+    why: "Chains dozens of modules (passive sources, brute-forcing, web probing) and feeds each result into the next. Presets pick the modules; -rf passive keeps it quiet.",
+  },
+  {
+    name: "notify",
+    summary: "send results to Slack, Teams or email",
+    kind: "utility",
+    noise: 0,
+    example: "... | anew known.txt | notify -silent",
+    why: "Turns a pipeline into alerts. Put anew in front of it so you only hear about what's new.",
+  },
+  {
+    name: "crontab",
+    summary: "schedule a command to run every day",
+    kind: "utility",
+    noise: 0,
+    example: "echo '0 6 * * * bash pipeline.sh' | crontab -",
+    why: "A pipeline nobody runs finds nothing. cron runs it while you sleep.",
+  },
   ...(
     [
       ["cat", "print files"],
@@ -224,6 +248,8 @@ export const TOOL_CATALOG: ToolCard[] = [
       ["history", "commands you've run"],
       ["help", "this list"],
       ["man", "how to use a tool"],
+      ["bash", "run a script (also sh, ./script.sh)"],
+      ["sleep", "wait; sleep 1d moves the world on a day"],
     ] as const
   ).map(
     ([name, summary]): ToolCard => ({

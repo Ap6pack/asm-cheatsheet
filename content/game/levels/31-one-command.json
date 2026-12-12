@@ -1,0 +1,99 @@
+{
+  "slug": "one-command",
+  "number": 31,
+  "title": "One Command",
+  "tagline": "Six tools, one scan. Then decide how loud you're allowed to be.",
+  "briefing": "Ashgrove Credit Union (fictional) wants attack surface monitoring every day, not a pentest once a year. Before anything can run daily, you need a baseline: every name they have.\n\n`bbot` runs dozens of modules in one scan and feeds each result into the next. **Presets** choose the modules: `subdomain-enum` finds names, `web-basic` probes them. `-rf passive` keeps only modules that never touch the target. Its output is tab-separated, so `grep` and `cut` turn it into a plain list.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dig",
+    "bbot"
+  ],
+  "unlocks": [
+    "bbot"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "passive",
+      "text": "Map Ashgrove with passive modules only",
+      "xp": 30,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "www.ashgrove.example",
+          "online.ashgrove.example",
+          "vpn.ashgrove.example",
+          "files.ashgrove.example"
+        ],
+        "via": "passive"
+      },
+      "hint": "bbot -t ashgrove.example -p subdomain-enum -rf passive -y",
+      "command": "bbot -t ashgrove.example -p subdomain-enum -rf passive -y"
+    },
+    {
+      "id": "brute",
+      "text": "Find the name no passive source knows",
+      "xp": 40,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "jenkins.ashgrove.example"
+        ],
+        "via": "brute"
+      },
+      "hint": "Drop -rf passive so the dnsbrute module runs, and add web-basic to probe: bbot -t ashgrove.example -p subdomain-enum web-basic -y",
+      "command": "bbot -t ashgrove.example -p subdomain-enum web-basic -y"
+    },
+    {
+      "id": "known",
+      "text": "Save the baseline to known.txt",
+      "xp": 30,
+      "goal": {
+        "type": "file",
+        "name": "known.txt",
+        "contains": [
+          "www.ashgrove.example",
+          "jenkins.ashgrove.example"
+        ]
+      },
+      "hint": "-s prints only events. Keep the DNS_NAME lines and cut the second column: bbot -t ashgrove.example -p subdomain-enum web-basic -y -s | grep DNS_NAME | cut -f2 | sort -u > known.txt",
+      "command": "bbot -t ashgrove.example -p subdomain-enum web-basic -y -s | grep DNS_NAME | cut -f2 | sort -u > known.txt"
+    },
+    {
+      "id": "calls",
+      "text": "Judge what the full scan found",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Check the Jenkins version."
+    }
+  ],
+  "calls": [
+    {
+      "host": "jenkins.ashgrove.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Jenkins 2.426.1 on the internet. Versions up to 2.441 (and LTS 2.426.2) are vulnerable to CVE-2024-23897, which lets attackers read files on the server, credentials included. It's on CISA's Known Exploited Vulnerabilities list."
+    }
+  ],
+  "solution": [
+    "bbot -t ashgrove.example -p subdomain-enum -rf passive -y",
+    "bbot -t ashgrove.example -p subdomain-enum web-basic -y -s | grep DNS_NAME | cut -f2 | sort -u > known.txt"
+  ],
+  "debrief": "Passive modules found eight names without sending Ashgrove a packet. The full scan found a ninth, `jenkins`, by guessing, and probed it.\n\nThat's the trade-off you'll make again and again: **passive is quiet but incomplete; active finds more but is noticed**. Now `known.txt` is your baseline. Tomorrow you only care about what's different.",
+  "learnMore": [
+    {
+      "label": "bbot",
+      "href": "/tools/bbot"
+    },
+    {
+      "label": "subfinder",
+      "href": "/tools/subfinder"
+    }
+  ],
+  "world": "ashgrove"
+}

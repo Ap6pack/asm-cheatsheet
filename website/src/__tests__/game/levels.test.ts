@@ -9,20 +9,27 @@ const levels = extractGameLevels(worlds);
 
 function play(level: GameLevel, commands: string[], answerCalls = true) {
   const world = worlds.find((w) => w.id === level.world)!;
-  let shell = createShellState(world, level.tools, level.files, level.writable);
+  let shell = createShellState(world, level.tools, level.files, level.writable, level.startDay);
   let run = newRun(level);
   const outputs: string[][] = [];
+  // Like a player, make each call as soon as its evidence is on the map.
+  const callWhatWeCan = () => {
+    for (const call of level.calls ?? []) {
+      if (run.calls[call.host]) continue;
+      const made = makeCall(level, run, call.host, call.verdict, shell);
+      if (made) run = made.run;
+    }
+  };
   for (const cmd of commands) {
     const res = runCommand(world, shell, cmd);
     shell = res.state;
     outputs.push(res.lines.map((l) => l.text));
     run = applyEvents(world, level, run, res.events, shell).run;
+    if (answerCalls) callWhatWeCan();
   }
   if (answerCalls) {
     for (const call of level.calls ?? []) {
-      const made = makeCall(level, run, call.host, call.verdict, shell);
-      expect(made, `call on ${call.host} should be available after the solution`).not.toBeNull();
-      run = made!.run;
+      expect(run.calls[call.host], `call on ${call.host} should be available by the end of the solution`).toBeDefined();
     }
   }
   return { run, shell, outputs };
@@ -31,7 +38,7 @@ function play(level: GameLevel, commands: string[], answerCalls = true) {
 describe('Shadow Hunt content', () => {
   it('loads every world and level', () => {
     expect(worlds.map((w) => w.id)).toContain('bramblebean');
-    expect(levels).toHaveLength(30);
+    expect(levels).toHaveLength(36);
   });
 
   for (const level of levels) {

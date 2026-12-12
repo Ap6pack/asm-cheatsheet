@@ -1,0 +1,167 @@
+{
+  "slug": "on-call",
+  "number": 36,
+  "title": "On Call",
+  "tagline": "Five mornings. Your pipeline. Their attackers.",
+  "briefing": "Start the week again, for real this time. An attacker watches Ashgrove too: new hosts in CT logs, pages that change. Each exposure gives them **one day**.\n\n`watch.sh` alerts on anything new *or* changed. Schedule it, then `sleep 1d` through the week. When an alert lands, judge it before you sleep again.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dig",
+    "anew",
+    "notify",
+    "crontab",
+    "bbot"
+  ],
+  "files": {
+    "known.txt": "api.ashgrove.example\nashgrove.example\ncareers.ashgrove.example\nfiles.ashgrove.example\njenkins.ashgrove.example\nmail.ashgrove.example\nonline.ashgrove.example\nstatus.ashgrove.example\nvpn.ashgrove.example\nwww.ashgrove.example\n",
+    "web-state.txt": "https://www.ashgrove.example [200] [Ashgrove Credit Union | Banking that knows you]\nhttps://online.ashgrove.example [200] [Ashgrove Online Banking]\nhttps://api.ashgrove.example [401] [401 Unauthorized]\nhttps://vpn.ashgrove.example [200] [GlobalProtect Portal]\nhttps://status.ashgrove.example [200] [Ashgrove Credit Union Status]\nhttps://careers.ashgrove.example [200] [Careers at Ashgrove Credit Union]\nhttps://files.ashgrove.example [200] [Ashgrove Secure File Transfer]\n",
+    "pipeline.sh": "#!/bin/bash\n# Ashgrove ASM: find new names, probe them, alert Slack.\n# anew prints only names it hasn't seen, and adds them to known.txt.\nsubfinder -d ashgrove.example -silent | anew known.txt | httpx -silent -sc -title -td | notify -silent\n",
+    "watch.sh": "#!/bin/bash\n# Ashgrove ASM, v2: alert on anything new OR changed.\n# Every host's status and title, compared with yesterday's. A new host is a new line;\n# a page that changed is a new line too.\nsubfinder -d ashgrove.example -silent | httpx -silent -sc -title | anew web-state.txt | notify -silent\n"
+  },
+  "writable": [
+    "known.txt",
+    "web-state.txt"
+  ],
+  "par": 6,
+  "objectives": [
+    {
+      "id": "cron",
+      "text": "Schedule watch.sh",
+      "xp": 20,
+      "goal": {
+        "type": "cron"
+      },
+      "hint": "echo \"0 6 * * * bash watch.sh\" | crontab -",
+      "command": "echo \"0 6 * * * bash watch.sh\" | crontab -"
+    },
+    {
+      "id": "uat",
+      "text": "Catch the test site",
+      "xp": 20,
+      "goal": {
+        "type": "alert",
+        "contains": [
+          "uat-online.ashgrove.example"
+        ]
+      },
+      "hint": "sleep 1d, and read each morning's alerts."
+    },
+    {
+      "id": "grafana",
+      "text": "Catch the open dashboard",
+      "xp": 20,
+      "goal": {
+        "type": "alert",
+        "contains": [
+          "grafana.ashgrove.example"
+        ]
+      },
+      "hint": "Keep sleeping, one day at a time."
+    },
+    {
+      "id": "files",
+      "text": "Catch the change",
+      "xp": 20,
+      "goal": {
+        "type": "alert",
+        "contains": [
+          "Index of /statements"
+        ]
+      },
+      "hint": "watch.sh compares every page with yesterday's."
+    },
+    {
+      "id": "calls",
+      "text": "Report each one before the attacker's next morning",
+      "xp": 60,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Judge each alert on the day it arrives."
+    }
+  ],
+  "calls": [
+    {
+      "host": "promo-2027.ashgrove.example",
+      "verdict": "fine",
+      "after": "probe",
+      "xp": 20,
+      "why": "The marketing landing page again. Not every alert is an incident."
+    },
+    {
+      "host": "uat-online.ashgrove.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Test banking with test logins, on the internet."
+    },
+    {
+      "host": "grafana.ashgrove.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Grafana with anonymous access."
+    },
+    {
+      "host": "files.ashgrove.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Member statements in a public directory listing."
+    }
+  ],
+  "race": {
+    "steps": [
+      {
+        "day": 1,
+        "text": "Attacker starts watching Ashgrove's certificates"
+      },
+      {
+        "day": 3,
+        "text": "Attacker tries test logins on uat-online…",
+        "exploits": "uat-online.ashgrove.example"
+      },
+      {
+        "day": 4,
+        "text": "Attacker browses Grafana's data sources…",
+        "exploits": "grafana.ashgrove.example"
+      },
+      {
+        "day": 5,
+        "text": "Attacker downloads /statements…",
+        "exploits": "files.ashgrove.example"
+      }
+    ]
+  },
+  "startWith": [
+    "www.ashgrove.example",
+    "online.ashgrove.example",
+    "api.ashgrove.example",
+    "vpn.ashgrove.example",
+    "mail.ashgrove.example",
+    "status.ashgrove.example",
+    "careers.ashgrove.example",
+    "files.ashgrove.example"
+  ],
+  "solution": [
+    "echo \"0 6 * * * bash watch.sh\" | crontab -",
+    "sleep 1d",
+    "sleep 1d",
+    "sleep 1d",
+    "sleep 1d",
+    "sleep 1d"
+  ],
+  "debrief": "Five mornings, four alerts, three real problems, each reported the day it appeared. That's continuous attack surface management: **a baseline, a schedule, alerts on what's new or changed, and a human who judges them fast**.\n\nSix worlds done. You started by typing `subfinder` at a coffee chain. Now you run the pipeline that runs itself.",
+  "learnMore": [
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    },
+    {
+      "label": "Integrating threat intel",
+      "href": "/guides/integrating_threat_intel"
+    }
+  ],
+  "world": "ashgrove"
+}
