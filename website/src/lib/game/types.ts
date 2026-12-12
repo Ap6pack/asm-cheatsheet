@@ -36,6 +36,11 @@ export interface WorldDns {
   mx?: string[];
   txt?: string[];
   ns?: string[];
+  /**
+   * Apex only: wildcard DNS. Every name under the root that isn't a real host
+   * resolves to these addresses and, if `http` is set, serves this page.
+   */
+  wildcard?: { a: string[]; http?: WorldHttp };
 }
 
 export interface WorldHttp {
@@ -80,11 +85,37 @@ export interface WorldHost {
    * picked it up: only a live crt.sh query shows the name.
    */
   ctOnly?: boolean;
+  /** What nuclei reports for this host, beyond the generic info templates. */
+  findings?: WorldFinding[];
+  /** Paths curl can fetch besides "/", e.g. "/.git/config". */
+  paths?: Record<string, { status: number; body: string; contentType?: string }>;
+}
+
+export type Severity = "info" | "low" | "medium" | "high" | "critical";
+
+export interface WorldFinding {
+  /** The nuclei template id, e.g. "CVE-2023-22527" or "git-config". */
+  id: string;
+  severity: Severity;
+  /** Path the template matched at. Omit for the host's root. */
+  path?: string;
+  tags: string[];
+}
+
+/** An address range the organisation owns, as asnmap reports it. */
+export interface WorldNetblock {
+  /** A documentation ASN (RFC 5398: AS64496–AS64511). */
+  asn: string;
+  org: string;
+  /** A CIDR inside the RFC 5737 ranges. */
+  cidr: string;
 }
 
 export interface GameWorld {
   /** Matches the filename in content/game/worlds/. */
   id: string;
+  /** Campaign order: World 1, World 2… */
+  order: number;
   name: string;
   tagline: string;
   /** Root domain. Must use a reserved TLD such as .example (RFC 2606). */
@@ -96,6 +127,8 @@ export interface GameWorld {
   files: Record<string, string>;
   /** DNS records for the root domain itself (MX, TXT, NS). */
   apex: WorldDns;
+  /** Address ranges the organisation owns. Hosts in them answer reverse (PTR) lookups. */
+  netblocks?: WorldNetblock[];
   hosts: WorldHost[];
 }
 
@@ -105,8 +138,8 @@ export interface GameWorld {
 export type ObjectiveGoal =
   /** `cat` the named file. */
   | { type: "read"; file: string }
-  /** Every listed host appears on the map (via subfinder or crt.sh). */
-  | { type: "discover"; hosts: string[]; via?: "passive" | "ct" }
+  /** Every listed host is on the map. `via` restricts how it was found. */
+  | { type: "discover"; hosts: string[]; via?: "passive" | "ct" | "ptr" }
   /** httpx (or curl) has probed every listed host. */
   | { type: "probe"; hosts: string[] }
   /** dig or dnsx has resolved every listed host. */
@@ -115,8 +148,17 @@ export type ObjectiveGoal =
   | { type: "scan"; host: string }
   /** Any pipe that chains two ASM tools. */
   | { type: "pipeline" }
-  /** A file the learner saved holds every listed line. */
-  | { type: "file"; name: string; contains: string[] }
+  /** nuclei has reported template `id` on `host`. */
+  | { type: "vuln"; host: string; id: string }
+  /** curl has fetched `path` from `host`. */
+  | { type: "fetch"; host: string; path: string }
+  /** A lookup of a name that doesn't exist came back from wildcard DNS. */
+  | { type: "wildcard" }
+  /**
+   * A file the learner saved holds every line in `contains`, and no line
+   * contains any string in `excludes`.
+   */
+  | { type: "file"; name: string; contains: string[]; excludes?: string[] }
   /** Every call in the level's `calls` list has been made. */
   | { type: "calls" };
 
@@ -139,7 +181,7 @@ export interface LevelCall {
   host: string;
   verdict: "finding" | "fine";
   /** What must have happened to the host before it can be judged. */
-  after: "discover" | "probe" | "resolve" | "scan";
+  after: "discover" | "probe" | "resolve" | "scan" | "vuln" | "fetch";
   /** Shown after the call, right or wrong. */
   why: string;
   xp: number;
@@ -168,8 +210,10 @@ export interface GameLevel {
   tools: string[];
   /** Tools this level adds to the collection. */
   unlocks?: string[];
-  /** Extra read-only files in the home directory, such as an earlier level's output. */
+  /** Extra files in the home directory, such as an earlier level's output. Read-only unless listed in `writable`. */
   files?: Record<string, string>;
+  /** Names in `files` the learner may change (for example, an inventory `anew` appends to). */
+  writable?: string[];
   /** Commands at or under this count earn the third star. */
   par: number;
   objectives: LevelObjective[];

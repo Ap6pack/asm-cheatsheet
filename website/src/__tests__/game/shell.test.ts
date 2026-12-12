@@ -5,7 +5,7 @@ import { applyEvents, levelStatus, makeCall, newRun, rankFor } from '../../lib/g
 import type { ShellState } from '../../lib/game/shell';
 
 const world = extractGameWorlds()[0];
-const levels = extractGameLevels([world]);
+const levels = extractGameLevels().filter((l) => l.world === world.id);
 
 function session(allowed: string[] | null = null) {
   let state: ShellState = createShellState(world, allowed);
@@ -124,7 +124,8 @@ describe('Shadow Hunt level rules', () => {
 
   it('ranks climb with XP', () => {
     expect(rankFor(0).title).toBe('Intern');
-    expect(rankFor(10_000).title).toBe('Shadow Hunter');
+    expect(rankFor(10_000).title).toBe('ASM Architect');
+    expect(rankFor(1600).title).toBe('Shadow Hunter');
     expect(rankFor(10_000).next).toBeNull();
   });
 });

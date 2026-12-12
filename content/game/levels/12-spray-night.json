@@ -1,0 +1,113 @@
+{
+  "slug": "spray-night",
+  "number": 12,
+  "title": "Spray Night",
+  "tagline": "A botnet is spraying exploits across the internet. Kestrel's range is next.",
+  "briefing": "Threat intel just pinged: a botnet is mass-exploiting **edge devices and Confluence**, range by range. It doesn't care about names; it scans addresses.\n\n**Every command you run gives it time for one move.** Map Kestrel's address space and report what it will hit before it gets there.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "anew",
+    "nuclei",
+    "asnmap",
+    "mapcidr",
+    "dnsx",
+    "dig",
+    "curl"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "map",
+      "text": "Map every host in Kestrel's range",
+      "xp": 40,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "legacy-vpn.kestrelfreight.example",
+          "kb-old.kestrelfreight.example",
+          "wiki.kestrelfreight.example"
+        ]
+      },
+      "hint": "The netblock pipeline from Off the Map: asnmap → mapcidr → dnsx -ptr → httpx",
+      "command": "asnmap -org \"Kestrel Freight\" -silent | mapcidr -silent | dnsx -ptr -resp-only -silent | httpx -sc -title -td"
+    },
+    {
+      "id": "calls",
+      "text": "Report the targets before the botnet lands",
+      "xp": 60,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Edge VPNs and old Confluence. Check the versions httpx shows."
+    }
+  ],
+  "calls": [
+    {
+      "host": "legacy-vpn.kestrelfreight.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Ivanti Connect Secure: the botnet's first target (CVE-2024-21887, KEV)."
+    },
+    {
+      "host": "kb-old.kestrelfreight.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Confluence 7.13.0: CVE-2022-26134, still sprayed years later."
+    },
+    {
+      "host": "wiki.kestrelfreight.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Confluence 8.5.1: CVE-2023-22527, exploited within days of disclosure."
+    },
+    {
+      "host": "grafana.kestrelfreight.example",
+      "verdict": "fine",
+      "after": "probe",
+      "xp": 20,
+      "why": "Current Grafana behind a login. Not on tonight's menu."
+    }
+  ],
+  "race": {
+    "steps": [
+      {
+        "at": 1,
+        "text": "Botnet scans 203.0.113.0/24 for open 443"
+      },
+      {
+        "at": 3,
+        "text": "Botnet fires the Ivanti exploit at 203.0.113.77…",
+        "exploits": "legacy-vpn.kestrelfreight.example"
+      },
+      {
+        "at": 5,
+        "text": "Botnet sends an OGNL payload to 203.0.113.78…",
+        "exploits": "kb-old.kestrelfreight.example"
+      },
+      {
+        "at": 7,
+        "text": "Botnet hits Confluence on 203.0.113.66…",
+        "exploits": "wiki.kestrelfreight.example"
+      }
+    ]
+  },
+  "solution": [
+    "asnmap -org \"Kestrel Freight\" -silent | mapcidr -silent | dnsx -ptr -resp-only -silent | httpx -sc -title -td"
+  ],
+  "debrief": "Attackers think in **addresses**, not asset registers. If it's in your range and answering, it's yours to defend, whether or not anyone remembers it.\n\nKestrel's shift is over. You've gone from mapping once to **watching continuously**: deltas, severity, ranges, proof and wildcards.",
+  "learnMore": [
+    {
+      "label": "Incident-replay labs",
+      "href": "/labs"
+    },
+    {
+      "label": "Threat intel guide",
+      "href": "/guides/integrating_threat_intel"
+    }
+  ],
+  "world": "kestrel"
+}

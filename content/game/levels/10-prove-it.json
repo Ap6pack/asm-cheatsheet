@@ -1,0 +1,97 @@
+{
+  "slug": "prove-it",
+  "number": 10,
+  "title": "Prove It",
+  "tagline": "A scanner says so. Go and look before you wake anyone up.",
+  "briefing": "Nuclei's medium and high results are in `findings.txt`. Before you escalate, **verify**: fetch the exact file the template matched and see what's really in it.\n\nScanners have false positives. A finding you've confirmed with your own request is one nobody can argue with.",
+  "tools": [
+    "httpx",
+    "nuclei",
+    "curl",
+    "dig"
+  ],
+  "files": {
+    "findings.txt": "[git-config] [http] [medium] https://dev-portal.kestrelfreight.example/.git/config\n[laravel-env] [http] [high] https://api.kestrelfreight.example/.env\n"
+  },
+  "par": 3,
+  "objectives": [
+    {
+      "id": "read",
+      "text": "Read the scanner's results",
+      "xp": 10,
+      "goal": {
+        "type": "read",
+        "file": "findings.txt"
+      },
+      "hint": "cat findings.txt",
+      "command": "cat findings.txt"
+    },
+    {
+      "id": "git",
+      "text": "Fetch the exposed git config",
+      "xp": 30,
+      "goal": {
+        "type": "fetch",
+        "host": "dev-portal.kestrelfreight.example",
+        "path": "/.git/config"
+      },
+      "hint": "curl -s https://dev-portal.kestrelfreight.example/.git/config",
+      "command": "curl -s https://dev-portal.kestrelfreight.example/.git/config"
+    },
+    {
+      "id": "env",
+      "text": "Fetch the exposed .env file",
+      "xp": 30,
+      "goal": {
+        "type": "fetch",
+        "host": "api.kestrelfreight.example",
+        "path": "/.env"
+      },
+      "hint": "curl -s https://api.kestrelfreight.example/.env",
+      "command": "curl -s https://api.kestrelfreight.example/.env"
+    },
+    {
+      "id": "calls",
+      "text": "Escalate what you confirmed",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Click dev-portal and api. Did you see credentials?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "dev-portal.kestrelfreight.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 40,
+      "why": "The remote URL has a username and password in it. Anyone can clone the source code with it. Remove .git from the web root and revoke the deploy-bot credential."
+    },
+    {
+      "host": "api.kestrelfreight.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 40,
+      "why": "Confirmed: the production database password is readable by anyone. Rotate it, then block dotfiles in Nginx."
+    }
+  ],
+  "startWith": [
+    "api.kestrelfreight.example",
+    "dev-portal.kestrelfreight.example",
+    "www.kestrelfreight.example"
+  ],
+  "solution": [
+    "cat findings.txt",
+    "curl -s https://dev-portal.kestrelfreight.example/.git/config",
+    "curl -s https://api.kestrelfreight.example/.env"
+  ],
+  "debrief": "**Verify, then escalate.** A confirmed finding with the evidence attached gets fixed tonight. A raw scanner line gets a ticket that sits for months.\n\nIn a real engagement you'd stop at proof: don't use leaked credentials, report them.",
+  "learnMore": [
+    {
+      "label": "Your first scan, triaged",
+      "href": "/labs/triage-first-scan"
+    }
+  ],
+  "world": "kestrel"
+}

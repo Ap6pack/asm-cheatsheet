@@ -40,12 +40,13 @@ export const httpx: CommandHandler = (args, ctx) => {
     const name = normaliseHostInput(raw);
     if (!isUnderRoot(world, name)) continue;
     const host = findHost(world, name);
-    if (!host || !host.http || resolve(world, name).nxdomain) continue;
-    ctx.events.push({ type: "probe", host: host.name });
-    const h = host.http;
+    const wild = !host && resolve(world, name).wildcard ? world.apex.wildcard?.http : undefined;
+    if (!wild && (!host || !host.http || resolve(world, name).nxdomain)) continue;
+    if (host) ctx.events.push({ type: "probe", host: host.name });
+    const h = wild ?? host!.http!;
     if (match && !match.includes(h.status)) continue;
     if (filter && filter.includes(h.status)) continue;
-    const parts = [`${h.scheme}://${host.name}`];
+    const parts = [`${h.scheme}://${name}`];
     if (parsed.flags.has("sc")) parts.push(`[${h.status}]`);
     if (parsed.flags.has("title")) parts.push(`[${h.title}]`);
     if (parsed.flags.has("server") && h.server) parts.push(`[${h.server}]`);

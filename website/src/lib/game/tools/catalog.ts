@@ -78,6 +78,38 @@ export const TOOL_CATALOG: ToolCard[] = [
     example: `jq -r '.[].name_value'`,
     why: "Turns a wall of JSON into the list of names you actually want.",
   },
+  {
+    name: "anew",
+    summary: "add only new lines to a file, and print them",
+    kind: "utility",
+    noise: 0,
+    example: "subfinder -d kestrelfreight.example -silent | anew known.txt",
+    why: "Change tracking in one word: run the same recon every day and see only what's new since yesterday.",
+  },
+  {
+    name: "nuclei",
+    summary: "scan hosts with vulnerability templates",
+    kind: "active",
+    noise: 2,
+    example: "nuclei -l live.txt -s critical,high",
+    why: "Thousands of community templates check for known CVEs, exposed files and misconfigurations. Filter by severity or the noise drowns the signal.",
+  },
+  {
+    name: "asnmap",
+    summary: "find the IP ranges an organisation owns",
+    kind: "passive",
+    noise: 0,
+    example: `asnmap -org "Kestrel Freight" -silent`,
+    why: "Registry data maps a company to its network ranges. Hosts there may have no public DNS name at all.",
+  },
+  {
+    name: "mapcidr",
+    summary: "expand an IP range into addresses",
+    kind: "utility",
+    noise: 0,
+    example: "mapcidr -cidr 203.0.113.64/27 -silent",
+    why: "Turns 203.0.113.64/27 into the 32 addresses inside it, ready for reverse DNS or a port scan.",
+  },
   ...(
     [
       ["cat", "print files"],

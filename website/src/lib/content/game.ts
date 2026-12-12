@@ -3,6 +3,7 @@ import path from 'path';
 import { getContentDir } from './extractors';
 import type { GameLevel, GameWorld, ObjectiveGoal } from '../game/types';
 import { TOOL_CATALOG } from '../game/tools/catalog';
+import { inCidr, parseCidr } from '../game/world';
 
 /**
  * Load and validate Shadow Hunt content: worlds (content/game/worlds/) and
@@ -42,6 +43,7 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
   const w = c.obj(data, 'world');
   const id = c.str(w, 'id');
   if (expectedId && id !== expectedId) c.fail(`"id" is "${id}" but the filename is "${expectedId}.json"`);
+  if (!Number.isInteger(w.order) || (w.order as number) < 1) c.fail('"order" must be a whole number from 1 (World 1, World 2…)');
   c.str(w, 'name');
   c.str(w, 'tagline');
   const root = c.str(w, 'rootDomain');
@@ -59,7 +61,27 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
       c.fail(`${where} must list documentation addresses (RFC 5737: 192.0.2.x, 198.51.100.x, 203.0.113.x)`);
     }
   };
-  checkIps(c.obj(w.apex, '"apex"').a, 'apex.a');
+  const apex = c.obj(w.apex, '"apex"');
+  checkIps(apex.a, 'apex.a');
+  if (apex.wildcard !== undefined) {
+    const wild = c.obj(apex.wildcard, 'apex.wildcard');
+    checkIps(wild.a, 'apex.wildcard.a');
+    if (!Array.isArray(wild.a) || wild.a.length === 0) c.fail('apex.wildcard.a must list at least one address');
+  }
+  const DOC_RANGES = ['192.0.2.0/24', '198.51.100.0/24', '203.0.113.0/24'];
+  if (w.netblocks !== undefined) {
+    c.arr(w, 'netblocks').forEach((raw, i) => {
+      const b = c.obj(raw, `netblocks[${i}]`);
+      const asn = c.str(b, 'asn', `netblocks[${i}].`);
+      const n = Number(/^AS(\d+)$/.exec(asn)?.[1]);
+      if (!(n >= 64496 && n <= 64511)) c.fail(`netblocks[${i}].asn must be a documentation ASN (RFC 5398: AS64496–AS64511)`);
+      c.str(b, 'org', `netblocks[${i}].`);
+      const cidr = c.str(b, 'cidr', `netblocks[${i}].`);
+      const range = parseCidr(cidr);
+      if (!range || !DOC_RANGES.some((d) => inCidr(cidr.split('/')[0], d))) c.fail(`netblocks[${i}].cidr must be a CIDR inside the RFC 5737 ranges`);
+    });
+  }
+  const SEVERITIES = ['info', 'low', 'medium', 'high', 'critical'];
   const names = new Set<string>();
   c.arr(w, 'hosts').forEach((raw, i) => {
     const h = c.obj(raw, `hosts[${i}]`);
@@ -77,12 +99,29 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
       c.num(http, 'status', `${name}.http.`);
       c.str(http, 'title', `${name}.http.`);
     }
+    if (h.findings !== undefined) {
+      c.arr(h, 'findings', `${name}.`).forEach((raw, j) => {
+        const f = c.obj(raw, `${name}.findings[${j}]`);
+        c.str(f, 'id', `${name}.findings[${j}].`);
+        if (!SEVERITIES.includes(f.severity as string)) c.fail(`${name}.findings[${j}].severity must be one of ${SEVERITIES.join(', ')}`);
+        c.strArr(f, 'tags', `${name}.findings[${j}].`);
+        if (!h.http) c.fail(`${name} has findings but no http service for nuclei to scan`);
+      });
+    }
+    if (h.paths !== undefined) {
+      for (const [p, raw] of Object.entries(c.obj(h.paths, `${name}.paths`))) {
+        if (!p.startsWith('/') || p === '/') c.fail(`${name}.paths: "${p}" must be a path other than "/"`);
+        const page = c.obj(raw, `${name}.paths["${p}"]`);
+        c.num(page, 'status', `${name}.paths["${p}"].`);
+        if (typeof page.body !== 'string') c.fail(`${name}.paths["${p}"].body must be a string`);
+      }
+    }
     if (dns.cname && !h.vendor) c.fail(`${name}: a host that CNAMEs to a third party needs "vendor" (the scope guard uses it)`);
   });
   return data as GameWorld;
 }
 
-const GOALS = ['read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls'];
+const GOALS = ['read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard'];
 
 export function validateLevel(
   data: unknown,
@@ -110,10 +149,12 @@ export function validateLevel(
   if (l.unlocks !== undefined) {
     for (const t of c.strArr(l, 'unlocks')) if (!tools.includes(t)) c.fail(`"unlocks": "${t}" must also be in "tools"`);
   }
-  if (l.files !== undefined) {
-    for (const [k, v] of Object.entries(c.obj(l.files, '"files"'))) {
-      if (typeof v !== 'string') c.fail(`files["${k}"] must be a string`);
-    }
+  const levelFiles = l.files === undefined ? {} : c.obj(l.files, '"files"');
+  for (const [k, v] of Object.entries(levelFiles)) {
+    if (typeof v !== 'string') c.fail(`files["${k}"] must be a string`);
+  }
+  if (l.writable !== undefined) {
+    for (const f of c.strArr(l, 'writable')) if (!(f in levelFiles)) c.fail(`"writable": "${f}" must be one of the level's "files"`);
   }
   if (c.num(l, 'par') < 1) c.fail('"par" must be at least 1');
   if (l.startWith !== undefined) c.strArr(l, 'startWith').forEach((h) => host(h, 'startWith'));
@@ -135,7 +176,19 @@ export function validateLevel(
     if (g.type === 'discover' || g.type === 'probe' || g.type === 'resolve') {
       c.strArr(g, 'hosts', `${where}goal.`).forEach((h) => host(h, `${where}goal`));
     }
-    if (g.type === 'scan') host(c.str(g, 'host', `${where}goal.`), `${where}goal`);
+    if (g.type === 'scan' || g.type === 'vuln' || g.type === 'fetch') host(c.str(g, 'host', `${where}goal.`), `${where}goal`);
+    if (g.type === 'vuln') {
+      const id = c.str(g, 'id', `${where}goal.`);
+      const known = world.hosts.find((h) => h.name === g.host)?.findings?.some((f) => f.id === id);
+      if (!known && !id.includes(':')) c.fail(`${where}goal: host "${g.host}" has no finding "${id}"`);
+    }
+    if (g.type === 'fetch' && !c.str(g, 'path', `${where}goal.`).startsWith('/')) c.fail(`${where}goal.path must start with "/"`);
+    if (g.type === 'discover' && g.via !== undefined && !['passive', 'ct', 'ptr'].includes(g.via)) c.fail(`${where}goal.via must be passive, ct or ptr`);
+    if (g.type === 'file') {
+      c.str(g, 'name', `${where}goal.`);
+      c.strArr(g, 'contains', `${where}goal.`);
+      if (g.excludes !== undefined) c.strArr(g, 'excludes', `${where}goal.`);
+    }
     if (g.type === 'calls' && !Array.isArray(l.calls)) c.fail(`${where}goal "calls" needs a "calls" list`);
   });
 
@@ -145,7 +198,7 @@ export function validateLevel(
     const k = c.obj(raw, `calls[${i}]`);
     host(c.str(k, 'host', where), `calls[${i}]`);
     if (k.verdict !== 'finding' && k.verdict !== 'fine') c.fail(`${where}verdict must be "finding" or "fine"`);
-    if (!['discover', 'probe', 'resolve', 'scan'].includes(k.after as string)) c.fail(`${where}after is invalid`);
+    if (!['discover', 'probe', 'resolve', 'scan', 'vuln', 'fetch'].includes(k.after as string)) c.fail(`${where}after is invalid`);
     c.str(k, 'why', where);
     c.num(k, 'xp', where);
   });
@@ -187,7 +240,8 @@ export function extractGameWorlds(): GameWorld[] {
     .readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
     .sort()
-    .map((f) => validateWorld(readJson(path.join(dir, f), `game/worlds/${f}`), `game/worlds/${f}`, f.replace(/\.json$/, '')));
+    .map((f) => validateWorld(readJson(path.join(dir, f), `game/worlds/${f}`), `game/worlds/${f}`, f.replace(/\.json$/, '')))
+    .sort((a, b) => a.order - b.order);
 }
 
 export function extractGameLevels(worlds: GameWorld[] = extractGameWorlds()): GameLevel[] {

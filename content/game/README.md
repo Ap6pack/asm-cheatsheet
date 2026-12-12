@@ -19,12 +19,14 @@ A world is everything the simulated tools can see.
 | Field | Notes |
 |---|---|
 | `id` | Matches the file name. |
+| `order` | Integer from 1: the world's place in the campaign. Levels keep one global numbering across worlds, and finishing a world's last level opens the next. |
 | `name`, `tagline` | Shown to the learner. |
 | `rootDomain` | Must end in `.example` (RFC 2606). |
 | `fictional` | Must be `true`. |
 | `clock` | ISO time the in-game clock starts at. Each command advances it one minute. |
 | `files` | The home directory: file name → contents. These files are read-only in the game. `asset-register.csv` is special: hosts not in its first column count as **shadow assets**. |
-| `apex` | DNS records for the root domain (`a`, `mx`, `txt`, `ns`). |
+| `apex` | DNS records for the root domain (`a`, `mx`, `txt`, `ns`). Optional `wildcard: { a, http? }`: every name under the root that isn't a host resolves to `a` and serves `http`, so brute-forced names all "exist". |
+| `netblocks` | Optional address ranges the organisation owns: `{ asn, org, cidr }`. asnmap reports them, and hosts with an `a` record inside one answer reverse (PTR) lookups. `asn` must be a documentation ASN (AS64496 to AS64511, RFC 5398) and `cidr` must sit inside an RFC 5737 range, /16 to /32. |
 | `hosts` | See below. |
 
 Each host has a `name` under the root domain and a `dns` object (`a`,
@@ -35,7 +37,9 @@ Each host has a `name` under the root domain and a `dns` object (`a`,
 - `ctOnly: true`: only a live crt.sh query shows it (the certificate is too new for subfinder's datasets).
 - `http`: `{ scheme, status, title, tech?, server?, body? }`, used by httpx and curl.
 - `ports`: `{ port, service, serviceV?, version? }`, used by nmap. `serviceV` and `version` appear with `-sV`.
-- `vendor`: the third party that runs the host. **Required for any host with a CNAME.** nmap's scope guard refuses to scan these hosts and the learner loses a star.
+- `vendor`: the third party that runs the host. **Required for any host with a CNAME.** The scope guard stops nmap and nuclei from scanning these hosts, and the learner loses a star.
+- `findings`: what nuclei reports beyond its generic info matches: `{ id, severity, path?, tags }`. `severity` is `info`, `low`, `medium`, `high` or `critical`. Needs `http`.
+- `paths`: extra paths curl can fetch, such as `"/.git/config": { status, body, contentType? }`. Any other path returns 404.
 
 All addresses must come from the documentation ranges (RFC 5737:
 `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`). Version numbers and
@@ -51,11 +55,12 @@ affected by CVE-2024-23897, which is in CISA's KEV catalogue.
 | `world` | A world `id`. |
 | `tools` | ASM tools the level allows. Shell utilities (cat, grep, sort…) are always available. |
 | `unlocks` | Tools this level adds to the learner's collection. Each must also be in `tools`. |
-| `files` | Extra read-only files, such as the `subs.txt` an earlier level produced. |
+| `files` | Extra files, such as the `subs.txt` an earlier level produced. Read-only unless listed in `writable`. |
+| `writable` | Names in `files` the learner may change, such as an inventory `anew` appends to. |
 | `startWith` | Hosts already on the map. |
 | `par` | Finishing in this many commands or fewer earns the third star. |
 | `objectives` | `{ id, text, xp, hint, command?, goal }`. `command` powers the hint's "Type it for me" button. |
-| `calls` | Hosts the learner must judge: `{ host, verdict: "finding" \| "fine", after, why, xp }`. The buttons appear once `after` (`discover`, `probe`, `resolve` or `scan`) has happened to the host. |
+| `calls` | Hosts the learner must judge: `{ host, verdict: "finding" \| "fine", after, why, xp }`. The buttons appear once `after` (`discover`, `probe`, `resolve`, `scan`, `vuln` for any nuclei match, or `fetch` for any curl of a non-root path) has happened to the host. |
 | `race` | Optional: `{ steps: [{ at, text, exploits? }] }`. A step happens once the learner has run `at` commands. If it `exploits` a host that hasn't been reported as a finding by then, the level is lost. |
 | `solution` | Commands that complete every objective. The tests run them and make every call, and expect three stars. |
 | `learnMore` | `{ label, href }`, internal paths only. |
@@ -65,12 +70,15 @@ Objective `goal` types:
 | `type` | Met when |
 |---|---|
 | `read` | The learner has `cat` the `file`. |
-| `discover` | Every one of `hosts` is on the map. `via: "passive"` (subfinder) or `"ct"` (crt.sh) restricts how it was found. |
+| `discover` | Every one of `hosts` is on the map. `via: "passive"` (subfinder), `"ct"` (crt.sh) or `"ptr"` (dnsx -ptr) restricts how it was found. |
 | `probe` | httpx or curl has requested every one of `hosts`. |
 | `resolve` | dig or dnsx has resolved every one of `hosts`. |
 | `scan` | nmap has scanned `host`. |
 | `pipeline` | The learner has piped one ASM tool into another. |
-| `file` | A file named `name` holds every line in `contains`. |
+| `vuln` | nuclei has reported template `id` on `host`. The `id` must be one of the host's `findings`, or a generic one with a `:` such as `tech-detect:nginx`. |
+| `fetch` | curl has fetched `path` from `host`. |
+| `wildcard` | A lookup of a name that doesn't exist was answered by wildcard DNS. |
+| `file` | A file named `name` holds every line in `contains`, and no line contains any string in `excludes`. |
 | `calls` | Every call in `calls` has been made. |
 
 ## Stars and XP

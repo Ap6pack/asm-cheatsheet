@@ -1,0 +1,125 @@
+{
+  "slug": "severity-matters",
+  "number": 8,
+  "title": "Severity Matters",
+  "tagline": "Thousands of templates, one shift. Filter for what can hurt.",
+  "briefing": "`live.txt` lists the hosts Kestrel runs on its own servers. Time for **nuclei**, a scanner that checks hosts against thousands of templates.\n\nRun it with no filter and you'll drown in `[info]` lines: tech fingerprints, missing headers. Useful one day, noise tonight. Use `-s critical,high` and save only what matters to `findings.txt`.\n\nnuclei is **active**: it sends real requests. That's why `live.txt` holds no vendor hosts.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "anew",
+    "nuclei",
+    "curl"
+  ],
+  "unlocks": [
+    "nuclei"
+  ],
+  "files": {
+    "live.txt": "www.kestrelfreight.example\ntrack.kestrelfreight.example\napi.kestrelfreight.example\nwiki.kestrelfreight.example\ndev-portal.kestrelfreight.example\ngrafana.kestrelfreight.example\ntracking-beta.kestrelfreight.example\n"
+  },
+  "par": 2,
+  "objectives": [
+    {
+      "id": "crit",
+      "text": "Find the critical Confluence bug on the wiki",
+      "xp": 40,
+      "goal": {
+        "type": "vuln",
+        "host": "wiki.kestrelfreight.example",
+        "id": "CVE-2023-22527"
+      },
+      "hint": "nuclei -l live.txt -s critical,high",
+      "command": "nuclei -l live.txt -s critical,high"
+    },
+    {
+      "id": "high",
+      "text": "Find the high-severity leak on the API",
+      "xp": 30,
+      "goal": {
+        "type": "vuln",
+        "host": "api.kestrelfreight.example",
+        "id": "laravel-env"
+      },
+      "hint": "The same scan reports it: nuclei -l live.txt -s critical,high"
+    },
+    {
+      "id": "save",
+      "text": "Save only critical and high findings to findings.txt",
+      "xp": 40,
+      "goal": {
+        "type": "file",
+        "name": "findings.txt",
+        "contains": [
+          "[CVE-2023-22527] [http] [critical] https://wiki.kestrelfreight.example/template/aui/text-inline.vm",
+          "[laravel-env] [http] [high] https://api.kestrelfreight.example/.env"
+        ],
+        "excludes": [
+          "[info]",
+          "[medium]"
+        ]
+      },
+      "hint": "nuclei -l live.txt -s critical,high -silent -o findings.txt",
+      "command": "nuclei -l live.txt -s critical,high -silent -o findings.txt"
+    },
+    {
+      "id": "calls",
+      "text": "Triage the results",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Click the hosts nuclei flagged. A critical with the kev tag is on CISA's list of bugs attackers already use."
+    }
+  ],
+  "calls": [
+    {
+      "host": "wiki.kestrelfreight.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "CVE-2023-22527: template injection in Confluence 8.5.1 gives unauthenticated remote code execution. It's on CISA's Known Exploited Vulnerabilities list. Patch to 8.5.4 or later tonight."
+    },
+    {
+      "host": "api.kestrelfreight.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "The Laravel .env file is served to anyone: database password, mail settings, app keys. Block dotfiles in Nginx and rotate every secret in it."
+    },
+    {
+      "host": "www.kestrelfreight.example",
+      "verdict": "fine",
+      "after": "probe",
+      "xp": 20,
+      "why": "Only [info] matches: technology fingerprints and a few missing headers. Worth a ticket one day, not a page at 2 a.m."
+    }
+  ],
+  "startWith": [
+    "www.kestrelfreight.example",
+    "track.kestrelfreight.example",
+    "api.kestrelfreight.example",
+    "portal.kestrelfreight.example",
+    "careers.kestrelfreight.example",
+    "status.kestrelfreight.example",
+    "wiki.kestrelfreight.example",
+    "dev-portal.kestrelfreight.example",
+    "grafana.kestrelfreight.example",
+    "tracking-beta.kestrelfreight.example",
+    "xmas-promo.kestrelfreight.example"
+  ],
+  "solution": [
+    "nuclei -l live.txt -s critical,high -silent -o findings.txt"
+  ],
+  "debrief": "Severity filters are how teams survive scanners. **Critical and high first**, and among those, anything tagged `kev`: CISA has evidence attackers exploit it.\n\nThe `[info]` and `[medium]` results aren't lies. They wait in a backlog, not in tonight's pager.",
+  "learnMore": [
+    {
+      "label": "nuclei",
+      "href": "/tools/nuclei"
+    },
+    {
+      "label": "Prioritising findings lab",
+      "href": "/labs/triage-prioritize-findings"
+    }
+  ],
+  "world": "kestrel"
+}

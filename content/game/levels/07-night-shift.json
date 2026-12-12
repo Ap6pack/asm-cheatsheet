@@ -1,0 +1,118 @@
+{
+  "slug": "night-shift",
+  "number": 7,
+  "title": "Night Shift",
+  "tagline": "Last week's list is stale already. Find only what's new.",
+  "briefing": "New client, new rhythm. Kestrel Freight (fictional) doesn't want a one-off map: they want to know **what changed since last night**.\n\n`known.txt` holds every name you found last week. Run discovery again, keep only the names that aren't on the list, and probe just those.\n\nYour new tool, `anew`, appends lines a file doesn't have yet *and prints only those*. That makes it the perfect filter in the middle of a pipe.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "anew",
+    "dig",
+    "curl"
+  ],
+  "unlocks": [
+    "anew"
+  ],
+  "files": {
+    "known.txt": "www.kestrelfreight.example\ntrack.kestrelfreight.example\napi.kestrelfreight.example\nportal.kestrelfreight.example\ncareers.kestrelfreight.example\nstatus.kestrelfreight.example\nwiki.kestrelfreight.example\ndev-portal.kestrelfreight.example\ngrafana.kestrelfreight.example\n"
+  },
+  "writable": [
+    "known.txt"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "read",
+      "text": "Look at last week's inventory",
+      "xp": 10,
+      "goal": {
+        "type": "read",
+        "file": "known.txt"
+      },
+      "hint": "cat known.txt",
+      "command": "cat known.txt"
+    },
+    {
+      "id": "delta",
+      "text": "Add tonight's new names to known.txt",
+      "xp": 40,
+      "goal": {
+        "type": "file",
+        "name": "known.txt",
+        "contains": [
+          "tracking-beta.kestrelfreight.example",
+          "xmas-promo.kestrelfreight.example"
+        ]
+      },
+      "hint": "Pipe subfinder into anew: subfinder -d kestrelfreight.example -silent | anew known.txt",
+      "command": "subfinder -d kestrelfreight.example -silent | anew known.txt"
+    },
+    {
+      "id": "probe",
+      "text": "Probe only the new hosts",
+      "xp": 30,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "tracking-beta.kestrelfreight.example",
+          "xmas-promo.kestrelfreight.example"
+        ]
+      },
+      "hint": "anew prints just the new lines, so put httpx after it: ... | anew known.txt | httpx -sc -title -td",
+      "command": "subfinder -d kestrelfreight.example -silent | anew known.txt | httpx -sc -title -td"
+    },
+    {
+      "id": "calls",
+      "text": "Judge what appeared overnight",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Click each new host. An 'Index of /' page lists files anyone can download."
+    }
+  ],
+  "calls": [
+    {
+      "host": "tracking-beta.kestrelfreight.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "A directory listing with a 412 MB database dump in it. A week-old beta should never serve its backups to the internet."
+    },
+    {
+      "host": "xmas-promo.kestrelfreight.example",
+      "verdict": "fine",
+      "after": "probe",
+      "xp": 20,
+      "why": "A seasonal campaign page on Netlify. New isn't the same as bad: note the owner (Marketing) and an end date, and move on."
+    }
+  ],
+  "startWith": [
+    "www.kestrelfreight.example",
+    "track.kestrelfreight.example",
+    "api.kestrelfreight.example",
+    "portal.kestrelfreight.example",
+    "careers.kestrelfreight.example",
+    "status.kestrelfreight.example",
+    "wiki.kestrelfreight.example",
+    "dev-portal.kestrelfreight.example",
+    "grafana.kestrelfreight.example"
+  ],
+  "solution": [
+    "cat known.txt",
+    "subfinder -d kestrelfreight.example -silent | anew known.txt | httpx -sc -title -td"
+  ],
+  "debrief": "That's **continuous** attack surface management in one line. Run it every night and you only ever look at the delta: a handful of names instead of thousands.\n\n`anew` (by tomnomnom) is how many real ASM setups work: discovery → `anew inventory.txt` → probe → alert. In real use you'd add `notify` to send the new lines to chat.",
+  "learnMore": [
+    {
+      "label": "Recon workflows",
+      "href": "/workflows"
+    },
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    }
+  ],
+  "world": "kestrel"
+}

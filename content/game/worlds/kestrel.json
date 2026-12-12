@@ -1,0 +1,591 @@
+{
+  "id": "kestrel",
+  "order": 2,
+  "name": "Kestrel Freight",
+  "tagline": "A fictional logistics company with partners, cloud vendors, an old data centre range and a wildcard DNS record.",
+  "rootDomain": "kestrelfreight.example",
+  "fictional": true,
+  "clock": "2026-12-10T21:30:00Z",
+  "files": {
+    "README.txt": "Night shift, analyst.\n\nYou're now on Kestrel Freight's own security team (Kestrel is fictional).\nThe client list is in asset-register.csv and the rules are in scope.txt.\n\nType help to see your tools.\n",
+    "asset-register.csv": "hostname,owner,environment,notes\nwww.kestrelfreight.example,Marketing,production,Main website (Cloudflare)\ntrack.kestrelfreight.example,Product,production,Parcel tracking app\napi.kestrelfreight.example,Platform,production,Partner API\nportal.kestrelfreight.example,IT,production,Staff sign-in (Okta)\ncareers.kestrelfreight.example,People,production,Jobs board (Greenhouse)\nstatus.kestrelfreight.example,Platform,production,Status page (Atlassian Statuspage)\n",
+    "scope.txt": "Authorised scope: Kestrel Freight continuous monitoring\n\nIN SCOPE\n  *.kestrelfreight.example: discovery, DNS, web requests\n  Kestrel's own address space (registered to KESTREL-FREIGHT, AS64500)\n  Active scanning (nmap, nuclei): ONLY hosts Kestrel runs itself\n\nOUT OF SCOPE for active scanning\n  Hosts that CNAME to a vendor: Okta, Greenhouse, Atlassian Statuspage, Netlify ...\n"
+  },
+  "apex": {
+    "mx": [
+      "1 smtp.google.com"
+    ],
+    "txt": [
+      "v=spf1 include:_spf.google.com ~all"
+    ],
+    "ns": [
+      "ns1.kestrelfreight.example",
+      "ns2.kestrelfreight.example"
+    ],
+    "a": [
+      "198.51.100.60"
+    ],
+    "wildcard": {
+      "a": [
+        "198.51.100.200"
+      ],
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Kestrel Freight | Parked",
+        "server": "nginx"
+      }
+    }
+  },
+  "netblocks": [
+    {
+      "asn": "AS64500",
+      "org": "KESTREL-FREIGHT",
+      "cidr": "203.0.113.64/27"
+    }
+  ],
+  "hosts": [
+    {
+      "name": "www.kestrelfreight.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-11-01",
+          "issuer": "C=US, O=Google Trust Services, CN=WE1",
+          "names": [
+            "www.kestrelfreight.example",
+            "kestrelfreight.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.60",
+          "198.51.100.61"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Kestrel Freight | Logistics that land",
+        "tech": [
+          "Cloudflare",
+          "Next.js",
+          "HSTS"
+        ],
+        "server": "cloudflare"
+      },
+      "ports": [
+        {
+          "port": 80,
+          "service": "http",
+          "version": "cloudflare"
+        },
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/https",
+          "version": "cloudflare"
+        }
+      ]
+    },
+    {
+      "name": "track.kestrelfreight.example",
+      "certificates": [
+        {
+          "issued": "2026-10-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.62"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Track a Parcel | Kestrel Freight",
+        "tech": [
+          "React",
+          "Nginx:1.26.2"
+        ],
+        "server": "nginx/1.26.2"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "nginx 1.26.2"
+        }
+      ]
+    },
+    {
+      "name": "api.kestrelfreight.example",
+      "certificates": [
+        {
+          "issued": "2026-10-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.68"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 401,
+        "title": "401 Unauthorized",
+        "tech": [
+          "Laravel",
+          "PHP:8.1.2",
+          "Nginx:1.18.0"
+        ],
+        "server": "nginx/1.18.0"
+      },
+      "findings": [
+        {
+          "id": "laravel-env",
+          "severity": "high",
+          "path": "/.env",
+          "tags": [
+            "config",
+            "exposure",
+            "laravel"
+          ]
+        }
+      ],
+      "paths": {
+        "/.env": {
+          "status": 200,
+          "contentType": "application/octet-stream",
+          "body": "APP_NAME=KestrelAPI\nAPP_ENV=production\nAPP_DEBUG=false\nAPP_URL=https://api.kestrelfreight.example\n\nDB_CONNECTION=mysql\nDB_HOST=10.20.0.15\nDB_PORT=3306\nDB_DATABASE=kestrel_prod\nDB_USERNAME=kestrel_api\nDB_PASSWORD=Kestrel-Prod-2026\n\nMAIL_MAILER=smtp\nMAIL_HOST=smtp.google.com"
+        }
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "nginx 1.18.0 (Ubuntu)"
+        }
+      ]
+    },
+    {
+      "name": "portal.kestrelfreight.example",
+      "certificates": [
+        {
+          "issued": "2026-11-15",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Okta",
+      "dns": {
+        "cname": "kestrelfreight.okta.com",
+        "targetA": [
+          "192.0.2.121"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Kestrel Freight - Sign In",
+        "tech": [
+          "Okta"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "careers.kestrelfreight.example",
+      "certificates": [
+        {
+          "issued": "2026-11-15",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Greenhouse",
+      "dns": {
+        "cname": "kestrelfreight.greenhouse.io",
+        "targetA": [
+          "192.0.2.122"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Jobs at Kestrel Freight",
+        "tech": [
+          "Greenhouse"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "status.kestrelfreight.example",
+      "certificates": [
+        {
+          "issued": "2026-11-15",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Atlassian Statuspage",
+      "dns": {
+        "cname": "kestrelfreight.statuspage.io",
+        "targetA": [
+          "192.0.2.123"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Kestrel Freight Status",
+        "tech": [
+          "Atlassian Statuspage"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "wiki.kestrelfreight.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-10-05",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.66"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Log In - Kestrel Wiki",
+        "tech": [
+          "Atlassian Confluence:8.5.1",
+          "Java"
+        ]
+      },
+      "findings": [
+        {
+          "id": "CVE-2023-22527",
+          "severity": "critical",
+          "path": "/template/aui/text-inline.vm",
+          "tags": [
+            "cve",
+            "confluence",
+            "rce",
+            "kev"
+          ]
+        }
+      ],
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "Apache Tomcat"
+        },
+        {
+          "port": 8090,
+          "service": "opsmessaging",
+          "serviceV": "http",
+          "version": "Apache Tomcat (language: en)"
+        }
+      ]
+    },
+    {
+      "name": "dev-portal.kestrelfreight.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-10-12",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.67"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Kestrel Developer Portal",
+        "tech": [
+          "Nginx:1.18.0",
+          "Vue.js"
+        ],
+        "server": "nginx/1.18.0"
+      },
+      "findings": [
+        {
+          "id": "git-config",
+          "severity": "medium",
+          "path": "/.git/config",
+          "tags": [
+            "config",
+            "git",
+            "exposure"
+          ]
+        }
+      ],
+      "paths": {
+        "/.git/config": {
+          "status": 200,
+          "body": "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n\tlogallrefupdates = true\n[remote \"origin\"]\n\turl = https://deploy-bot:Winter2026@git.internal.kestrelfreight.example/platform/dev-portal.git\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n[branch \"main\"]\n\tremote = origin\n\tmerge = refs/heads/main"
+        }
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "nginx 1.18.0 (Ubuntu)"
+        }
+      ]
+    },
+    {
+      "name": "grafana.kestrelfreight.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-11-02",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.69"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Grafana",
+        "tech": [
+          "Grafana:11.3.0"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "Grafana http"
+        }
+      ]
+    },
+    {
+      "name": "tracking-beta.kestrelfreight.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-12-08",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.71"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Index of /",
+        "tech": [
+          "Apache HTTP Server:2.4.52"
+        ],
+        "server": "Apache/2.4.52 (Ubuntu)",
+        "body": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 3.2 Final//EN\">\n<html>\n <head>\n  <title>Index of /</title>\n </head>\n <body>\n<h1>Index of /</h1>\n<pre>Name                          Last modified      Size\n<a href=\"app/\">app/</a>                          2026-12-08 14:02      -\n<a href=\"tracking_2026-12-01.sql.gz\">tracking_2026-12-01.sql.gz</a>    2026-12-01 03:00   412M\n</pre>\n</body></html>"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "Apache httpd 2.4.52 ((Ubuntu))"
+        }
+      ],
+      "findings": [
+        {
+          "id": "sql-dump",
+          "severity": "medium",
+          "path": "/tracking_2026-12-01.sql.gz",
+          "tags": [
+            "exposure",
+            "backup",
+            "sql"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "xmas-promo.kestrelfreight.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-12-08",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "Netlify",
+      "dns": {
+        "cname": "kestrel-xmas.netlify.app",
+        "targetA": [
+          "192.0.2.120"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Win a Year of Free Shipping | Kestrel Freight",
+        "tech": [
+          "Netlify"
+        ],
+        "server": "Netlify"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "legacy-vpn.kestrelfreight.example",
+      "dns": {
+        "a": [
+          "203.0.113.77"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Ivanti Connect Secure",
+        "tech": [
+          "Ivanti Connect Secure"
+        ]
+      },
+      "findings": [
+        {
+          "id": "CVE-2024-21887",
+          "severity": "critical",
+          "tags": [
+            "cve",
+            "ivanti",
+            "rce",
+            "kev"
+          ]
+        }
+      ],
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/https"
+        }
+      ]
+    },
+    {
+      "name": "kb-old.kestrelfreight.example",
+      "dns": {
+        "a": [
+          "203.0.113.78"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Log In - Kestrel Knowledge Base",
+        "tech": [
+          "Atlassian Confluence:7.13.0",
+          "Java"
+        ]
+      },
+      "findings": [
+        {
+          "id": "CVE-2022-26134",
+          "severity": "critical",
+          "tags": [
+            "cve",
+            "confluence",
+            "rce",
+            "ognl",
+            "kev"
+          ]
+        }
+      ],
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "Apache Tomcat"
+        }
+      ]
+    },
+    {
+      "name": "sftp.kestrelfreight.example",
+      "dns": {
+        "a": [
+          "198.51.100.40"
+        ]
+      },
+      "ports": [
+        {
+          "port": 22,
+          "service": "ssh",
+          "version": "OpenSSH 9.6p1 Ubuntu 3ubuntu13.5 (Ubuntu Linux; protocol 2.0)"
+        }
+      ]
+    },
+    {
+      "name": "edi.kestrelfreight.example",
+      "dns": {
+        "a": [
+          "198.51.100.41"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "AS2 Gateway | Partner Login",
+        "tech": [
+          "Java",
+          "Jetty:9.4.53"
+        ],
+        "server": "Jetty(9.4.53.v20231009)"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "serviceV": "ssl/http",
+          "version": "Jetty 9.4.53.v20231009"
+        }
+      ]
+    }
+  ]
+}

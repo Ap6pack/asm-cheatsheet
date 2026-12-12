@@ -38,6 +38,16 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 const short = (host: string, root: string) => host.replace(`.${root}`, "");
 
 /**
+ * A host's slot on the ellipse. Busy worlds stagger alternate hosts inward
+ * so neighbouring labels don't collide.
+ */
+function slot(i: number, n: number) {
+  const a = (-90 + (i * 360) / n) * (Math.PI / 180);
+  const k = n > 12 && i % 2 === 1 ? 0.8 : 1;
+  return { x: r2(CX + RX * k * Math.cos(a)), y: r2(CY + RY * k * Math.sin(a)), a, k };
+}
+
+/**
  * The attack surface as a constellation around the root domain. Every host in
  * the world has a slot from the start, shown as fog until a command reveals
  * it, so the learner can see how much is still hidden.
@@ -78,12 +88,10 @@ export function AttackMap({
         {/* Edges first, so nodes draw over them. */}
         {hosts.map((h, i) => {
           if (!run.revealed.includes(h.name)) return null;
-          const a = (-90 + (i * 360) / n) * (Math.PI / 180);
-          const x = r2(CX + RX * Math.cos(a));
-          const y = r2(CY + RY * Math.sin(a));
+          const { x, y, a, k } = slot(i, n);
           const resolvedCname = run.resolved.includes(h.name) && h.dns.cname;
-          const vx = r2(CX + RX * 1.32 * Math.cos(a));
-          const vy = r2(CY + RY * 1.38 * Math.sin(a));
+          const vx = r2(CX + RX * (k + 0.3) * Math.cos(a));
+          const vy = r2(CY + RY * (k + 0.36) * Math.sin(a));
           return (
             <g key={`edge-${h.name}`}>
               <line
@@ -136,7 +144,7 @@ export function AttackMap({
             x={CX}
             y={CY + 4}
             textAnchor="middle"
-            fontSize={11}
+            fontSize={Math.min(11, r2(68 / (world.rootDomain.split(".")[0].length * 0.6)))}
             className="fill-cyan-100 font-semibold"
           >
             {world.rootDomain.split(".")[0]}
@@ -144,9 +152,14 @@ export function AttackMap({
         </g>
 
         {hosts.map((h, i) => {
-          const a = (-90 + (i * 360) / n) * (Math.PI / 180);
-          const x = r2(CX + RX * Math.cos(a));
-          const y = r2(CY + RY * Math.sin(a));
+          const { x, y, a } = slot(i, n);
+          // Labels go above or below a node, except at the sides of a busy
+          // map, where the neighbours sit above and below: there they go beside it.
+          const side = n > 12 && Math.abs(Math.cos(a)) > 0.75 ? (Math.cos(a) > 0 ? 1 : -1) : 0;
+          const labelX = side ? x + side * 24 : x;
+          const labelY = side ? y + 4 : y + (y > CY ? 34 : -26);
+          const tagY = side ? y + 15 : y + (y > CY ? 46 : -38);
+          const anchor = side > 0 ? "start" : side < 0 ? "end" : "middle";
           const revealed = run.revealed.includes(h.name);
           if (!revealed) {
             return (
@@ -267,9 +280,9 @@ export function AttackMap({
                               : "•"}
                 </text>
                 <text
-                  x={x}
-                  y={y + (y > CY ? 34 : -26)}
-                  textAnchor="middle"
+                  x={labelX}
+                  y={labelY}
+                  textAnchor={anchor}
                   fontSize={11}
                   className={shadow ? "fill-purple-200" : "fill-slate-200"}
                   aria-hidden
@@ -278,9 +291,9 @@ export function AttackMap({
                 </text>
                 {shadow && (
                   <text
-                    x={x}
-                    y={y + (y > CY ? 46 : -38)}
-                    textAnchor="middle"
+                    x={labelX}
+                    y={tagY}
+                    textAnchor={anchor}
                     fontSize={8}
                     className="fill-purple-400 font-semibold tracking-wider"
                     aria-hidden

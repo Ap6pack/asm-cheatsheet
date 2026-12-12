@@ -1,7 +1,7 @@
 import { writeFileLines } from "../shell/fs";
 import { err, fail, info, type CommandHandler, type OutputLine } from "../shell/types";
 import type { GameWorld, WorldHost } from "../types";
-import { findHost, isUnderRoot, normaliseHostInput, passiveSubdomains, stableBetween, stableHash } from "../world";
+import { findHost, isUnderRoot, normaliseHostInput, passiveSubdomains, resolve, stableBetween, stableHash } from "../world";
 import { flagString, parseGoFlags } from "./args";
 
 /**
@@ -180,6 +180,13 @@ export const curl: CommandHandler = (args, ctx) => {
       stderr.push(info("sim: add &output=json to the URL to get JSON you can pipe into jq."));
       headers = ["content-type: text/html; charset=UTF-8"];
     }
+  } else if (!findHost(world, hostname) && resolve(world, hostname).wildcard && world.apex.wildcard?.http) {
+    // Wildcard DNS: the name "exists", and the catch-all server answers.
+    const page = world.apex.wildcard.http;
+    status = page.status;
+    body = (page.body ?? `<!doctype html>\n<html><head><title>${page.title}</title></head>\n<body><h1>${page.title}</h1></body></html>`).split("\n");
+    if (page.server) headers.push(`server: ${page.server}`);
+    headers.push("content-type: text/html; charset=utf-8");
   } else {
     const host = findHost(world, hostname);
     if (!host || host.dns.nxdomain || !isUnderRoot(world, hostname)) {
@@ -193,11 +200,17 @@ export const curl: CommandHandler = (args, ctx) => {
       return fail(`curl: (7) Failed to connect to ${hostname} port 443 after ${stableBetween(hostname, 20, 90)} ms: Couldn't connect to server`, 7);
     }
     ctx.events.push({ type: "probe", host: host.name });
+    const extra = host.paths?.[path];
+    if (path !== "/") ctx.events.push({ type: "fetch", host: host.name, path });
     if (scheme === "http" && host.http.scheme === "https") {
       status = 301;
       headers = [`location: https://${host.name}${path}`];
       body = ["<html><head><title>301 Moved Permanently</title></head><body>301 Moved Permanently</body></html>"];
-    } else if (path !== "/" && host.http.status === 200) {
+    } else if (extra) {
+      status = extra.status;
+      body = extra.body.split("\n");
+      headers.push(`content-type: ${extra.contentType ?? "text/plain"}`);
+    } else if (path !== "/") {
       status = 404;
       body = ["<html><head><title>404 Not Found</title></head><body><h1>Not Found</h1></body></html>"];
     } else {
@@ -205,7 +218,7 @@ export const curl: CommandHandler = (args, ctx) => {
       body = pageBody(host).split("\n");
     }
     if (host.http.server) headers.unshift(`server: ${host.http.server}`);
-    headers.push("content-type: text/html; charset=utf-8");
+    if (!extra) headers.push("content-type: text/html; charset=utf-8");
   }
 
   const statusLine = `HTTP/1.1 ${status} ${STATUS_TEXT[status] ?? ""}`.trim();
