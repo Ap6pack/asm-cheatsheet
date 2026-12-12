@@ -28,6 +28,8 @@ export const httpx: CommandHandler = (args, ctx) => {
   if ("error" in parsed) return fail(`[FTL] Could not read flags: ${parsed.error}`);
   const input = readTargets(ctx, { file: flagString(parsed, "l"), targets: flagString(parsed, "u") });
   if ("error" in input) return fail(`[FTL] Could not read input file: ${input.error}`);
+  // An empty pipe (nothing new today) is normal in a pipeline: exit quietly, as httpx does.
+  if (input.targets.length === 0 && ctx.stdin !== null && !flagString(parsed, "l") && !flagString(parsed, "u")) return { stdout: [], stderr: [], exitCode: 0 };
   if (input.targets.length === 0) {
     return fail("httpx needs targets: -l subs.txt, -u host, or pipe them in (subfinder ... | httpx)", 1, "info");
   }

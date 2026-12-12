@@ -32,7 +32,7 @@ own browser.
 
 | Area | What you get |
 |---|---|
-| **Shadow Hunt (game)** | Map a fictional company's attack surface by typing real recon commands into a simulated terminal. Earn XP, stars and badges, collect tool cards, and race an attacker to the weak spots. Five worlds of six short levels: World 2 adds nuclei, anew, asnmap and mapcidr, World 3 adds alterx, katana, trufflehog and cdncheck, World 4 adds tlsx, gau, subzy and naabu, and World 5 adds cloud_enum, uncover, ffuf and cloudlist. |
+| **Shadow Hunt (game)** | Map a fictional company's attack surface by typing real recon commands into a simulated terminal. Earn XP, stars and badges, collect tool cards, and race an attacker to the weak spots. Six worlds of six short levels: World 2 adds nuclei, anew, asnmap and mapcidr, World 3 adds alterx, katana, trufflehog and cdncheck, World 4 adds tlsx, gau, subzy and naabu, World 5 adds cloud_enum, uncover, ffuf and cloudlist, and World 6 adds bbot, notify and crontab, with days that pass. |
 | **Incident-replay labs** | Real intrusions rebuilt step by step from public sources: Capital One (2019), Codecov (2021), Zeabur and a frontier-lab agent intrusion (2026). You watch the attack, then place controls to break the chain. |
 | **Triage labs** | Realistic scanner, inventory and exploitation-feed output. You decide which findings matter and in what order. |
 | **Learning path** | 12 modules from fundamentals to running an enterprise programme, each ending in a knowledge check. |

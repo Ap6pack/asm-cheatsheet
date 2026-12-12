@@ -17,6 +17,8 @@ interface AttackMapProps {
   /** Host the attacker breached (race levels). */
   breached: string | null;
   reducedMotion: boolean;
+  /** The world as it stands today (day-based worlds); layout still uses `world`. */
+  today?: GameWorld;
 }
 
 const W = 640;
@@ -63,10 +65,14 @@ export function AttackMap({
   pendingCalls,
   breached,
   reducedMotion,
+  today,
 }: AttackMapProps) {
-  const hosts = world.hosts;
-  const n = hosts.length;
-  const hidden = hosts.filter((h) => !run.revealed.includes(h.name)).length;
+  // Lay out every host the world will ever have, so nodes keep their places as
+  // days pass; draw only those that exist today, or that the player found.
+  const n = world.hosts.length;
+  const present = new Set((today ?? world).hosts.map((h) => h.name));
+  const hosts = world.hosts.map((h, i) => ({ h, i })).filter(({ h }) => present.has(h.name) || run.revealed.includes(h.name));
+  const hidden = hosts.filter(({ h }) => !run.revealed.includes(h.name)).length;
 
   return (
     <div className="relative h-full w-full overflow-hidden rounded-lg border border-slate-700 bg-[radial-gradient(ellipse_at_center,#0f2a3a_0%,#0b1121_55%,#060912_100%)]">
@@ -89,7 +95,7 @@ export function AttackMap({
         </defs>
 
         {/* Edges first, so nodes draw over them. */}
-        {hosts.map((h, i) => {
+        {hosts.map(({ h, i }) => {
           if (!run.revealed.includes(h.name)) return null;
           const { x, y, a, k } = slot(i, n);
           const resolvedCname = run.resolved.includes(h.name) && h.dns.cname;
@@ -154,7 +160,7 @@ export function AttackMap({
           </text>
         </g>
 
-        {hosts.map((h, i) => {
+        {hosts.map(({ h, i }) => {
           const { x, y, a } = slot(i, n);
           // Labels go above or below a node, except at the sides of a busy
           // map, where the neighbours sit above and below: there they go beside it.

@@ -25,6 +25,7 @@ A world is everything the simulated tools can see.
 | `otherRoots` | Optional further root domains the organisation owns, such as a company it acquired: `[{ domain, apex }]`. Each `domain` ends in `.example` and `apex` has the same shape as `apex` below (without `wildcard`). Hosts may sit under any root, subfinder enumerates each, and every root counts as in scope. |
 | `fictional` | Must be `true`. |
 | `clock` | ISO time the in-game clock starts at. Each command advances it one minute. |
+| `days` | Optional, 1 to 14: the world runs over that many days after day 0. `sleep 1d` moves to the next morning (the clock jumps a day) and runs the learner's cron jobs. Hosts may use `since`, `until` and `timeline` (below). |
 | `files` | The home directory: file name → contents. These files are read-only in the game. `asset-register.csv` is special: hosts not in its first column count as **shadow assets**. |
 | `apex` | DNS records for the root domain (`a`, `mx`, `txt`, `ns`). Optional `wildcard: { a, http? }`: every name under the root that isn't a host resolves to `a` and serves `http`, so brute-forced names all "exist". |
 | `netblocks` | Optional address ranges the organisation owns: `{ asn, org, cidr }`. asnmap reports them, and hosts with an `a` record inside one answer reverse (PTR) lookups. `asn` must be a documentation ASN (AS64496 to AS64511, RFC 5398) and `cidr` must sit inside an RFC 5737 range, /16 to /32. |
@@ -40,6 +41,9 @@ Each host has a `name` under an owned root domain (or, for a bucket, the provide
 - `passiveDns: true`: subfinder finds it even without a certificate.
 - `certificates`: `{ issued, issuer, names?, days?, org?, selfSigned? }`. These feed crt.sh, and subfinder too. The last one is the certificate the host serves, which tlsx reads: `names` are its SANs, `days` its lifetime (default 90), `org` its subject organisation, and `selfSigned` marks it self-signed. tlsx reports it expired once `issued + days` is before the world clock, and mismatched when no name covers the host.
 - `ctOnly: true`: only a live crt.sh query shows it (the certificate is too new for subfinder's datasets).
+- `since` / `until`: in a world with `days`, the host exists from day `since` and is gone from day `until`.
+- `timeline`: `[{ day, http?, ports?, findings?, paths? }]`. From that day on, the given fields replace the host's own, so a known host can start serving something new.
+- A host with no passive DNS and no certificates is found only by brute force (bbot's `dnsbrute` module, `via: "brute"`), if its first label is in bbot's word list.
 - `http`: `{ scheme, status, title, tech?, server?, body?, port?, catchAll? }`, used by httpx, curl and ffuf. With `port`, the service listens there instead of 80/443: httpx finds it only with `-ports`, and curl needs `host:port`. With `catchAll: true`, every path not in `paths` returns the root page with the same status, so ffuf needs `-ac` or `-fs` to see the real ones.
 - `cloud`: the host is a storage bucket, not a name under the root: `{ provider: "aws" \| "azure" \| "gcp", access: "public" \| "private", container?, files? }`. Its `name` must be `<bucket>.s3.amazonaws.com`, `<account>.blob.core.windows.net` or `<bucket>.storage.googleapis.com`, it needs a `vendor` (the provider), and cloud_enum finds it when a keyword is part of the bucket name. Azure needs `container` when public. Buckets count as in scope, but the scope guard still refuses active scans of them. A bucket that merely shares the keyword is a good "fine" call: ownership matters.
 - `links` and `jsLinks`: URLs the page links to, and URLs that appear only in its JavaScript. katana follows `links` within the root domain and lists `jsLinks` with `-jc`; in-scope hosts it finds go on the map.
@@ -65,11 +69,12 @@ affected by CVE-2024-23897, which is in CISA's KEV catalogue.
 | `unlocks` | Tools this level adds to the learner's collection. Each must also be in `tools`. |
 | `files` | Extra files, such as the `subs.txt` an earlier level produced. Read-only unless listed in `writable`. |
 | `writable` | Names in `files` the learner may change, such as an inventory `anew` appends to. |
+| `startDay` | Optional, in a world with `days`: the day the level starts on. |
 | `startWith` | Hosts already on the map. |
 | `par` | Finishing in this many commands or fewer earns the third star. |
 | `objectives` | `{ id, text, xp, hint, command?, goal }`. `command` powers the hint's "Type it for me" button. |
 | `calls` | Hosts the learner must judge: `{ host, verdict: "finding" \| "fine", after, why, xp }`. The buttons appear once `after` (`discover`, `probe`, `resolve`, `scan`, `vuln` for any nuclei match, `fetch` for any curl of a non-root path, `secret` for any trufflehog result in a repository the host serves, or `tls` once tlsx has read its certificate) has happened to the host. |
-| `race` | Optional: `{ steps: [{ at, text, exploits? }] }`. A step happens once the learner has run `at` commands. If it `exploits` a host that hasn't been reported as a finding by then, the level is lost. |
+| `race` | Optional: `{ steps: [{ at, text, exploits? }] }`. A step happens once the learner has run `at` commands, or, if every step uses `day` instead (worlds with `days`), once the learner reaches that day. If it `exploits` a host that hasn't been reported as a finding by then, the level is lost. |
 | `solution` | Commands that complete every objective. The tests run them and make every call, and expect three stars. |
 | `learnMore` | `{ label, href }`, internal paths only. |
 
@@ -78,7 +83,7 @@ Objective `goal` types:
 | `type` | Met when |
 |---|---|
 | `read` | The learner has `cat` the `file`. |
-| `discover` | Every one of `hosts` is on the map. `via: "passive"` (subfinder), `"ct"` (crt.sh), `"ptr"` (dnsx -ptr), `"crawl"` (katana), `"leak"` (a secret trufflehog found), `"tls"` (a SAN tlsx read), `"archive"` (gau), `"cloud"` (cloud_enum), `"search"` (uncover) or `"inventory"` (cloudlist) restricts how it was found. |
+| `discover` | Every one of `hosts` is on the map. `via: "passive"` (subfinder), `"ct"` (crt.sh), `"ptr"` (dnsx -ptr), `"crawl"` (katana), `"leak"` (a secret trufflehog found), `"tls"` (a SAN tlsx read), `"archive"` (gau), `"cloud"` (cloud_enum), `"search"` (uncover), `"inventory"` (cloudlist) or `"brute"` (bbot's dnsbrute) restricts how it was found. |
 | `probe` | httpx or curl has requested every one of `hosts`. |
 | `resolve` | dig or dnsx has resolved every one of `hosts`. |
 | `scan` | nmap or naabu has scanned `host`. |
@@ -89,6 +94,9 @@ Objective `goal` types:
 | `secret` | trufflehog has reported a `detector` secret (such as `OpenAI`) in a repository `host` serves. |
 | `wildcard` | A lookup of a name that doesn't exist was answered by wildcard DNS. |
 | `file` | A file named `name` holds every line in `contains`, and no line contains any string in `excludes`. |
+| `alert` | One `notify` batch holds every string in `contains`, and none in `excludes`. |
+| `day` | The learner has reached `day` (worlds with `days`; after `startDay`). |
+| `cron` | The learner's crontab has a valid entry that runs a `.sh` script. |
 | `calls` | Every call in `calls` has been made. |
 
 ## Stars and XP

@@ -76,7 +76,9 @@ ranges it owns, CDN and cloud ranges, what a vulnerability scanner would
 report, links a crawler can follow, public repositories with (example-only)
 secrets, URLs web archives remember, further root domains it owns (such as an
 acquisition), cloud storage buckets and cloud-account inventories, and which
-hosts a vendor runs. Worlds are played in their `order`.
+hosts a vendor runs. A world can also last several **days**: hosts appear,
+disappear and change on given days, and `sleep 1d` moves the learner to the
+next morning, running any cron jobs they installed. Worlds are played in their `order`.
 A **level** names the tools it allows, its objectives, the hosts the learner
 must judge and, for each world's final level, the attacker's moves.
 
@@ -85,9 +87,12 @@ The game logic lives in `website/src/lib/game/`, outside React:
 - `shell/` parses a small subset of shell syntax (quotes, variables, pipes,
   redirects) and runs commands against a flat, in-memory home directory.
   `runCommand` is pure: it returns the new state rather than changing it.
+  Scripts (`bash`), cron jobs and `sleep` run further lines through the same
+  executor, up to three levels deep, and tools see the world as it stands on
+  the current day (`dayView` in `world.ts`).
 - `tools/` simulates each tool against the world, with output modelled on the
   real tool's. Commands also emit **events** (`discover`, `probe`, `resolve`,
-  `scan`, `vuln`, `fetch`, `wildcard`, `secret`, `tls`, `scope-block`, `pipeline`, ...).
+  `scan`, `vuln`, `fetch`, `wildcard`, `secret`, `tls`, `notify`, `scope-block`, `pipeline`, ...).
 - `level.ts` folds those events into a run: what the map shows, which
   objectives are met, calls, XP, stars and the race.
 

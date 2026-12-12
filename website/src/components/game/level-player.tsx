@@ -25,7 +25,7 @@ import { ACHIEVEMENTS, type Achievement } from "@/lib/game/achievements";
 import { toolCard } from "@/lib/game/tools/catalog";
 import { playSfx, type Sfx } from "@/lib/game/sound";
 import type { GameLevel, GameWorld } from "@/lib/game/types";
-import { roots } from "@/lib/game/world";
+import { dayView, findHost, roots } from "@/lib/game/world";
 import { track } from "@/lib/utils/track";
 import { Terminal, type TerminalEntry } from "./terminal";
 import { AttackMap } from "./attack-map";
@@ -88,7 +88,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
 
   const fresh = React.useCallback(
     () => ({
-      shell: createShellState(world, level.tools, level.files, level.writable),
+      shell: createShellState(world, level.tools, level.files, level.writable, level.startDay),
       run: newRun(level),
       entries: [
         {
@@ -217,6 +217,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
 
   const type = (text: string) => setDraft((d) => ({ text, nonce: (d?.nonce ?? 0) + 1 }));
 
+  const view = dayView(world, shell.day);
   const pendingCalls = (level.calls ?? []).filter((c) => !run.calls[c.host] && callAvailable(c, run)).map((c) => c.host);
   const completions = [
     ...Object.keys(COMMANDS),
@@ -265,6 +266,11 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
           <span className="whitespace-nowrap font-mono text-xs tabular-nums">{displayXp} XP</span>
         </div>
         <div className="flex items-center gap-3 text-sm">
+          {world.days ? (
+            <span className="font-mono tabular-nums" title="Days in this world: sleep 1d moves to tomorrow morning">
+              ☀ Day {shell.day}/{world.days}
+            </span>
+          ) : null}
           <span className="font-mono tabular-nums" title="Commands run / par for three stars">
             ⌨ {shell.commandCount}/{level.par}
           </span>
@@ -305,7 +311,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
             {race.breached
               ? `Breached: ${race.breached}`
               : race.next
-                ? `Next move after command ${race.next.at}: ${race.next.text.replace(/…$/, "")}`
+                ? `Next move ${race.next.day !== undefined ? `on day ${race.next.day}` : `after command ${race.next.at}`}: ${race.next.text.replace(/…$/, "")}`
                 : "The attacker is out of moves."}
           </p>
         </div>
@@ -316,6 +322,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
           <Toasts toasts={toasts} reducedMotion={reducedMotion} />
           <AttackMap
             world={world}
+            today={view}
             run={run}
             selected={selected}
             onSelect={setSelected}
@@ -372,7 +379,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
             </ul>
           </section>
           <HostPanel
-            world={world}
+            world={selected && !findHost(view, selected) ? world : view}
             level={level}
             run={run}
             host={selected}
@@ -435,7 +442,10 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
                   <Skull className="h-5 w-5 text-red-500" aria-hidden /> The attacker got there first
                 </DialogTitle>
                 <DialogDescription>
-                  They reached {race?.breached} before you reported it. Every command buys them a move: discover and probe in as few commands as you can, then make your calls.
+                  They reached {race?.breached} before you reported it.{" "}
+                  {level.race?.steps.some((s) => s.day !== undefined)
+                    ? "Each morning gives them a move: judge every alert on the day it arrives, before you sleep again."
+                    : "Every command buys them a move: discover and probe in as few commands as you can, then make your calls."}
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>

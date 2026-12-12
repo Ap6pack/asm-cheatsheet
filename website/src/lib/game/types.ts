@@ -119,6 +119,23 @@ export interface WorldHost {
    * `acme-backups.s3.amazonaws.com`. cloud_enum finds it by keyword.
    */
   cloud?: WorldBucket;
+  /** The host first exists on this day of the world's timeline (day 0 is the start). */
+  since?: number;
+  /** The host is gone (its DNS record deleted) from this day on. */
+  until?: number;
+  /**
+   * Changes that land on a given day, such as a page that starts listing a
+   * directory. Each replaces the named fields from its day on.
+   */
+  timeline?: WorldHostChange[];
+}
+
+export interface WorldHostChange {
+  day: number;
+  http?: WorldHttp;
+  ports?: WorldPort[];
+  findings?: WorldFinding[];
+  paths?: WorldHost["paths"];
 }
 
 export interface WorldBucket {
@@ -178,9 +195,10 @@ export interface WorldProvider {
 /**
  * How a host was found: subfinder (passive), crt.sh (ct), reverse DNS (ptr),
  * katana (crawl), trufflehog (leak), tlsx SANs (tls), gau (archive),
- * cloud_enum (cloud), uncover (search) or cloudlist (inventory).
+ * cloud_enum (cloud), uncover (search), cloudlist (inventory) or bbot's
+ * dnsbrute module (brute).
  */
-export type DiscoveryRoute = "passive" | "ct" | "ptr" | "crawl" | "leak" | "tls" | "archive" | "cloud" | "search" | "inventory";
+export type DiscoveryRoute = "passive" | "ct" | "ptr" | "crawl" | "leak" | "tls" | "archive" | "cloud" | "search" | "inventory" | "brute";
 
 export type TlsIssue = "expired" | "self-signed" | "mismatched";
 
@@ -233,6 +251,11 @@ export interface GameWorld {
   repos?: WorldRepo[];
   /** CDN, cloud and WAF ranges cdncheck recognises. */
   providers?: WorldProvider[];
+  /**
+   * How many days the world's timeline runs. With it, `sleep 1d` moves the
+   * clock forward a day, hosts appear and change, and cron jobs run.
+   */
+  days?: number;
   /** The organisation's cloud accounts, readable by cloudlist with the audit role in provider-config.yaml. */
   cloudAccounts?: WorldCloudAccount[];
   hosts: WorldHost[];
@@ -269,6 +292,15 @@ export type ObjectiveGoal =
    * contains any string in `excludes`.
    */
   | { type: "file"; name: string; contains: string[]; excludes?: string[] }
+  /**
+   * notify has sent one batch of alerts that, together, mention every string
+   * in `contains` and none in `excludes`.
+   */
+  | { type: "alert"; contains: string[]; excludes?: string[] }
+  /** The world's clock has reached `day`. */
+  | { type: "day"; day: number }
+  /** A cron job is installed that runs a script. */
+  | { type: "cron" }
   /** Every call in the level's `calls` list has been made. */
   | { type: "calls" };
 
@@ -300,7 +332,9 @@ export interface LevelCall {
 /** One move of the rival in a race level. */
 export interface AttackerStep {
   /** The attacker's move lands after this many of the learner's commands. */
-  at: number;
+  at?: number;
+  /** Or: the move lands when the world's clock reaches this day. */
+  day?: number;
   /** What the attacker is doing, as the ticker shows it. */
   text: string;
   /** The host this move exploits. If it's not reported by then, you lose. */
@@ -320,6 +354,8 @@ export interface GameLevel {
   tools: string[];
   /** Tools this level adds to the collection. */
   unlocks?: string[];
+  /** The day of the world's timeline the level starts on. Default 0. */
+  startDay?: number;
   /** Extra files in the home directory, such as an earlier level's output. Read-only unless listed in `writable`. */
   files?: Record<string, string>;
   /** Names in `files` the learner may change (for example, an inventory `anew` appends to). */

@@ -2,6 +2,7 @@ import { readFileLines } from "./shell/fs";
 import type { GameEvent, ShellState } from "./shell/types";
 import type { DiscoveryRoute, GameLevel, GameWorld, LevelCall, LevelObjective } from "./types";
 import { findHost } from "./world";
+import { cronCommand } from "./tools/automation";
 
 /**
  * The rules of a level, kept apart from React so they can be unit tested:
@@ -25,6 +26,11 @@ export interface LevelRun {
   clouds: string[];
   searched: string[];
   inventoried: string[];
+  bruted: string[];
+  /** Day of the world's timeline the shell is on. */
+  day: number;
+  /** Each batch of alerts notify sent, in order. */
+  alerts: string[][];
   /** host → certificate issues tlsx found (empty when the certificate is fine). */
   tls: Record<string, string[]>;
   /** host → trufflehog detectors reported in repositories it serves. */
@@ -44,7 +50,7 @@ export interface LevelRun {
   pipelines: number;
   scopeBlocks: string[];
   /** host → the call made and how many commands had run when it was made. */
-  calls: Record<string, { verdict: "finding" | "fine"; at: number }>;
+  calls: Record<string, { verdict: "finding" | "fine"; at: number; day: number }>;
   eggs: string[];
   commandCount: number;
   /** Objectives already rewarded, so XP is paid once. */
@@ -82,6 +88,9 @@ export function newRun(level: GameLevel): LevelRun {
     clouds: [],
     searched: [],
     inventoried: [],
+    bruted: [],
+    day: level.startDay ?? 0,
+    alerts: [],
     tls: {},
     secrets: {},
     verified: [],
@@ -121,6 +130,7 @@ const ROUTES: Record<DiscoveryRoute, (run: LevelRun) => string[]> = {
   cloud: (r) => r.clouds,
   search: (r) => r.searched,
   inventory: (r) => r.inventoried,
+  brute: (r) => r.bruted,
   tls: (r) => r.tlsNames,
   archive: (r) => r.archived,
   passive: (r) => r.passive,
@@ -148,6 +158,8 @@ function cloneRun(run: LevelRun): LevelRun {
     clouds: [...run.clouds],
     searched: [...run.searched],
     inventoried: [...run.inventoried],
+    bruted: [...run.bruted],
+    alerts: run.alerts.map((a) => [...a]),
     tls: Object.fromEntries(Object.entries(run.tls).map(([k, v]) => [k, [...v]])),
     secrets: Object.fromEntries(Object.entries(run.secrets).map(([k, v]) => [k, [...v]])),
     verified: [...run.verified],
@@ -177,6 +189,7 @@ export function applyEvents(
 ): { run: LevelRun; rewards: Reward[] } {
   const run = cloneRun(prev);
   run.commandCount = shell.commandCount;
+  run.day = shell.day;
   const rewards: Reward[] = [];
 
   const reveal = (hosts: string[]) => {
@@ -229,6 +242,9 @@ export function applyEvents(
         reveal([e.host]);
         run.secrets[e.host] = [...new Set([...(run.secrets[e.host] ?? []), e.detector])];
         if (e.verified) addUnique(run.verified, [`${e.host} ${e.detector}`]);
+        break;
+      case "notify":
+        run.alerts.push([...e.lines]);
         break;
       case "scope-block":
         run.scopeBlocks.push(e.host);
@@ -302,6 +318,14 @@ export function objectiveMet(
       const lines = read.lines.map((l) => l.trim());
       return hasAll(lines, g.contains) && !(g.excludes ?? []).some((x) => lines.some((l) => l.includes(x)));
     }
+    case "alert":
+      return run.alerts.some(
+        (batch) => g.contains.every((x) => batch.some((l) => l.includes(x))) && !(g.excludes ?? []).some((x) => batch.some((l) => l.includes(x)))
+      );
+    case "day":
+      return run.day >= g.day;
+    case "cron":
+      return !!shell && shell.crontab.some((l) => /\.sh\b/.test(cronCommand(l) ?? ""));
     case "calls":
       return (level.calls ?? []).every((c) => run.calls[c.host] !== undefined);
   }
@@ -339,7 +363,7 @@ export function makeCall(
   const call = level.calls?.find((c) => c.host === host);
   if (!call || prev.calls[host] || !callAvailable(call, prev)) return null;
   const run = cloneRun(prev);
-  run.calls[host] = { verdict, at: run.commandCount };
+  run.calls[host] = { verdict, at: run.commandCount, day: run.day };
   const correct = verdict === call.verdict;
   const rewards: Reward[] = [
     correct
@@ -359,7 +383,8 @@ export interface RaceState {
   total: number;
   /** The host the attacker exploited before you reported it. */
   breached: string | null;
-  next: { at: number; text: string } | null;
+  /** The next move: after `at` commands, or on `day`. */
+  next: { at?: number; day?: number; text: string } | null;
 }
 
 export function raceState(level: GameLevel, run: LevelRun): RaceState | null {
@@ -368,11 +393,13 @@ export function raceState(level: GameLevel, run: LevelRun): RaceState | null {
   let done = 0;
   let breached: string | null = null;
   for (const step of steps) {
-    if (run.commandCount < step.at) break;
+    // A step lands after `at` commands, or when the clock reaches its `day`.
+    const landed = step.day !== undefined ? run.day >= step.day : run.commandCount >= (step.at ?? 0);
+    if (!landed) break;
     done++;
     if (step.exploits) {
       const call = run.calls[step.exploits];
-      const stopped = call && call.verdict === "finding" && call.at < step.at;
+      const stopped = call && call.verdict === "finding" && (step.day !== undefined ? call.day < step.day : call.at < (step.at ?? 0));
       if (!stopped) {
         breached = step.exploits;
         break;
@@ -380,7 +407,7 @@ export function raceState(level: GameLevel, run: LevelRun): RaceState | null {
     }
   }
   const next = steps[done];
-  return { done, total: steps.length, breached, next: breached || !next ? null : { at: next.at, text: next.text } };
+  return { done, total: steps.length, breached, next: breached || !next ? null : { at: next.at, day: next.day, text: next.text } };
 }
 
 // ---- Outcome ----
@@ -432,8 +459,10 @@ export const RANKS = [
   { xp: 5900, title: "M&A Recon Lead" },
   { xp: 6600, title: "Exposure Director" },
   { xp: 7300, title: "Cloud Recon Lead" },
-  { xp: 8000, title: "Chief Exposure Officer" },
-  { xp: 8700, title: "Attack Surface Legend" },
+  { xp: 8000, title: "Automation Lead" },
+  { xp: 8700, title: "Continuous Monitoring Lead" },
+  { xp: 9400, title: "Chief Exposure Officer" },
+  { xp: 10100, title: "Attack Surface Legend" },
 ] as const;
 
 export function rankFor(xp: number) {

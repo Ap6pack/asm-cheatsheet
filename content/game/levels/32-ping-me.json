@@ -1,0 +1,97 @@
+{
+  "slug": "ping-me",
+  "number": 32,
+  "title": "Ping Me",
+  "tagline": "An alert nobody reads is noise. An alert for everything is noise too.",
+  "briefing": "Time passes in this world. `sleep 1d` takes you to tomorrow morning, and Ashgrove's estate will have changed overnight.\n\n`notify` sends whatever it reads to Slack. Pipe all 13 names into it every day and the team will mute the channel by Wednesday. Put `anew known.txt` in front and only **new** names get through.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dig",
+    "anew",
+    "notify"
+  ],
+  "unlocks": [
+    "notify"
+  ],
+  "files": {
+    "known.txt": "api.ashgrove.example\nashgrove.example\ncareers.ashgrove.example\nfiles.ashgrove.example\njenkins.ashgrove.example\nmail.ashgrove.example\nonline.ashgrove.example\nstatus.ashgrove.example\nvpn.ashgrove.example\nwww.ashgrove.example\n"
+  },
+  "writable": [
+    "known.txt"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "tomorrow",
+      "text": "Wait for tomorrow",
+      "xp": 10,
+      "goal": {
+        "type": "day",
+        "day": 1
+      },
+      "hint": "sleep 1d",
+      "command": "sleep 1d"
+    },
+    {
+      "id": "alert",
+      "text": "Alert on what's new, and nothing else",
+      "xp": 50,
+      "goal": {
+        "type": "alert",
+        "contains": [
+          "promo-2027.ashgrove.example"
+        ],
+        "excludes": [
+          "www.ashgrove.example"
+        ]
+      },
+      "hint": "subfinder -d ashgrove.example -silent | anew known.txt | notify -silent",
+      "command": "subfinder -d ashgrove.example -silent | anew known.txt | notify -silent"
+    },
+    {
+      "id": "calls",
+      "text": "Judge the new name",
+      "xp": 30,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Who runs it? Look at the CNAME."
+    }
+  ],
+  "calls": [
+    {
+      "host": "promo-2027.ashgrove.example",
+      "verdict": "fine",
+      "after": "discover",
+      "xp": 30,
+      "why": "A marketing landing page on Unbounce for the new-year savings campaign. New isn't the same as dangerous: note it, check it has an owner, move on."
+    }
+  ],
+  "startWith": [
+    "www.ashgrove.example",
+    "online.ashgrove.example",
+    "api.ashgrove.example",
+    "vpn.ashgrove.example",
+    "mail.ashgrove.example",
+    "status.ashgrove.example",
+    "careers.ashgrove.example",
+    "files.ashgrove.example"
+  ],
+  "solution": [
+    "sleep 1d",
+    "subfinder -d ashgrove.example -silent | anew known.txt | notify -silent"
+  ],
+  "debrief": "One alert, about the one thing that changed. That's the whole art of monitoring: **send people what's new, never what they already know**.\n\nMost new names will be like this one: harmless. Judging them quickly is part of the job.",
+  "learnMore": [
+    {
+      "label": "notify",
+      "href": "/tools/notify"
+    },
+    {
+      "label": "Workflows",
+      "href": "/workflows"
+    }
+  ],
+  "world": "ashgrove"
+}

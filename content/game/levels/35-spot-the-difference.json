@@ -1,0 +1,102 @@
+{
+  "slug": "spot-the-difference",
+  "number": 35,
+  "title": "Spot the Difference",
+  "tagline": "Not new. Changed.",
+  "briefing": "`files.ashgrove.example` has been on the register for years. A name-only pipeline will never mention it again, whatever it starts serving.\n\nTrack **state**, not just names. `web-state.txt` holds yesterday's `httpx` line for every host: status code and title. Run the same probe today and `anew` lets through any line that differs. A changed page is a new line.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dig",
+    "anew",
+    "notify",
+    "crontab"
+  ],
+  "files": {
+    "known.txt": "api.ashgrove.example\nashgrove.example\ncareers.ashgrove.example\nfiles.ashgrove.example\ngrafana.ashgrove.example\njenkins.ashgrove.example\nmail.ashgrove.example\nonline.ashgrove.example\npromo-2027.ashgrove.example\nstatus.ashgrove.example\nuat-online.ashgrove.example\nvpn.ashgrove.example\nwww.ashgrove.example\n",
+    "pipeline.sh": "#!/bin/bash\n# Ashgrove ASM: find new names, probe them, alert Slack.\n# anew prints only names it hasn't seen, and adds them to known.txt.\nsubfinder -d ashgrove.example -silent | anew known.txt | httpx -silent -sc -title -td | notify -silent\n",
+    "web-state.txt": "https://www.ashgrove.example [200] [Ashgrove Credit Union | Banking that knows you]\nhttps://online.ashgrove.example [200] [Ashgrove Online Banking]\nhttps://api.ashgrove.example [401] [401 Unauthorized]\nhttps://vpn.ashgrove.example [200] [GlobalProtect Portal]\nhttps://status.ashgrove.example [200] [Ashgrove Credit Union Status]\nhttps://careers.ashgrove.example [200] [Careers at Ashgrove Credit Union]\nhttps://files.ashgrove.example [200] [Ashgrove Secure File Transfer]\nhttps://promo-2027.ashgrove.example [200] [Ashgrove: Save more in 2027]\nhttps://uat-online.ashgrove.example [200] [Ashgrove Online Banking [UAT] - test logins enabled]\nhttps://grafana.ashgrove.example [200] [Home - Dashboards - Grafana]\n"
+  },
+  "writable": [
+    "known.txt",
+    "web-state.txt"
+  ],
+  "startDay": 3,
+  "par": 2,
+  "objectives": [
+    {
+      "id": "tomorrow",
+      "text": "Move on to tomorrow",
+      "xp": 10,
+      "goal": {
+        "type": "day",
+        "day": 4
+      },
+      "hint": "sleep 1d",
+      "command": "sleep 1d"
+    },
+    {
+      "id": "alert",
+      "text": "Alert on the page that changed",
+      "xp": 50,
+      "goal": {
+        "type": "alert",
+        "contains": [
+          "Index of /statements"
+        ],
+        "excludes": [
+          "Banking that knows you"
+        ]
+      },
+      "hint": "subfinder -d ashgrove.example -silent | httpx -silent -sc -title | anew web-state.txt | notify -silent",
+      "command": "subfinder -d ashgrove.example -silent | httpx -silent -sc -title | anew web-state.txt | notify -silent"
+    },
+    {
+      "id": "calls",
+      "text": "Judge the change",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "What's in /statements?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "files.ashgrove.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 50,
+      "why": "The file-transfer server now lists /statements: zipped member statements, browsable by anyone. Somebody uploaded them to the wrong place last night. This one needs a phone call, not a ticket."
+    }
+  ],
+  "startWith": [
+    "www.ashgrove.example",
+    "online.ashgrove.example",
+    "api.ashgrove.example",
+    "vpn.ashgrove.example",
+    "mail.ashgrove.example",
+    "status.ashgrove.example",
+    "careers.ashgrove.example",
+    "files.ashgrove.example",
+    "promo-2027.ashgrove.example",
+    "uat-online.ashgrove.example",
+    "grafana.ashgrove.example"
+  ],
+  "solution": [
+    "sleep 1d",
+    "subfinder -d ashgrove.example -silent | httpx -silent -sc -title | anew web-state.txt | notify -silent"
+  ],
+  "debrief": "The name-only pipeline would have stayed silent. **Changes to known assets** cause as many incidents as new ones: a config pushed by mistake, a directory listing switched on, a debug page left behind.\n\nWatch the things that matter (status, title, technology, certificates) and alert when they move.",
+  "learnMore": [
+    {
+      "label": "Workflows",
+      "href": "/workflows"
+    },
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    }
+  ],
+  "world": "ashgrove"
+}

@@ -1,0 +1,106 @@
+{
+  "slug": "scripted",
+  "number": 33,
+  "title": "Scripted",
+  "tagline": "If you type it every morning, it belongs in a script.",
+  "briefing": "Typing the pipeline by hand works once. Typing it every morning, correctly, forever, doesn't.\n\n`pipeline.sh` holds the pipeline, with `httpx` added so each alert says what the new host *is*. Read it, then run it with `bash pipeline.sh`. Run it today and tomorrow, and see what each day brings.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "dig",
+    "anew",
+    "notify"
+  ],
+  "files": {
+    "known.txt": "api.ashgrove.example\nashgrove.example\ncareers.ashgrove.example\nfiles.ashgrove.example\njenkins.ashgrove.example\nmail.ashgrove.example\nonline.ashgrove.example\npromo-2027.ashgrove.example\nstatus.ashgrove.example\nvpn.ashgrove.example\nwww.ashgrove.example\n",
+    "pipeline.sh": "#!/bin/bash\n# Ashgrove ASM: find new names, probe them, alert Slack.\n# anew prints only names it hasn't seen, and adds them to known.txt.\nsubfinder -d ashgrove.example -silent | anew known.txt | httpx -silent -sc -title -td | notify -silent\n"
+  },
+  "writable": [
+    "known.txt"
+  ],
+  "startDay": 1,
+  "par": 3,
+  "objectives": [
+    {
+      "id": "read",
+      "text": "Read the script",
+      "xp": 10,
+      "goal": {
+        "type": "read",
+        "file": "pipeline.sh"
+      },
+      "hint": "cat pipeline.sh",
+      "command": "cat pipeline.sh"
+    },
+    {
+      "id": "tomorrow",
+      "text": "Move on to tomorrow",
+      "xp": 10,
+      "goal": {
+        "type": "day",
+        "day": 2
+      },
+      "hint": "sleep 1d",
+      "command": "sleep 1d"
+    },
+    {
+      "id": "alert",
+      "text": "Let the script catch tomorrow's change",
+      "xp": 40,
+      "goal": {
+        "type": "alert",
+        "contains": [
+          "uat-online.ashgrove.example"
+        ]
+      },
+      "hint": "bash pipeline.sh",
+      "command": "bash pipeline.sh"
+    },
+    {
+      "id": "calls",
+      "text": "Judge it",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Read the title in the alert."
+    }
+  ],
+  "calls": [
+    {
+      "host": "uat-online.ashgrove.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "A test copy of online banking, public, with \"test logins enabled\" in its title. Test environments often run with debug settings, shared passwords and copies of real data. It belongs behind the VPN."
+    }
+  ],
+  "startWith": [
+    "www.ashgrove.example",
+    "online.ashgrove.example",
+    "api.ashgrove.example",
+    "vpn.ashgrove.example",
+    "mail.ashgrove.example",
+    "status.ashgrove.example",
+    "careers.ashgrove.example",
+    "files.ashgrove.example",
+    "promo-2027.ashgrove.example"
+  ],
+  "solution": [
+    "cat pipeline.sh",
+    "sleep 1d",
+    "bash pipeline.sh"
+  ],
+  "debrief": "The alert arrived with its status code and title, so you could judge it without running another command. Good alerts carry their own context.\n\nBut you still had to remember to run it.",
+  "learnMore": [
+    {
+      "label": "httpx",
+      "href": "/tools/httpx"
+    },
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    }
+  ],
+  "world": "ashgrove"
+}
