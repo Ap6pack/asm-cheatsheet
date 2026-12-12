@@ -1,6 +1,6 @@
 import { writeFileLines } from "../shell/fs";
 import { err, fail, info, type CommandHandler, type OutputLine } from "../shell/types";
-import { findHost, formatDigWhen, isUnderRoot, normaliseHostInput, resolve, stableBetween } from "../world";
+import { findHost, formatDigWhen, isUnderRoot, normaliseHostInput, ptrLookup, resolve, stableBetween } from "../world";
 import { flagString, parseGoFlags, readTargets } from "./args";
 
 /** DNS lookups: dig, and dnsx for resolving lists. */
@@ -33,6 +33,7 @@ export const dig: CommandHandler = (args, ctx) => {
   const res = resolve(world, fqdn);
   const nx = !isApex && res.nxdomain;
   if (host) ctx.events.push({ type: "resolve", host: host.name });
+  if (res.wildcard) ctx.events.push({ type: "wildcard", name: fqdn });
 
   const answers: string[] = [];
   const rec = (n: string, ttl: number, t: string, v: string) => `${n}.\t${ttl}\tIN\t${t}\t${v}`;
@@ -48,12 +49,14 @@ export const dig: CommandHandler = (args, ctx) => {
       answers.push(rec(fqdn, 300, "CNAME", `${res.cname}.`));
       if (type !== "CNAME") res.addresses.forEach((ip) => answers.push(rec(res.cname!, 60, "A", ip)));
     } else if (type === "A" || type === "ANY") res.addresses.forEach((ip) => answers.push(rec(fqdn, 300, "A", ip)));
+  } else if (res.wildcard && (type === "A" || type === "ANY")) {
+    res.addresses.forEach((ip) => answers.push(rec(fqdn, 300, "A", ip)));
   }
 
   if (short) {
     return { stdout: answers.map((l) => l.split("\t").at(-1)!), stderr, exitCode: 0 };
   }
-  const status = nx || (!host && !isApex) ? "NXDOMAIN" : "NOERROR";
+  const status = nx ? "NXDOMAIN" : "NOERROR";
   const soa = `${world.rootDomain}.\t900\tIN\tSOA\tns1.${world.rootDomain}. hostmaster.${world.rootDomain}. 2026120701 7200 900 1209600 900`;
   const authority = answers.length === 0 ? [soa] : [];
   if (answerOnly) return { stdout: answers, stderr, exitCode: 0 };
@@ -81,6 +84,8 @@ export const dnsx: CommandHandler = (args, ctx) => {
   const parsed = parseGoFlags(args, {
     l: { value: true, aliases: ["list"] },
     d: { value: true, aliases: ["domain"] },
+    w: { value: true, aliases: ["wordlist"] },
+    ptr: {},
     silent: {},
     a: {},
     cname: {},
@@ -91,11 +96,41 @@ export const dnsx: CommandHandler = (args, ctx) => {
     r: { value: true, aliases: ["resolver"] },
   });
   if ("error" in parsed) return fail(`[FTL] Could not read flags: ${parsed.error}`);
-  const input = readTargets(ctx, { file: flagString(parsed, "l"), targets: flagString(parsed, "d") });
+  const wordlist = flagString(parsed, "w");
+  const domains = flagString(parsed, "d");
+  // With -w, -d names the domain(s) to brute-force: every word becomes word.domain.
+  const input = wordlist
+    ? readTargets(ctx, { file: wordlist })
+    : readTargets(ctx, { file: flagString(parsed, "l"), targets: domains });
   if ("error" in input) return fail(`[FTL] Could not read input file: ${input.error}`);
+  if (wordlist) {
+    if (!domains) return fail("[FTL] -w (wordlist) needs -d with the domain to brute-force");
+    input.targets = domains.split(",").flatMap((d) => input.targets.map((w) => `${w}.${d.trim()}`));
+  }
   if (input.targets.length === 0) return fail("dnsx needs names: -l subs.txt, or pipe them in (subfinder ... | dnsx)", 1, "info");
 
   const world = ctx.world;
+  if (parsed.flags.has("ptr")) {
+    const out: string[] = [];
+    const found: string[] = [];
+    for (const raw of input.targets) {
+      const ip = raw.trim();
+      const name = ptrLookup(world, ip);
+      if (!name) continue;
+      found.push(name);
+      ctx.events.push({ type: "resolve", host: name });
+      if (parsed.flags.has("resp-only")) out.push(name);
+      else out.push(parsed.flags.has("resp") ? `${ip} [PTR] [${name}]` : ip);
+    }
+    if (found.length) ctx.events.push({ type: "discover", hosts: found, via: "ptr" });
+    const stderr: OutputLine[] = [];
+    const file = flagString(parsed, "o");
+    if (file) {
+      const problem = writeFileLines(ctx.state, file, out, false);
+      if (problem) stderr.push(err(`[ERR] ${problem}`));
+    }
+    return { stdout: out, stderr, exitCode: 0 };
+  }
   const wantCname = parsed.flags.has("cname");
   const wantA = parsed.flags.has("a") || !wantCname;
   const resp = parsed.flags.has("resp");

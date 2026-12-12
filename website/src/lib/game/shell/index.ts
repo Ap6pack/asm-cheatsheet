@@ -4,6 +4,7 @@ import { TOOL_CATALOG, toolCard } from "../tools/catalog";
 import { curl, jq, subfinder } from "../tools/discovery";
 import { dig, dnsx } from "../tools/dns";
 import { httpx, nmap } from "../tools/probe";
+import { anew, asnmap, mapcidr, nuclei } from "../tools/infra";
 import { cat, cut, echo, grep, head, sort, tail, tee, uniq, wc } from "../tools/text";
 import { readFileLines, writeFileLines } from "./fs";
 import { parseCommandLine } from "./parse";
@@ -40,7 +41,7 @@ const manCmd: CommandHandler = (args, ctx) => {
 };
 
 export const COMMANDS: Record<string, CommandHandler> = {
-  subfinder, httpx, dig, dnsx, nmap, curl, jq,
+  subfinder, httpx, dig, dnsx, nmap, curl, jq, anew, nuclei, asnmap, mapcidr,
   cat, echo, grep, wc, sort, uniq, cut, head, tail, tee,
   ls, rm, clear, history, pwd, whoami, hostname, date, env, export: exportCmd,
   sudo, exit, cd, help: helpCmd, man: manCmd,
@@ -53,12 +54,13 @@ const UNGATED_EXTRA = new Set(["pwd", "whoami", "hostname", "date", "env", "expo
 export function createShellState(
   world: GameWorld,
   allowedTools: string[] | null = null,
-  extraFiles: Record<string, string> = {}
+  extraFiles: Record<string, string> = {},
+  writable: string[] = []
 ): ShellState {
   const files = { ...world.files, ...extraFiles };
   return {
     files,
-    seedFiles: Object.keys(files),
+    seedFiles: Object.keys(files).filter((f) => !writable.includes(f)),
     env: { HOME: "/home/analyst", USER: "analyst", SHELL: "/bin/bash", TARGET: world.rootDomain },
     history: [],
     commandCount: 0,

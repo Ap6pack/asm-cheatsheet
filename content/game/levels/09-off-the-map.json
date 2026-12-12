@@ -1,0 +1,123 @@
+{
+  "slug": "off-the-map",
+  "number": 9,
+  "title": "Off the Map",
+  "tagline": "Some servers have no DNS name anyone remembers. Start from the addresses.",
+  "briefing": "Subdomain discovery only finds names. But Kestrel also owns **address space**: an old data-centre range registered to the company.\n\n`asnmap` finds the ranges an organisation owns. `mapcidr` expands a range into single addresses. `dnsx -ptr` asks each address for its reverse DNS name. Chain them, and you'll find servers no certificate and no passive DNS dataset ever saw.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "anew",
+    "nuclei",
+    "asnmap",
+    "mapcidr",
+    "dnsx",
+    "dig"
+  ],
+  "unlocks": [
+    "asnmap",
+    "mapcidr"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "ranges",
+      "text": "Find the ranges Kestrel owns and the names behind them",
+      "xp": 40,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "legacy-vpn.kestrelfreight.example",
+          "kb-old.kestrelfreight.example"
+        ],
+        "via": "ptr"
+      },
+      "hint": "asnmap -org \"Kestrel Freight\" -silent | mapcidr -silent | dnsx -ptr -resp-only -silent",
+      "command": "asnmap -org \"Kestrel Freight\" -silent | mapcidr -silent | dnsx -ptr -resp-only -silent"
+    },
+    {
+      "id": "probe",
+      "text": "Probe the forgotten hosts",
+      "xp": 30,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "legacy-vpn.kestrelfreight.example",
+          "kb-old.kestrelfreight.example"
+        ]
+      },
+      "hint": "Add httpx to the end of the pipe: ... | dnsx -ptr -resp-only -silent | httpx -silent"
+    },
+    {
+      "id": "vuln",
+      "text": "Check them for critical bugs",
+      "xp": 40,
+      "goal": {
+        "type": "vuln",
+        "host": "legacy-vpn.kestrelfreight.example",
+        "id": "CVE-2024-21887"
+      },
+      "hint": "... | httpx -silent | nuclei -s critical -silent"
+    },
+    {
+      "id": "calls",
+      "text": "Judge the shadow servers",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Click legacy-vpn and kb-old. Old VPN appliances and old Confluence versions are prime targets."
+    }
+  ],
+  "calls": [
+    {
+      "host": "legacy-vpn.kestrelfreight.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "An Ivanti Connect Secure appliance nobody listed. CVE-2024-21887 (command injection, chained with an auth bypass) was exploited at scale in January 2024 and is on CISA's KEV list. Patch it or switch it off."
+    },
+    {
+      "host": "kb-old.kestrelfreight.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "Confluence 7.13.0. CVE-2022-26134 (OGNL injection, fixed in 7.13.7) gives unauthenticated code execution and was mass-exploited in June 2022. A forgotten wiki is still a wiki full of secrets."
+    },
+    {
+      "host": "grafana.kestrelfreight.example",
+      "verdict": "fine",
+      "after": "probe",
+      "xp": 20,
+      "why": "A current Grafana behind its login page, on the expected range. Owned and patched."
+    }
+  ],
+  "startWith": [
+    "www.kestrelfreight.example",
+    "track.kestrelfreight.example",
+    "api.kestrelfreight.example",
+    "portal.kestrelfreight.example",
+    "careers.kestrelfreight.example",
+    "status.kestrelfreight.example",
+    "wiki.kestrelfreight.example",
+    "dev-portal.kestrelfreight.example",
+    "grafana.kestrelfreight.example",
+    "tracking-beta.kestrelfreight.example",
+    "xmas-promo.kestrelfreight.example"
+  ],
+  "solution": [
+    "asnmap -org \"Kestrel Freight\" -silent | mapcidr -silent | dnsx -ptr -resp-only -silent | httpx -silent | nuclei -s critical -silent"
+  ],
+  "debrief": "Names lie by omission. **Address space** doesn't: if the organisation owns the range, everything answering in it is theirs.\n\nReal asnmap needs a free ProjectDiscovery API key (`asnmap -auth`). Registries such as ARIN and RIPE show the same ownership data.",
+  "learnMore": [
+    {
+      "label": "asnmap",
+      "href": "/tools/asnmap"
+    },
+    {
+      "label": "mapcidr",
+      "href": "/tools/mapcidr"
+    }
+  ],
+  "world": "kestrel"
+}

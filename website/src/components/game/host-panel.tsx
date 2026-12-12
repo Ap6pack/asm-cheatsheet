@@ -7,6 +7,23 @@ import { callAvailable, isShadow, type LevelRun } from "@/lib/game/level";
 import type { GameLevel, GameWorld } from "@/lib/game/types";
 import { findHost, resolve } from "@/lib/game/world";
 
+const SEVERITY_CLASS: Record<string, string> = {
+  critical: "bg-red-600 text-white",
+  high: "bg-orange-500 text-slate-950",
+  medium: "bg-amber-400 text-slate-950",
+  low: "bg-sky-400 text-slate-950",
+  info: "bg-slate-500/30",
+};
+
+const AFTER_TEXT: Record<string, string> = {
+  discover: "found it",
+  probe: "probed it",
+  resolve: "looked up its DNS",
+  scan: "scanned it",
+  vuln: "scanned it with nuclei",
+  fetch: "fetched the file the scanner flagged",
+};
+
 interface HostPanelProps {
   world: GameWorld;
   level: GameLevel;
@@ -35,6 +52,9 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
   const probed = run.probed.includes(host);
   const resolved = run.resolved.includes(host);
   const scanned = run.scanned.includes(host);
+  const vulns = run.vulns[host] ?? [];
+  const fetched = run.fetched.filter((f) => f.startsWith(`${host} `)).map((f) => f.slice(host.length + 1));
+  const severityOf = (id: string) => h.findings?.find((f) => f.id === id)?.severity ?? "info";
   const dns = resolve(world, host);
   const call = level.calls?.find((c) => c.host === host);
   const made = run.calls[host];
@@ -44,6 +64,7 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
     { tool: "httpx", label: "Probe with httpx", cmd: `httpx -u ${host} -sc -title -td`, done: probed },
     { tool: "dig", label: "Look up DNS", cmd: `dig ${host}`, done: resolved },
     { tool: "nmap", label: "Scan ports", cmd: `nmap -sV ${host}`, done: scanned },
+    { tool: "nuclei", label: "Scan with nuclei", cmd: `nuclei -u ${host} -s critical,high,medium`, done: vulns.length > 0 },
   ].filter((a) => tools.includes(a.tool));
 
   return (
@@ -98,7 +119,33 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
             </dd>
           </div>
         )}
-        {!probed && !resolved && !scanned && (
+        {vulns.length > 0 && (
+          <div>
+            <dt className="text-[var(--muted-foreground)]">nuclei findings:</dt>
+            <dd>
+              <ul className="font-mono">
+                {vulns
+                  .filter((id) => !id.includes(":"))
+                  .map((id) => (
+                    <li key={id}>
+                      <span className={cn("mr-1 rounded px-1 text-[10px] uppercase", SEVERITY_CLASS[severityOf(id)])}>{severityOf(id)}</span>
+                      {id}
+                    </li>
+                  ))}
+                {vulns.some((id) => id.includes(":")) && (
+                  <li className="text-[var(--muted-foreground)]">+ {vulns.filter((id) => id.includes(":")).length} info matches</li>
+                )}
+              </ul>
+            </dd>
+          </div>
+        )}
+        {fetched.length > 0 && (
+          <div>
+            <dt className="inline text-[var(--muted-foreground)]">Fetched: </dt>
+            <dd className="inline break-all font-mono">{fetched.join(", ")}</dd>
+          </div>
+        )}
+        {!probed && !resolved && !scanned && vulns.length === 0 && (
           <p className="text-[var(--muted-foreground)]">Only the name so far. Find out more:</p>
         )}
       </dl>
@@ -129,7 +176,7 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
       {call && !made && !ready && (
         <p className="mt-2 text-xs text-[var(--muted-foreground)]">
           You&apos;ll be asked to judge this host once you&apos;ve{" "}
-          {call.after === "probe" ? "probed it" : call.after === "resolve" ? "looked up its DNS" : call.after === "scan" ? "scanned it" : "found it"}.
+          {AFTER_TEXT[call.after]}.
         </p>
       )}
       {call && made && (

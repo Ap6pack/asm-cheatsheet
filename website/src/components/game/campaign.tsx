@@ -17,16 +17,25 @@ export interface CampaignLevel {
   par: number;
   unlocks: string[];
   race: boolean;
+  world: string;
 }
 
-/** The World 1 hub: rank, the level path, your tool collection and badges. */
-export function Campaign({ levels }: { levels: CampaignLevel[] }) {
+export interface CampaignWorld {
+  id: string;
+  order: number;
+  name: string;
+  tagline: string;
+}
+
+/** The hub: rank, each world's level path, your tool collection and badges. */
+export function Campaign({ worlds, levels }: { worlds: CampaignWorld[]; levels: CampaignLevel[] }) {
   const hydrated = useHydration();
   const store = useGameStore();
   const xp = hydrated ? totalXp(store) : 0;
   const rank = rankFor(xp);
   const done = (slug: string) => hydrated && !!store.levels[slug];
-  const unlockedTools = new Set(levels.filter((l, i) => i === 0 || done(levels[i - 1].slug)).flatMap((l) => l.unlocks));
+  const isOpen = (i: number) => i === 0 || done(levels[i - 1].slug);
+  const unlockedTools = new Set(levels.filter((_, i) => isOpen(i)).flatMap((l) => l.unlocks));
   const totalStars = hydrated ? Object.values(store.levels).reduce((s, l) => s + l.stars, 0) : 0;
   const nextLevel = levels.find((l) => !done(l.slug));
 
@@ -69,61 +78,79 @@ export function Campaign({ levels }: { levels: CampaignLevel[] }) {
         </div>
       </section>
 
-      {/* Level path */}
-      <section aria-labelledby="levels-heading">
-        <h2 id="levels-heading" className="mb-3 text-xl font-semibold">
-          World 1: Bramblebean Coffee
-        </h2>
-        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {levels.map((l, i) => {
-            const record = hydrated ? store.levels[l.slug] : undefined;
-            const open = i === 0 || done(levels[i - 1].slug);
-            const body = (
-              <>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-                    Level {l.number}
-                    {l.race && " · Boss"}
-                  </span>
-                  <span className="flex" aria-label={`${record?.stars ?? 0} of 3 stars`}>
-                    {[0, 1, 2].map((s) => (
-                      <Star key={s} aria-hidden className={cn("h-4 w-4", s < (record?.stars ?? 0) ? "fill-amber-400 text-amber-400" : "text-slate-400/50")} />
-                    ))}
-                  </span>
-                </div>
-                <h3 className="mt-1 flex items-center gap-2 text-lg font-bold">
-                  {!open && <Lock className="h-4 w-4" aria-label="Locked" />}
-                  {l.title}
-                </h3>
-                <p className="text-sm text-[var(--muted-foreground)]">{l.tagline}</p>
-                <p className="mt-2 text-xs text-[var(--muted-foreground)]">
-                  {l.unlocks.length > 0 && <>Unlocks <span className="font-mono">{l.unlocks.join(", ")}</span> · </>}
-                  Par {l.par}
-                  {record && <> · Best {record.commands} commands</>}
-                </p>
-              </>
-            );
-            return (
-              <li key={l.slug}>
-                {open ? (
-                  <Link
-                    href={`/play/${l.slug}`}
-                    className={cn(
-                      "block h-full rounded-xl border p-4 transition hover:-translate-y-0.5 hover:border-[var(--primary)] hover:shadow-md",
-                      l.race ? "border-red-500/40 bg-red-500/5" : "border-[var(--border)] bg-[var(--background-card)]",
-                      nextLevel?.slug === l.slug && "ring-2 ring-[var(--primary)]"
+      {/* Level paths, one per world */}
+      {worlds.map((w) => {
+        const inWorld = levels.filter((l) => l.world === w.id);
+        const worldOpen = inWorld.length > 0 && isOpen(levels.indexOf(inWorld[0]));
+        const worldStars = hydrated ? inWorld.reduce((sum, l) => sum + (store.levels[l.slug]?.stars ?? 0), 0) : 0;
+        return (
+          <section key={w.id} aria-labelledby={`world-${w.id}`}>
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h2 id={`world-${w.id}`} className="flex items-center gap-2 text-xl font-semibold">
+                  {!worldOpen && <Lock className="h-4 w-4" aria-label="Locked" />}
+                  World {w.order}: {w.name}
+                </h2>
+                <p className="text-sm text-[var(--muted-foreground)]">{w.tagline}</p>
+              </div>
+              <p className="text-sm text-[var(--muted-foreground)]">
+                <Star className="mr-1 inline h-4 w-4 fill-amber-400 text-amber-400" aria-hidden />
+                {worldStars}/{inWorld.length * 3} stars
+              </p>
+            </div>
+            <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {inWorld.map((l) => {
+                const i = levels.indexOf(l);
+                const record = hydrated ? store.levels[l.slug] : undefined;
+                const open = isOpen(i);
+                const body = (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                        Level {l.number}
+                        {l.race && " · Boss"}
+                      </span>
+                      <span className="flex" aria-label={`${record?.stars ?? 0} of 3 stars`}>
+                        {[0, 1, 2].map((s) => (
+                          <Star key={s} aria-hidden className={cn("h-4 w-4", s < (record?.stars ?? 0) ? "fill-amber-400 text-amber-400" : "text-slate-400/50")} />
+                        ))}
+                      </span>
+                    </div>
+                    <h3 className="mt-1 flex items-center gap-2 text-lg font-bold">
+                      {!open && <Lock className="h-4 w-4" aria-label="Locked" />}
+                      {l.title}
+                    </h3>
+                    <p className="text-sm text-[var(--muted-foreground)]">{l.tagline}</p>
+                    <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+                      {l.unlocks.length > 0 && <>Unlocks <span className="font-mono">{l.unlocks.join(", ")}</span> · </>}
+                      Par {l.par}
+                      {record && <> · Best {record.commands} commands</>}
+                    </p>
+                  </>
+                );
+                return (
+                  <li key={l.slug}>
+                    {open ? (
+                      <Link
+                        href={`/play/${l.slug}`}
+                        className={cn(
+                          "block h-full rounded-xl border p-4 transition hover:-translate-y-0.5 hover:border-[var(--primary)] hover:shadow-md",
+                          l.race ? "border-red-500/40 bg-red-500/5" : "border-[var(--border)] bg-[var(--background-card)]",
+                          nextLevel?.slug === l.slug && "ring-2 ring-[var(--primary)]"
+                        )}
+                      >
+                        {body}
+                      </Link>
+                    ) : (
+                      <div className="h-full rounded-xl border border-dashed border-[var(--border)] p-4 opacity-60">{body}</div>
                     )}
-                  >
-                    {body}
-                  </Link>
-                ) : (
-                  <div className="h-full rounded-xl border border-dashed border-[var(--border)] p-4 opacity-60">{body}</div>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
 
       {/* Tool collection */}
       <section aria-labelledby="tools-heading">

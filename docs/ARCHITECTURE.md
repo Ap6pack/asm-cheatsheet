@@ -70,10 +70,12 @@ is documented in [content/labs/README.md](../content/labs/README.md).
 
 ### Game (Shadow Hunt)
 
-A **world** describes a fictional organisation's internet-facing estate: DNS,
-certificates, web services, open ports and which hosts a vendor runs. A
-**level** names the tools it allows, its objectives, the hosts the learner
-must judge and, for the final level, the attacker's moves.
+A **world** describes a fictional organisation's internet-facing estate: DNS
+(including wildcard records), certificates, web services, open ports, address
+ranges it owns, what a vulnerability scanner would report and which hosts a
+vendor runs. Worlds are played in their `order`. A **level** names the tools
+it allows, its objectives, the hosts the learner must judge and, for each
+world's final level, the attacker's moves.
 
 The game logic lives in `website/src/lib/game/`, outside React:
 
@@ -82,11 +84,11 @@ The game logic lives in `website/src/lib/game/`, outside React:
   `runCommand` is pure: it returns the new state rather than changing it.
 - `tools/` simulates each tool against the world, with output modelled on the
   real tool's. Commands also emit **events** (`discover`, `probe`, `resolve`,
-  `scan`, `scope-block`, `pipeline`, ...).
+  `scan`, `vuln`, `fetch`, `wildcard`, `scope-block`, `pipeline`, ...).
 - `level.ts` folds those events into a run: what the map shows, which
   objectives are met, calls, XP, stars and the race.
 
-Worlds must use `.example` domains and RFC 5737 addresses, and every host
+Worlds must use `.example` domains, RFC 5737 addresses and RFC 5398 ASNs, and every host
 that CNAMEs to a third party must name its `vendor` so the scope guard can
 refuse active scans of it. The schema is in
 [content/game/README.md](../content/game/README.md).

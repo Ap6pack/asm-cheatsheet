@@ -1,0 +1,79 @@
+{
+  "slug": "wildcard",
+  "number": 11,
+  "title": "Wildcard",
+  "tagline": "Every name you guess resolves. That's the problem.",
+  "briefing": "Passive sources are done. Time to **brute-force**: try common names from `words.txt` and see which resolve.\n\nExcept Kestrel has **wildcard DNS**: any name under the domain resolves, real or not. Prove it with a name that can't exist, then filter the fake answers out and save the real hosts to `real.txt`.",
+  "tools": [
+    "dig",
+    "dnsx",
+    "httpx",
+    "anew"
+  ],
+  "files": {
+    "words.txt": "www\napi\nadmin\nmail\nsftp\ntest\nedi\nvpn\nstaging\nbackup\n"
+  },
+  "par": 3,
+  "objectives": [
+    {
+      "id": "brute",
+      "text": "Brute-force names from words.txt",
+      "xp": 30,
+      "goal": {
+        "type": "resolve",
+        "hosts": [
+          "sftp.kestrelfreight.example",
+          "edi.kestrelfreight.example"
+        ]
+      },
+      "hint": "dnsx -d kestrelfreight.example -w words.txt -resp -silent",
+      "command": "dnsx -d kestrelfreight.example -w words.txt -resp -silent"
+    },
+    {
+      "id": "wild",
+      "text": "Prove the domain has wildcard DNS",
+      "xp": 30,
+      "goal": {
+        "type": "wildcard"
+      },
+      "hint": "Look up a name nobody would create: dig +short zz-not-real-123.kestrelfreight.example",
+      "command": "dig +short zz-not-real-123.kestrelfreight.example"
+    },
+    {
+      "id": "save",
+      "text": "Save only the real hosts to real.txt",
+      "xp": 40,
+      "goal": {
+        "type": "file",
+        "name": "real.txt",
+        "contains": [
+          "sftp.kestrelfreight.example",
+          "edi.kestrelfreight.example",
+          "www.kestrelfreight.example"
+        ],
+        "excludes": [
+          "admin.kestrelfreight.example",
+          "staging.kestrelfreight.example"
+        ]
+      },
+      "hint": "Every fake answer points at the same address. Drop those lines with grep -v, keep the name with cut: ... | grep -v 198.51.100.200 | cut -d ' ' -f1 > real.txt",
+      "command": "dnsx -d kestrelfreight.example -w words.txt -resp -silent | grep -v 198.51.100.200 | cut -d ' ' -f1 > real.txt"
+    }
+  ],
+  "solution": [
+    "dig +short zz-not-real-123.kestrelfreight.example",
+    "dnsx -d kestrelfreight.example -w words.txt -resp -silent | grep -v 198.51.100.200 | cut -d ' ' -f1 > real.txt"
+  ],
+  "debrief": "Wildcard DNS turns brute-forcing into a lie detector test. Always resolve a **random name first**: if it answers, note the address and filter it out.\n\nReal tools do this for you (`puredns`, and `dnsx -wd`), but they work exactly like your grep.",
+  "learnMore": [
+    {
+      "label": "dnsx",
+      "href": "/tools/dnsx"
+    },
+    {
+      "label": "puredns",
+      "href": "/tools/puredns"
+    }
+  ],
+  "world": "kestrel"
+}

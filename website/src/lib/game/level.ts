@@ -15,6 +15,13 @@ export interface LevelRun {
   /** Hosts each discovery route found. */
   passive: string[];
   ct: string[];
+  ptr: string[];
+  /** host → nuclei template ids reported on it. */
+  vulns: Record<string, string[]>;
+  /** "host path" for every non-root path curl fetched. */
+  fetched: string[];
+  /** A lookup came back from wildcard DNS. */
+  wildcard: boolean;
   probed: string[];
   resolved: string[];
   scanned: string[];
@@ -52,6 +59,10 @@ export function newRun(level: GameLevel): LevelRun {
     revealed: [...(level.startWith ?? [])],
     passive: [],
     ct: [],
+    ptr: [],
+    vulns: {},
+    fetched: [],
+    wildcard: false,
     probed: [],
     resolved: [],
     scanned: [],
@@ -90,6 +101,9 @@ function cloneRun(run: LevelRun): LevelRun {
     revealed: [...run.revealed],
     passive: [...run.passive],
     ct: [...run.ct],
+    ptr: [...run.ptr],
+    vulns: Object.fromEntries(Object.entries(run.vulns).map(([k, v]) => [k, [...v]])),
+    fetched: [...run.fetched],
     probed: [...run.probed],
     resolved: [...run.resolved],
     scanned: [...run.scanned],
@@ -134,7 +148,7 @@ export function applyEvents(
         break;
       case "discover":
         reveal(e.hosts);
-        addUnique(e.via === "ct" ? run.ct : run.passive, e.hosts);
+        addUnique(e.via === "ct" ? run.ct : e.via === "ptr" ? run.ptr : run.passive, e.hosts);
         break;
       case "probe":
         reveal([e.host]);
@@ -147,6 +161,16 @@ export function applyEvents(
       case "scan":
         reveal([e.host]);
         addUnique(run.scanned, [e.host]);
+        break;
+      case "vuln":
+        reveal([e.host]);
+        run.vulns[e.host] = [...new Set([...(run.vulns[e.host] ?? []), e.id])];
+        break;
+      case "fetch":
+        addUnique(run.fetched, [`${e.host} ${e.path}`]);
+        break;
+      case "wildcard":
+        run.wildcard = true;
         break;
       case "scope-block":
         run.scopeBlocks.push(e.host);
@@ -194,7 +218,10 @@ export function objectiveMet(
     case "read":
       return run.read.includes(g.file);
     case "discover":
-      return hasAll(g.via === "ct" ? run.ct : g.via === "passive" ? run.passive : run.revealed, g.hosts);
+      return hasAll(
+        g.via === "ct" ? run.ct : g.via === "passive" ? run.passive : g.via === "ptr" ? run.ptr : run.revealed,
+        g.hosts
+      );
     case "probe":
       return hasAll(run.probed, g.hosts);
     case "resolve":
@@ -203,10 +230,18 @@ export function objectiveMet(
       return run.scanned.includes(g.host);
     case "pipeline":
       return run.pipelines > 0;
+    case "vuln":
+      return (run.vulns[g.host] ?? []).includes(g.id);
+    case "fetch":
+      return run.fetched.includes(`${g.host} ${g.path}`);
+    case "wildcard":
+      return run.wildcard;
     case "file": {
       if (!shell) return false;
       const read = readFileLines(shell, g.name);
-      return !("error" in read) && hasAll(read.lines.map((l) => l.trim()), g.contains);
+      if ("error" in read) return false;
+      const lines = read.lines.map((l) => l.trim());
+      return hasAll(lines, g.contains) && !(g.excludes ?? []).some((x) => lines.some((l) => l.includes(x)));
     }
     case "calls":
       return (level.calls ?? []).every((c) => run.calls[c.host] !== undefined);
@@ -224,6 +259,10 @@ export function callAvailable(call: LevelCall, run: LevelRun): boolean {
       return run.resolved.includes(call.host);
     case "scan":
       return run.scanned.includes(call.host);
+    case "vuln":
+      return run.vulns[call.host] !== undefined;
+    case "fetch":
+      return run.fetched.some((f) => f.startsWith(`${call.host} `));
   }
 }
 
@@ -322,6 +361,9 @@ export const RANKS = [
   { xp: 750, title: "Senior Analyst" },
   { xp: 1150, title: "Recon Lead" },
   { xp: 1600, title: "Shadow Hunter" },
+  { xp: 2300, title: "Threat Hunter" },
+  { xp: 3000, title: "Surface Commander" },
+  { xp: 3700, title: "ASM Architect" },
 ] as const;
 
 export function rankFor(xp: number) {

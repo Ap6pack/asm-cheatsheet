@@ -36,6 +36,7 @@ export interface LevelSummary {
   slug: string;
   number: number;
   title: string;
+  world: string;
 }
 
 interface Toast {
@@ -82,10 +83,11 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
   const prevLevel = index > 0 ? levels[index - 1] : null;
   const nextLevel = levels[index + 1] ?? null;
   const locked = hydrated && prevLevel !== null && !store.levels[prevLevel.slug];
+  const worldLevels = levels.filter((l) => l.world === level.world).map((l) => l.slug);
 
   const fresh = React.useCallback(
     () => ({
-      shell: createShellState(world, level.tools, level.files),
+      shell: createShellState(world, level.tools, level.files, level.writable),
       run: newRun(level),
       entries: [
         {
@@ -148,7 +150,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
     // Badges.
     const stars: Record<string, number> = Object.fromEntries(Object.entries(store.levels).map(([k, v]) => [k, v.stars]));
     if (after.complete) stars[level.slug] = Math.max(stars[level.slug] ?? 0, after.stars);
-    const ctx = { level, run: nextRun, status: after, stars, levelCount: levels.length, streak: store.streak.count };
+    const ctx = { level, world, run: nextRun, status: after, stars, worldLevels, streak: store.streak.count };
     const earned = ACHIEVEMENTS.filter((a) => !store.achievements[a.id] && a.check(ctx));
     const fresh: Achievement[] = [];
     for (const a of earned) if (store.award(a.id)) fresh.push(a);
@@ -241,7 +243,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-[var(--border)] bg-[var(--background-card)] px-4 py-2">
         <div className="min-w-0">
           <div className="text-xs uppercase tracking-wide text-[var(--muted-foreground)]">
-            <Link href="/play" className="hover:underline">World 1</Link> · Level {level.number}
+            <Link href="/play" className="hover:underline">World {world.order}: {world.name}</Link> · Level {level.number}
           </div>
           <h1 className="truncate text-lg font-bold leading-tight">{level.title}</h1>
         </div>

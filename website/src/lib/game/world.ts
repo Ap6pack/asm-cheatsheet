@@ -35,6 +35,8 @@ export function findHostByIp(world: GameWorld, ip: string): WorldHost | undefine
 export interface Resolution {
   /** The name does not exist. */
   nxdomain: boolean;
+  /** The answer came from wildcard DNS: no host by this name really exists. */
+  wildcard?: boolean;
   cname?: string;
   /** Final addresses, after following any CNAME. */
   addresses: string[];
@@ -42,7 +44,15 @@ export interface Resolution {
 
 export function resolve(world: GameWorld, name: string): Resolution {
   const host = findHost(world, name);
-  if (!host || host.dns.nxdomain) return { nxdomain: true, addresses: [] };
+  if (!host) {
+    const fqdn = normaliseHostInput(name);
+    const wild = world.apex.wildcard;
+    if (wild && fqdn !== world.rootDomain && isUnderRoot(world, fqdn)) {
+      return { nxdomain: false, wildcard: true, addresses: wild.a };
+    }
+    return { nxdomain: true, addresses: [] };
+  }
+  if (host.dns.nxdomain) return { nxdomain: true, addresses: [] };
   if (host.dns.cname) {
     return {
       nxdomain: false,
@@ -114,4 +124,37 @@ export function formatLsTime(d: Date): string {
     2,
     " "
   )} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+}
+
+// ---- Address ranges ----
+
+function ipToInt(ip: string): number {
+  return ip.split(".").reduce((n, part) => n * 256 + Number(part), 0);
+}
+
+export function intToIp(n: number): string {
+  return [24, 16, 8, 0].map((shift) => Math.floor(n / 2 ** shift) % 256).join(".");
+}
+
+/** First address and size of a CIDR, or null if it isn't one. */
+export function parseCidr(cidr: string): { start: number; size: number } | null {
+  const m = /^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})$/.exec(cidr.trim());
+  if (!m) return null;
+  const bits = Number(m[2]);
+  if (bits < 16 || bits > 32) return null;
+  const size = 2 ** (32 - bits);
+  return { start: Math.floor(ipToInt(m[1]) / size) * size, size };
+}
+
+export function inCidr(ip: string, cidr: string): boolean {
+  const range = parseCidr(cidr);
+  if (!range || !/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return false;
+  const n = ipToInt(ip);
+  return n >= range.start && n < range.start + range.size;
+}
+
+/** The reverse (PTR) name for an address: only hosts in the organisation's own netblocks answer. */
+export function ptrLookup(world: GameWorld, ip: string): string | null {
+  if (!(world.netblocks ?? []).some((b) => inCidr(ip, b.cidr))) return null;
+  return world.hosts.find((h) => !h.dns.nxdomain && h.dns.a?.includes(ip))?.name ?? null;
 }

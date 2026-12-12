@@ -23,6 +23,6 @@ export default async function LevelPage({ params }: { params: Promise<{ level: s
   if (!level) notFound();
   const world = (await getGameWorlds()).find((w) => w.id === level.world);
   if (!world) notFound();
-  const levels = (await getGameLevels()).map((l) => ({ slug: l.slug, number: l.number, title: l.title }));
+  const levels = (await getGameLevels()).map((l) => ({ slug: l.slug, number: l.number, title: l.title, world: l.world }));
   return <LevelPlayer key={level.slug} level={level} world={world} levels={levels} />;
 }

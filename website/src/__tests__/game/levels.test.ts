@@ -9,7 +9,7 @@ const levels = extractGameLevels(worlds);
 
 function play(level: GameLevel, commands: string[], answerCalls = true) {
   const world = worlds.find((w) => w.id === level.world)!;
-  let shell = createShellState(world, level.tools, level.files);
+  let shell = createShellState(world, level.tools, level.files, level.writable);
   let run = newRun(level);
   const outputs: string[][] = [];
   for (const cmd of commands) {
@@ -29,9 +29,9 @@ function play(level: GameLevel, commands: string[], answerCalls = true) {
 }
 
 describe('Shadow Hunt content', () => {
-  it('loads the world and six levels', () => {
+  it('loads both worlds and twelve levels', () => {
     expect(worlds.map((w) => w.id)).toContain('bramblebean');
-    expect(levels).toHaveLength(6);
+    expect(levels).toHaveLength(12);
   });
 
   for (const level of levels) {

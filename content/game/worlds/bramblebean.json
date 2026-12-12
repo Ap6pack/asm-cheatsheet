@@ -1,5 +1,6 @@
 {
   "id": "bramblebean",
+  "order": 1,
   "name": "Bramblebean Coffee",
   "tagline": "A fictional coffee chain with a loyalty app, an online shop and more servers than it knows about.",
   "rootDomain": "bramblebean.example",
