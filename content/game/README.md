@@ -46,6 +46,7 @@ Each host has a `name` under an owned root domain (or, for a bucket, the provide
 - `internal: true`: an internal name published in public DNS. Its `a` must be RFC 1918, and it has no http, ports, passiveDns or certificates: only a zone transfer or a direct lookup shows it.
 - `delegation`: `{ ns, provider, dangling }`. The name is delegated to `ns`. With `dangling: true` the zone there is gone: lookups fail with SERVFAIL (no `a`, `cname` or `http` allowed), but asking the parent zone's nameserver (`dig NS <name> @ns1...`) still returns the NS records.
 - `tlsProtocols`: the TLS versions an https host offers, for testssl.sh (`SSLv2`, `SSLv3`, `TLS 1`, `TLS 1.1`, `TLS 1.2`, `TLS 1.3`; default TLS 1.2 and 1.3). SSL and TLS 1.0/1.1 count as deprecated.
+- `indexed`: `{ lastSeen, ports?, vulns?, os? }`, what Shodan recorded on `lastSeen`. shodan shows `ports` instead of the live ones (so the record can be stale) and lists `vulns` (CVE ids) as version matches, not tests. Without it, shodan reports the host's current `ports`. Only the organisation's own public hosts can have it.
 - `searchIndexed: true`: search engines index the host, so theHarvester's search sources find it even without certificates or passive DNS.
 - `since` / `until`: in a world with `days`, the host exists from day `since` and is gone from day `until`.
 - `timeline`: `[{ day, http?, ports?, findings?, paths? }]`. From that day on, the given fields replace the host's own, so a known host can start serving something new.
@@ -79,7 +80,7 @@ affected by CVE-2024-23897, which is in CISA's KEV catalogue.
 | `startWith` | Hosts already on the map. |
 | `par` | Finishing in this many commands or fewer earns the third star. |
 | `objectives` | `{ id, text, xp, hint, command?, goal }`. `command` powers the hint's "Type it for me" button. |
-| `calls` | Hosts the learner must judge: `{ host, verdict: "finding" \| "fine", after, why, xp }`. The buttons appear once `after` (`discover`, `probe`, `resolve`, `scan`, `vuln` for any nuclei match, `fetch` for any curl of a non-root path, `secret` for any trufflehog result in a repository the host serves, or `tls` once tlsx has read its certificate) has happened to the host. |
+| `calls` | Hosts the learner must judge: `{ host, verdict: "finding" \| "fine", after, why, xp }`. The buttons appear once `after` (`discover`, `probe`, `resolve`, `scan`, `vuln` for any nuclei match, `fetch` for any curl of a non-root path, `secret` for any trufflehog result in a repository the host serves, `tls` once tlsx or testssl.sh has checked it, or `index` once `shodan host` has shown its record) has happened to the host. |
 | `race` | Optional: `{ steps: [{ at, text, exploits? }] }`. A step happens once the learner has run `at` commands, or, if every step uses `day` instead (worlds with `days`), once the learner reaches that day. If it `exploits` a host that hasn't been reported as a finding by then, the level is lost. |
 | `solution` | Commands that complete every objective. The tests run them and make every call, and expect three stars. |
 | `learnMore` | `{ label, href }`, internal paths only. |
@@ -93,6 +94,7 @@ Objective `goal` types:
 | `probe` | httpx or curl has requested every one of `hosts`. |
 | `resolve` | dig or dnsx has resolved every one of `hosts`. |
 | `scan` | nmap or naabu has scanned `host`. |
+| `index` | `shodan host` has shown the record for every one of `hosts`. |
 | `pipeline` | The learner has piped one ASM tool into another. |
 | `vuln` | nuclei (or subzy, for `takeover:` ids) has reported template `id` on `host`. The `id` must be one of the host's `findings`, or a generic one with a `:` such as `tech-detect:nginx`. |
 | `fetch` | curl has fetched `path` from `host`, or ffuf found it. |
@@ -100,7 +102,7 @@ Objective `goal` types:
 | `record` | dig or dnsrecon has queried every one of `names` for `rtype` records (`TXT`, `NS`, `MX`, `AXFR`…). |
 | `secret` | trufflehog has reported a `detector` secret (such as `OpenAI`) in a repository `host` serves. |
 | `wildcard` | A lookup of a name that doesn't exist was answered by wildcard DNS. |
-| `file` | A file named `name` holds every line in `contains`, no line contains any string in `excludes`, and no line is exactly one of `excludeLines`. |
+| `file` | A file named `name` holds every line in `contains` (in that order, with `ordered: true`), every string in `mentions` appears in some line, no line contains any string in `excludes`, and no line is exactly one of `excludeLines`. |
 | `alert` | One `notify` batch holds every string in `contains`, and none in `excludes`. |
 | `day` | The learner has reached `day` (worlds with `days`; after `startDay`). |
 | `cron` | The learner's crontab has a valid entry that runs a `.sh` script. |

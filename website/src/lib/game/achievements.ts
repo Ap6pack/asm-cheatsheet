@@ -36,6 +36,7 @@ const T = "tidewell.example";
 const L = "larkspurhealth.example";
 const A = "ashgrove.example";
 const W = "wrenfield.example";
+const M = "marrowfield.example";
 const called = (c: AchievementContext, host: string, verdict: "finding" | "fine", root = D) =>
   c.run.calls[`${host}.${root}`]?.verdict === verdict;
 const won = (c: AchievementContext, slug: string) => c.level.slug === slug && c.status.complete;
@@ -100,6 +101,13 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "lame-duck", title: "Lame Duck", icon: "🦆", xp: 30, description: "Report a delegation to nameservers that no longer hold the zone.", check: (c) => called(c, "elections", "finding", W) },
   { id: "locksmith", title: "Locksmith", icon: "🔐", xp: 20, description: "Catch a server still offering TLS 1.0.", check: (c) => Object.values(c.run.tls).some((issues) => issues.includes("deprecated")) },
   { id: "returning-officer", title: "Returning Officer", icon: "🗳️", xp: 50, description: "Beat the attacker to every weakness on Polling Day.", check: (c) => won(c, "polling-day") },
+  // World 8: Marrowfield.
+  { id: "silent-recon", title: "Silent Recon", icon: "🛰️", xp: 20, description: "Find a forgotten server through Shodan without sending it a packet.", check: (c) => called(c, "legacy", "finding", M) },
+  { id: "fresh-eyes", title: "Fresh Eyes", icon: "📅", xp: 25, description: "Check stale index data against the live host before reporting it.", check: (c) => called(c, "staging", "fine", M) },
+  { id: "backport-aware", title: "Backport Aware", icon: "🩹", xp: 25, description: "Don't report a CVE matched only from a version string.", check: (c) => called(c, "bastion", "fine", M) },
+  { id: "kev-filter", title: "Known Exploited", icon: "🎯", xp: 25, description: "Filter scan results down to bugs attackers are using.", check: (c) => won(c, "kev-first") },
+  { id: "triage-lead", title: "Triage Lead", icon: "🥇", xp: 30, description: "Rank findings by business impact.", check: (c) => won(c, "rank-it") },
+  { id: "patched-in-time", title: "Patched in Time", icon: "🛡️", xp: 50, description: "Beat the exploit sweep on Patch Tuesday.", check: (c) => won(c, "patch-tuesday") },
 ];
 
 export function achievement(id: string): Achievement | undefined {

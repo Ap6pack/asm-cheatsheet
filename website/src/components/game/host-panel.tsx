@@ -4,7 +4,7 @@ import { Flag, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import { callAvailable, isShadow, type LevelRun } from "@/lib/game/level";
-import type { GameLevel, GameWorld } from "@/lib/game/types";
+import type { GameLevel, GameWorld, LevelCall } from "@/lib/game/types";
 import { DEPRECATED_PROTOCOLS, findHost, resolve, tlsProtocols } from "@/lib/game/world";
 
 const SEVERITY_CLASS: Record<string, string> = {
@@ -15,13 +15,15 @@ const SEVERITY_CLASS: Record<string, string> = {
   info: "bg-slate-500/30",
 };
 
-const AFTER_TEXT: Record<string, string> = {
+// Typed by the call's "after" values, so a new kind of evidence can't be left without wording.
+const AFTER_TEXT: Record<LevelCall["after"], string> = {
   discover: "found it",
   probe: "probed it",
   resolve: "looked up its DNS",
   scan: "scanned it",
   vuln: "scanned it for vulnerabilities",
-  tls: "checked its certificate",
+  tls: "checked its certificate or TLS versions",
+  index: "looked it up in Shodan",
   fetch: "fetched the file the scanner flagged",
   secret: "scanned the repositories it serves",
 };
@@ -69,6 +71,9 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
   const actions = [
     { tool: "httpx", label: "Probe with httpx", cmd: `httpx -u ${host} -sc -title -td${h.http?.port && resolved ? ` -ports ${h.http.port}` : ""}`, done: probed },
     { tool: "dig", label: "Look up DNS", cmd: `dig ${host}`, done: resolved },
+    ...(h.dns.a?.[0] && !h.internal && !h.vendor
+      ? [{ tool: "shodan", label: "Look up in Shodan", cmd: `shodan host ${h.dns.a[0]}`, done: run.indexed.includes(host) }]
+      : []),
     { tool: "nmap", label: "Scan ports", cmd: `nmap -sV ${host}`, done: scanned },
     { tool: "nuclei", label: "Scan with nuclei", cmd: `nuclei -u ${host} -s critical,high,medium`, done: nucleiIds.length > 0 },
     { tool: "tlsx", label: "Check certificate", cmd: `tlsx -u ${host} -san -expired -self-signed -mismatched`, done: tlsIssues !== undefined },
@@ -120,6 +125,23 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
             <dt className="inline text-[var(--muted-foreground)]">DNS: </dt>
             <dd className="inline break-all font-mono">
               {dns.nxdomain ? "NXDOMAIN (doesn't resolve)" : dns.servfail ? "SERVFAIL (the delegated zone doesn't answer)" : dns.cname ? `CNAME ${dns.cname}` : dns.addresses.join(", ")}
+            </dd>
+          </div>
+        )}
+        {run.indexed.includes(host) && (
+          <div>
+            <dt className="inline text-[var(--muted-foreground)]">Shodan: </dt>
+            <dd className="inline">
+              seen {h.indexed?.lastSeen ?? "recently"}
+              {h.indexed?.os ? `, ${h.indexed.os}` : ""}
+              {(h.indexed?.ports ?? h.ports ?? []).length > 0 && (
+                <span className="font-mono"> · ports {(h.indexed?.ports ?? h.ports ?? []).map((p) => p.port).join(", ")}</span>
+              )}
+              {(h.indexed?.vulns?.length ?? 0) > 0 && (
+                <span className="block font-mono text-[11px] text-amber-600 dark:text-amber-400">
+                  {h.indexed!.vulns!.join(", ")} (matched from the version, not tested)
+                </span>
+              )}
             </dd>
           </div>
         )}
@@ -220,7 +242,7 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
             <dd className="inline break-all font-mono">{fetched.join(", ")}</dd>
           </div>
         )}
-        {!probed && !resolved && !scanned && vulns.length === 0 && secrets.length === 0 && tlsIssues === undefined && (
+        {!probed && !resolved && !scanned && vulns.length === 0 && secrets.length === 0 && tlsIssues === undefined && !run.indexed.includes(host) && (
           <p className="text-[var(--muted-foreground)]">Only the name so far. Find out more:</p>
         )}
       </dl>

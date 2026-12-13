@@ -51,6 +51,8 @@ export interface LevelRun {
   probed: string[];
   resolved: string[];
   scanned: string[];
+  /** Hosts whose shodan record the learner looked at. */
+  indexed: string[];
   read: string[];
   pipelines: number;
   scopeBlocks: string[];
@@ -108,6 +110,7 @@ export function newRun(level: GameLevel): LevelRun {
     probed: [],
     resolved: [],
     scanned: [],
+    indexed: [],
     read: [],
     pipelines: 0,
     scopeBlocks: [],
@@ -181,6 +184,7 @@ function cloneRun(run: LevelRun): LevelRun {
     probed: [...run.probed],
     resolved: [...run.resolved],
     scanned: [...run.scanned],
+    indexed: [...run.indexed],
     read: [...run.read],
     scopeBlocks: [...run.scopeBlocks],
     calls: { ...run.calls },
@@ -236,6 +240,10 @@ export function applyEvents(
       case "scan":
         reveal([e.host]);
         addUnique(run.scanned, [e.host]);
+        break;
+      case "index":
+        reveal([e.host]);
+        addUnique(run.indexed, [e.host]);
         break;
       case "vuln":
         reveal([e.host]);
@@ -315,6 +323,8 @@ export function objectiveMet(
       return hasAll(run.resolved, g.hosts);
     case "scan":
       return run.scanned.includes(g.host);
+    case "index":
+      return hasAll(run.indexed, g.hosts);
     case "pipeline":
       return run.pipelines > 0;
     case "vuln":
@@ -332,8 +342,11 @@ export function objectiveMet(
       const read = readFileLines(shell, g.name);
       if ("error" in read) return false;
       const lines = read.lines.map((l) => l.trim());
+      const positions = g.contains.map((c) => lines.indexOf(c));
       return (
         hasAll(lines, g.contains) &&
+        (!g.ordered || positions.every((p, i) => i === 0 || p > positions[i - 1])) &&
+        (g.mentions ?? []).every((m) => lines.some((l) => l.includes(m))) &&
         !(g.excludes ?? []).some((x) => lines.some((l) => l.includes(x))) &&
         !(g.excludeLines ?? []).some((x) => lines.includes(x))
       );
@@ -372,6 +385,8 @@ export function callAvailable(call: LevelCall, run: LevelRun): boolean {
       return run.secrets[call.host] !== undefined;
     case "tls":
       return run.tls[call.host] !== undefined;
+    case "index":
+      return run.indexed.includes(call.host);
   }
 }
 
@@ -486,7 +501,9 @@ export const RANKS = [
   { xp: 9400, title: "Chief Exposure Officer" },
   { xp: 10100, title: "DNS Warden" },
   { xp: 10800, title: "Perimeter Strategist" },
-  { xp: 11500, title: "Attack Surface Legend" },
+  { xp: 11500, title: "Head of Triage" },
+  { xp: 12200, title: "Risk Commander" },
+  { xp: 12900, title: "Attack Surface Legend" },
 ] as const;
 
 export function rankFor(xp: number) {

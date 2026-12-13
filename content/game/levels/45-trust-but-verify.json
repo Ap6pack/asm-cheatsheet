@@ -1,0 +1,98 @@
+{
+  "slug": "trust-but-verify",
+  "number": 45,
+  "title": "Trust but Verify",
+  "tagline": "A version string is not a vulnerability.",
+  "world": "marrowfield",
+  "briefing": "Shodan lists three CVEs against the SSH jump host. It didn't test any of them: it read the version in the banner, `OpenSSH 8.2p1`, and matched it against CVE lists.\n\nLinux distributions fix security bugs without changing the upstream version number. The suffix (`Ubuntu 4ubuntu0.11`) is the version that matters. Meanwhile, the shop has nothing alarming in its banner at all. Check both properly.",
+  "tools": [
+    "shodan",
+    "nmap",
+    "httpx",
+    "nuclei"
+  ],
+  "startWith": [
+    "bastion.marrowfield.example",
+    "shop.marrowfield.example"
+  ],
+  "par": 3,
+  "objectives": [
+    {
+      "id": "index",
+      "text": "Read Shodan's record for the jump host",
+      "xp": 20,
+      "goal": {
+        "type": "index",
+        "hosts": [
+          "bastion.marrowfield.example"
+        ]
+      },
+      "hint": "shodan host 198.51.100.31",
+      "command": "shodan host 198.51.100.31"
+    },
+    {
+      "id": "scan",
+      "text": "Get the exact SSH version yourself",
+      "xp": 20,
+      "goal": {
+        "type": "scan",
+        "host": "bastion.marrowfield.example"
+      },
+      "hint": "nmap -sV -p 22 bastion.marrowfield.example",
+      "command": "nmap -sV -p 22 bastion.marrowfield.example"
+    },
+    {
+      "id": "shop",
+      "text": "Test the shop for real",
+      "xp": 30,
+      "goal": {
+        "type": "vuln",
+        "host": "shop.marrowfield.example",
+        "id": "git-config"
+      },
+      "hint": "nuclei -u https://shop.marrowfield.example -silent",
+      "command": "nuclei -u https://shop.marrowfield.example -silent"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Inferred versus confirmed."
+    }
+  ],
+  "calls": [
+    {
+      "host": "bastion.marrowfield.example",
+      "verdict": "fine",
+      "after": "scan",
+      "xp": 40,
+      "why": "The CVEs were matched from the upstream version 8.2p1. The package is Ubuntu's 4ubuntu0.11, which carries Ubuntu's security fixes. Check them against Ubuntu's security notices, but don't report them as confirmed."
+    },
+    {
+      "host": "shop.marrowfield.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "nuclei fetched /.git/config from the live shop: the site's source repository is downloadable. Shodan had no idea, because a banner can't show it."
+    }
+  ],
+  "solution": [
+    "shodan host 198.51.100.31",
+    "nmap -sV -p 22 bastion.marrowfield.example",
+    "nuclei -u https://shop.marrowfield.example -silent"
+  ],
+  "debrief": "Three \"vulnerabilities\" that were only version matches, and one real exposure that no banner could show.\n\nA finding you **tested** beats a finding you **inferred**, in both directions. Version-matched CVEs are leads for a ticket, not proof for an incident.",
+  "learnMore": [
+    {
+      "label": "nuclei",
+      "href": "/tools/nuclei"
+    },
+    {
+      "label": "Triage lab",
+      "href": "/labs/triage-prioritize-findings"
+    }
+  ]
+}

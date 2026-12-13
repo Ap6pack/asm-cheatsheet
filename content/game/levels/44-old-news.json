@@ -1,0 +1,90 @@
+{
+  "slug": "old-news",
+  "number": 44,
+  "title": "Old News",
+  "tagline": "An index is a photograph, not a window.",
+  "world": "marrowfield",
+  "briefing": "Shodan's record for staging shows Elasticsearch on port 9200. An open Elasticsearch is a serious finding: often the whole database, no login.\n\nBut look at the **Updated** date. Shodan's crawlers come round every few days or weeks, so a record can describe a server as it was a month ago. Before you raise an incident, check the port as it is **now**.",
+  "tools": [
+    "dig",
+    "shodan",
+    "nmap"
+  ],
+  "startWith": [
+    "staging.marrowfield.example"
+  ],
+  "par": 3,
+  "objectives": [
+    {
+      "id": "ip",
+      "text": "Find staging's address",
+      "xp": 10,
+      "goal": {
+        "type": "resolve",
+        "hosts": [
+          "staging.marrowfield.example"
+        ]
+      },
+      "hint": "dig +short staging.marrowfield.example",
+      "command": "dig +short staging.marrowfield.example"
+    },
+    {
+      "id": "index",
+      "text": "Read Shodan's record for it",
+      "xp": 20,
+      "goal": {
+        "type": "index",
+        "hosts": [
+          "staging.marrowfield.example"
+        ]
+      },
+      "hint": "shodan host 198.51.100.30",
+      "command": "shodan host 198.51.100.30"
+    },
+    {
+      "id": "scan",
+      "text": "Check the ports as they are today",
+      "xp": 30,
+      "goal": {
+        "type": "scan",
+        "host": "staging.marrowfield.example"
+      },
+      "hint": "nmap -p 443,9200 staging.marrowfield.example",
+      "command": "nmap -p 443,9200 staging.marrowfield.example"
+    },
+    {
+      "id": "calls",
+      "text": "Judge it on today's evidence",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Is 9200 open now?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "staging.marrowfield.example",
+      "verdict": "fine",
+      "after": "scan",
+      "xp": 40,
+      "why": "Shodan saw Elasticsearch on 9200 on 12 January. Today nmap finds it filtered: someone already closed it. Worth asking whether data was exposed while it was open, but there's nothing to fix now."
+    }
+  ],
+  "solution": [
+    "dig +short staging.marrowfield.example",
+    "shodan host 198.51.100.30",
+    "nmap -p 443,9200 staging.marrowfield.example"
+  ],
+  "debrief": "Shodan's record was four weeks old. The port had been closed since. Raising an incident on it would have sent two busy people chasing a problem that no longer existed.\n\nIndexes are brilliant for **finding** things and for history. Decisions need **current** evidence.",
+  "learnMore": [
+    {
+      "label": "Shodan",
+      "href": "/tools/shodan"
+    },
+    {
+      "label": "naabu",
+      "href": "/tools/naabu"
+    }
+  ]
+}

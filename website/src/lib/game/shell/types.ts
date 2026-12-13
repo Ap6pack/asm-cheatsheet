@@ -31,6 +31,8 @@ export type GameEvent =
   | { type: "probe"; host: string }
   | { type: "resolve"; host: string }
   | { type: "scan"; host: string }
+  /** shodan showed its stored record for the host. */
+  | { type: "index"; host: string }
   | { type: "vuln"; host: string; id: string; severity: string }
   | { type: "fetch"; host: string; path: string }
   | { type: "wildcard"; name: string }
