@@ -4,6 +4,7 @@ import { getContentDir } from './extractors';
 import type { GameLevel, GameWorld, ObjectiveGoal } from '../game/types';
 import { TOOL_CATALOG } from '../game/tools/catalog';
 import { inCidr, parseCidr } from '../game/world';
+import { decodeJwt } from '../game/tools/jwt';
 
 /**
  * Load and validate Shadow Hunt content: worlds (content/game/worlds/) and
@@ -222,6 +223,7 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
         const page = c.obj(raw, `${name}.paths["${p}"]`);
         c.num(page, 'status', `${name}.paths["${p}"].`);
         if (typeof page.body !== 'string') c.fail(`${name}.paths["${p}"].body must be a string`);
+        if (page.location !== undefined && (typeof page.location !== 'string' || !/^3\d\d$/.test(String(page.status)))) c.fail(`${name}.paths["${p}"].location must be a string, on a 3xx redirect`);
       }
     }
     for (const key of ['since', 'until']) {
@@ -374,6 +376,24 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
       });
     });
   }
+  if (w.tokens !== undefined) {
+    const hostsByName = new Map((w.hosts as GameWorld['hosts']).map((h) => [h.name, h]));
+    c.arr(w, 'tokens').forEach((raw, i) => {
+      const where = `tokens[${i}]`;
+      const t = c.obj(raw, where);
+      const h = c.str(t, 'host', `${where}.`);
+      const token = c.str(t, 'token', `${where}.`);
+      const hh = hostsByName.get(h);
+      if (!hh) return c.fail(`${where}.host "${h}" isn't a host in this world`);
+      const bodies = [hh.http?.body ?? '', ...Object.values(hh.paths ?? {}).map((p) => p.body)];
+      if (!bodies.some((b) => b.includes(token))) c.fail(`${where}.token doesn't appear in the body or any path of "${h}"`);
+      const d = decodeJwt(token);
+      if ('error' in d) return c.fail(`${where}.token: ${d.error}`);
+      if (typeof d.header.alg !== 'string') c.fail(`${where}.token's header needs an "alg"`);
+      if (typeof d.claims.sub !== 'string') c.fail(`${where}.token's claims need a "sub"`);
+      if (!token.split('.')[2].includes('EXAMPLE')) c.fail(`${where}.token's signature segment must contain "EXAMPLE", so it can't pass for a real one`);
+    });
+  }
   if (w.packages !== undefined) {
     c.arr(w, 'packages').forEach((raw, i) => {
       const where = `packages[${i}]`;
@@ -396,7 +416,7 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
 
 const VIAS = ['passive', 'ct', 'ptr', 'crawl', 'leak', 'tls', 'archive', 'cloud', 'search', 'inventory', 'brute', 'axfr', 'harvest', 'app'];
 const ZIZMOR_AUDITS = ['dangerous-triggers', 'template-injection', 'known-vulnerable-actions', 'excessive-permissions', 'artipacked'];
-const GOALS = ['cluster', 'image', 'audit', 'package', 'whois', 'index', 'record', 'alert', 'day', 'cron', 'read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
+const GOALS = ['jwt', 'cluster', 'image', 'audit', 'package', 'whois', 'index', 'record', 'alert', 'day', 'cron', 'read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
 
 export function validateLevel(
   data: unknown,
@@ -484,6 +504,15 @@ export function validateLevel(
         if (r !== 'version' && cl?.anonymous !== 'admin') c.fail(`${where}goal: "${g.host}" forbids anonymous reads, so only "version" can be read`);
       }
     }
+    if (g.type === 'jwt') {
+      const h = c.str(g, 'host', `${where}goal.`);
+      const mine = (world.tokens ?? []).filter((t) => t.host === h);
+      if (!mine.length) c.fail(`${where}goal: "${h}" hands out no token in the world's "tokens"`);
+      if (g.sub !== undefined) {
+        const subs = mine.map((t) => { const d = decodeJwt(t.token); return 'error' in d ? undefined : d.claims.sub; });
+        if (!subs.includes(c.str(g, 'sub', `${where}goal.`))) c.fail(`${where}goal: no token from "${h}" has sub "${g.sub}"`);
+      }
+    }
     if (g.type === 'image') {
       const ref = c.str(g, 'ref', `${where}goal.`);
       const m = /^([^/]+)\/(.+):([^:/]+)$/.exec(ref);
@@ -529,7 +558,8 @@ export function validateLevel(
     const k = c.obj(raw, `calls[${i}]`);
     host(c.str(k, 'host', where), `calls[${i}]`);
     if (k.verdict !== 'finding' && k.verdict !== 'fine') c.fail(`${where}verdict must be "finding" or "fine"`);
-    if (!['discover', 'probe', 'resolve', 'scan', 'vuln', 'fetch', 'secret', 'tls', 'index', 'whois', 'cluster', 'image'].includes(k.after as string)) c.fail(`${where}after is invalid`);
+    if (!['discover', 'probe', 'resolve', 'scan', 'vuln', 'fetch', 'secret', 'tls', 'index', 'whois', 'cluster', 'image', 'jwt'].includes(k.after as string)) c.fail(`${where}after is invalid`);
+    if (k.after === 'jwt' && !world.tokens?.some((t) => t.host === k.host)) c.fail(`${where}after "jwt": "${k.host}" hands out no token in the world's "tokens"`);
     if (k.after === 'cluster' && !world.clusters?.some((cl) => cl.host === k.host)) c.fail(`${where}after "cluster": "${k.host}" isn't a cluster's API server`);
     if (k.after === 'image' && !world.registries?.some((r) => r.host === k.host)) c.fail(`${where}after "image": "${k.host}" isn't a registry`);
     const lookups = [...Object.keys(world.whois ?? {}), ...(world.otherRoots ?? []).filter((r) => r.lapsed).map((r) => r.domain)];

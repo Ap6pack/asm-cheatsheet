@@ -29,6 +29,7 @@ const AFTER_TEXT: Record<LevelCall["after"], string> = {
   secret: "scanned the repositories it serves",
   cluster: "asked its Kubernetes API what you can see",
   image: "asked its registry what it serves",
+  jwt: "decoded a token it hands out",
 };
 
 interface HostPanelProps {
@@ -170,6 +171,12 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
             <dd className={cn("inline", registry.anonymous && "text-rose-600 dark:text-rose-400")}>
               {registry.anonymous ? "anyone can list and pull its images" : "asks for credentials"}
             </dd>
+          </div>
+        )}
+        {run.jwts[host] !== undefined && (
+          <div>
+            <dt className="inline text-[var(--muted-foreground)]">Hands out tokens for: </dt>
+            <dd className="inline font-mono text-[11px]">{run.jwts[host].join(", ")}</dd>
           </div>
         )}
         {run.apps.includes(host) && (

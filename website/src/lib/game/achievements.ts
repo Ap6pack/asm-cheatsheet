@@ -143,6 +143,12 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "old-tags", title: "Old Tags", icon: "📼", xp: 25, description: "Find a secret that lives on in an old image tag.", check: (c) => won(c, "old-tags") },
   { id: "kubelet", title: "Node Knocker", icon: "🔩", xp: 30, description: "Catch a kubelet that answers anonymous requests.", check: (c) => called(c, "node-3", "finding", "saltmere.example") },
   { id: "scale-out", title: "Scale Out", icon: "☸️", xp: 50, description: "Beat the cryptominer in Scale Out.", check: (c) => won(c, "scale-out") },
+  { id: "side-door", title: "Side Door", icon: "🪟", xp: 25, description: "Catch an identity provider that still takes passwords directly.", check: (c) => called(c, "auth-legacy", "finding", "ravensgate.example") },
+  { id: "token-reader", title: "Token Reader", icon: "🎟️", xp: 25, description: "Decode an admin token shipped to every browser.", check: (c) => called(c, "agents", "finding", "ravensgate.example") },
+  { id: "open-signup", title: "Open Sign-up", icon: "📝", xp: 25, description: "Find an admin app that lets anyone register.", check: (c) => called(c, "claims-admin", "finding", "ravensgate.example") },
+  { id: "dangling-redirect", title: "Return to Sender", icon: "↩️", xp: 30, description: "Find an SSO callback on a name anyone could claim.", check: (c) => won(c, "dangling-redirect") },
+  { id: "private-key", title: "Private Parts", icon: "🪪", xp: 30, description: "Find a private key published as a public one.", check: (c) => called(c, "id.partners", "finding", "ravensgate.example") },
+  { id: "side-doors", title: "Side Doors", icon: "🛂", xp: 50, description: "Beat the access broker in Side Doors.", check: (c) => won(c, "side-doors") },
 ];
 
 export function achievement(id: string): Achievement | undefined {

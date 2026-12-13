@@ -1,0 +1,465 @@
+{
+  "id": "ravensgate",
+  "order": 14,
+  "name": "Ravensgate Insurance",
+  "tagline": "A fictional insurer with one front door for staff and agents, and a few side doors nobody closed.",
+  "rootDomain": "ravensgate.example",
+  "fictional": true,
+  "clock": "2027-08-02T09:30:00Z",
+  "apex": {
+    "a": [
+      "198.51.100.194"
+    ],
+    "mx": [
+      "10 mail.ravensgate.example"
+    ],
+    "txt": [
+      "v=spf1 mx -all"
+    ],
+    "dmarc": "v=DMARC1; p=reject",
+    "ns": [
+      "ns1.ravensgate.example",
+      "ns2.ravensgate.example"
+    ]
+  },
+  "netblocks": [
+    {
+      "asn": "AS64511",
+      "org": "Ravensgate Insurance plc",
+      "cidr": "198.51.100.192/26"
+    }
+  ],
+  "tokens": [
+    {
+      "host": "agents.ravensgate.example",
+      "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InNzby0yMDI3LTAxIn0.eyJpc3MiOiJodHRwczovL3Nzby5yYXZlbnNnYXRlLmV4YW1wbGUiLCJzdWIiOiJzdmMtdW5kZXJ3cml0ZXItYWRtaW4iLCJhdWQiOiJwb2xpY3ktYXBpIiwic2NvcGUiOiJwb2xpY2llczpyZWFkIHBvbGljaWVzOndyaXRlIGNsYWltczphcHByb3ZlIiwiaWF0IjoxNzY3MjI1NjAwLCJleHAiOjIxNDU5MTY4MDB9.EXAMPLE-signature-not-a-real-one"
+    },
+    {
+      "host": "quotes.ravensgate.example",
+      "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InNzby0yMDI3LTAxIn0.eyJpc3MiOiJodHRwczovL3Nzby5yYXZlbnNnYXRlLmV4YW1wbGUiLCJzdWIiOiJndWVzdC03ZjNhIiwiYXVkIjoicXVvdGVzLWFwaSIsInNjb3BlIjoicXVvdGVzOnJlYWQiLCJpYXQiOjE4MTcxOTkwMDAsImV4cCI6MTgxNzE5OTkwMH0.EXAMPLE-signature-not-a-real-one"
+    },
+    {
+      "host": "partners.ravensgate.example",
+      "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InBhcnRuZXJzLTIwMjcifQ.eyJpc3MiOiJodHRwczovL2lkLnBhcnRuZXJzLnJhdmVuc2dhdGUuZXhhbXBsZSIsInN1YiI6InBhcnRuZXItZ3Vlc3QiLCJhdWQiOiJwYXJ0bmVyLXBvcnRhbCIsInNjb3BlIjoibGlzdGluZ3M6cmVhZCIsImlhdCI6MTgxNzE5OTAwMCwiZXhwIjoxODE3MjAyNjAwfQ.EXAMPLE-signature-not-a-real-one"
+    }
+  ],
+  "files": {
+    "README.txt": "Ravensgate Insurance (fictional): identity and login review\n\nStaff, brokers and customers all sign in to Ravensgate somewhere. Most of\nthose doors go through the single sign-on service. Your job is to find the\nones that don't, and the passes that work without any door at all.\n\nYou have no accounts. Everything you try, you try as a stranger would.\n",
+    "scope.txt": "In scope:\n  ravensgate.example and all subdomains, and 198.51.100.192/26,\n  active scanning included. Don't sign in, register or use any\n  token you find: reading is enough.\n",
+    "asset-register.csv": "hostname,owner,purpose,tier\nwww.ravensgate.example,marketing,Website,3\nsso.ravensgate.example,it,Single sign-on (Keycloak),1\nagents.ravensgate.example,sales,Broker and agent portal,1\nquotes.ravensgate.example,product,Online quotes,2\nclaims-admin.ravensgate.example,claims,Claims handling,1\nhr.ravensgate.example,people,HR system,1\npartners.ravensgate.example,partnerships,Partner portal,2\nmail.ravensgate.example,it,Mail,3\n"
+  },
+  "hosts": [
+    {
+      "name": "www.ravensgate.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-07-10",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11",
+          "names": [
+            "www.ravensgate.example",
+            "ravensgate.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.194"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Ravensgate Insurance | Cover that keeps up",
+        "server": "nginx",
+        "tech": [
+          "Nginx:1.26.2"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "sso.ravensgate.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-07-10",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.196"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Ravensgate SSO: sign in",
+        "server": "nginx",
+        "tech": [
+          "Nginx:1.26.2",
+          "Keycloak"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "paths": {
+        "/.well-known/openid-configuration": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\n  \"issuer\": \"https://sso.ravensgate.example\",\n  \"authorization_endpoint\": \"https://sso.ravensgate.example/oauth2/authorize\",\n  \"token_endpoint\": \"https://sso.ravensgate.example/oauth2/token\",\n  \"jwks_uri\": \"https://sso.ravensgate.example/.well-known/jwks.json\",\n  \"response_types_supported\": [\n    \"code\"\n  ],\n  \"grant_types_supported\": [\n    \"authorization_code\",\n    \"refresh_token\"\n  ],\n  \"subject_types_supported\": [\n    \"public\"\n  ],\n  \"id_token_signing_alg_values_supported\": [\n    \"RS256\"\n  ],\n  \"scopes_supported\": [\n    \"openid\",\n    \"profile\",\n    \"email\"\n  ]\n}"
+        },
+        "/.well-known/jwks.json": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\n  \"keys\": [\n    {\n      \"kty\": \"RSA\",\n      \"use\": \"sig\",\n      \"alg\": \"RS256\",\n      \"kid\": \"sso-2027-01\",\n      \"n\": \"EXAMPLE-modulus-0vx7agoebGcQSuu\",\n      \"e\": \"AQAB\"\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "auth-legacy.ravensgate.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-07-02",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.197"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Ravensgate Login",
+        "server": "nginx/1.18.0",
+        "tech": [
+          "Nginx:1.18.0",
+          "PHP:7.4.33"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.18.0",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "paths": {
+        "/.well-known/openid-configuration": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\n  \"issuer\": \"https://auth-legacy.ravensgate.example\",\n  \"authorization_endpoint\": \"https://auth-legacy.ravensgate.example/oauth2/authorize\",\n  \"token_endpoint\": \"https://auth-legacy.ravensgate.example/oauth2/token\",\n  \"jwks_uri\": \"https://auth-legacy.ravensgate.example/.well-known/jwks.json\",\n  \"response_types_supported\": [\n    \"code\",\n    \"token\",\n    \"id_token token\"\n  ],\n  \"grant_types_supported\": [\n    \"authorization_code\",\n    \"implicit\",\n    \"password\",\n    \"refresh_token\"\n  ],\n  \"subject_types_supported\": [\n    \"public\"\n  ],\n  \"id_token_signing_alg_values_supported\": [\n    \"RS256\"\n  ],\n  \"scopes_supported\": [\n    \"openid\",\n    \"profile\",\n    \"email\"\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "agents.ravensgate.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-07-10",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.200"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Ravensgate Agents: sign in",
+        "server": "nginx",
+        "tech": [
+          "Nginx:1.26.2",
+          "React"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "links": [
+        "https://agents.ravensgate.example/login",
+        "https://agents.ravensgate.example/app.js"
+      ],
+      "paths": {
+        "/app.js": {
+          "status": 200,
+          "contentType": "application/javascript",
+          "body": "// agents portal bundle (minified in production)\nconst API_BASE = \"https://api.ravensgate.example/v2\";\n// TODO: replace with a per-user token once the SSO migration is done\nconst SERVICE_TOKEN = \"eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InNzby0yMDI3LTAxIn0.eyJpc3MiOiJodHRwczovL3Nzby5yYXZlbnNnYXRlLmV4YW1wbGUiLCJzdWIiOiJzdmMtdW5kZXJ3cml0ZXItYWRtaW4iLCJhdWQiOiJwb2xpY3ktYXBpIiwic2NvcGUiOiJwb2xpY2llczpyZWFkIHBvbGljaWVzOndyaXRlIGNsYWltczphcHByb3ZlIiwiaWF0IjoxNzY3MjI1NjAwLCJleHAiOjIxNDU5MTY4MDB9.EXAMPLE-signature-not-a-real-one\";\nfunction loadPolicies() {\n  return fetch(API_BASE + \"/policies\", { headers: { Authorization: \"Bearer \" + SERVICE_TOKEN } });\n}\n"
+        },
+        "/login": {
+          "status": 200,
+          "contentType": "text/html; charset=utf-8",
+          "body": "<!doctype html>\n<html><head><title>Ravensgate Agents: sign in</title></head>\n<body>\n<h1>Agent portal</h1>\n<a class=\"btn\" href=\"https://sso.ravensgate.example/oauth2/authorize?client_id=agents-portal&response_type=code&scope=openid&redirect_uri=https://agents.ravensgate.example/callback\">Sign in with Ravensgate SSO</a>\n<a class=\"small\" href=\"https://sso.ravensgate.example/oauth2/authorize?client_id=agents-legacy&response_type=code&scope=openid&redirect_uri=https://agents-old.ravensgate.example/callback\">Brokers who signed up before 2025</a>\n</body></html>\n"
+        }
+      }
+    },
+    {
+      "name": "agents-old.ravensgate.example",
+      "certificates": [
+        {
+          "issued": "2024-11-02",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "vendor": "GitHub Pages",
+      "takeover": "GitHub Pages",
+      "dns": {
+        "cname": "ravensgate-agents.github.io",
+        "targetA": [
+          "192.0.2.153"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 404,
+        "title": "Site not found · GitHub Pages",
+        "tech": [
+          "GitHub Pages"
+        ],
+        "server": "GitHub.com"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https"
+        }
+      ]
+    },
+    {
+      "name": "quotes.ravensgate.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-07-10",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.201"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Ravensgate Quotes | Insure your home in minutes",
+        "server": "nginx",
+        "tech": [
+          "Nginx:1.26.2",
+          "React"
+        ],
+        "body": "<!doctype html>\n<html><head><title>Ravensgate Quotes | Insure your home in minutes</title></head>\n<body>\n<h1>Get a quote</h1>\n<div id=\"app\"></div>\n<script>window.__GUEST_TOKEN__ = \"eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InNzby0yMDI3LTAxIn0.eyJpc3MiOiJodHRwczovL3Nzby5yYXZlbnNnYXRlLmV4YW1wbGUiLCJzdWIiOiJndWVzdC03ZjNhIiwiYXVkIjoicXVvdGVzLWFwaSIsInNjb3BlIjoicXVvdGVzOnJlYWQiLCJpYXQiOjE4MTcxOTkwMDAsImV4cCI6MTgxNzE5OTkwMH0.EXAMPLE-signature-not-a-real-one\";</script>\n<script src=\"/app.js\"></script>\n</body></html>\n"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "claims-admin.ravensgate.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-06-28",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.204"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Claims Admin: sign in",
+        "server": "nginx",
+        "tech": [
+          "Nginx:1.26.2",
+          "Django"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "paths": {
+        "/register": {
+          "status": 200,
+          "contentType": "text/html; charset=utf-8",
+          "body": "<!doctype html>\n<html><head><title>Claims Admin: create your account</title></head>\n<body>\n<h1>Create your account</h1>\n<form method=\"post\" action=\"/register\">\n  <label>Work email <input name=\"email\" type=\"email\"></label>\n  <label>Password <input name=\"password\" type=\"password\"></label>\n  <button>Create account</button>\n</form>\n<p>New accounts can review, approve and pay claims.</p>\n</body></html>\n"
+        }
+      }
+    },
+    {
+      "name": "hr.ravensgate.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-06-28",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.205"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Ravensgate People: sign in",
+        "server": "nginx",
+        "tech": [
+          "Nginx:1.26.2"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "paths": {
+        "/register": {
+          "status": 302,
+          "contentType": "text/html; charset=utf-8",
+          "location": "https://sso.ravensgate.example/oauth2/authorize?client_id=hr&response_type=code&scope=openid&redirect_uri=https://hr.ravensgate.example/callback",
+          "body": "<html><body>Accounts are created by IT. Redirecting to Ravensgate SSO…</body></html>"
+        }
+      }
+    },
+    {
+      "name": "partners.ravensgate.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-07-15",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.210"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Ravensgate Partner Portal",
+        "server": "nginx",
+        "tech": [
+          "Nginx:1.26.2",
+          "Express"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "paths": {
+        "/api/session": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\n  \"token\": \"eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InBhcnRuZXJzLTIwMjcifQ.eyJpc3MiOiJodHRwczovL2lkLnBhcnRuZXJzLnJhdmVuc2dhdGUuZXhhbXBsZSIsInN1YiI6InBhcnRuZXItZ3Vlc3QiLCJhdWQiOiJwYXJ0bmVyLXBvcnRhbCIsInNjb3BlIjoibGlzdGluZ3M6cmVhZCIsImlhdCI6MTgxNzE5OTAwMCwiZXhwIjoxODE3MjAyNjAwfQ.EXAMPLE-signature-not-a-real-one\",\n  \"expires_in\": 3600\n}"
+        }
+      }
+    },
+    {
+      "name": "id.partners.ravensgate.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-07-15",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.211"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Partner Identity",
+        "server": "nginx",
+        "tech": [
+          "Nginx:1.26.2",
+          "Express"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "paths": {
+        "/.well-known/jwks.json": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\n  \"keys\": [\n    {\n      \"kty\": \"RSA\",\n      \"use\": \"sig\",\n      \"alg\": \"RS256\",\n      \"kid\": \"partners-2027\",\n      \"n\": \"EXAMPLE-modulus-xjlCRBqkOQhQ3uq\",\n      \"e\": \"AQAB\",\n      \"d\": \"EXAMPLE-private-exponent-not-real\",\n      \"p\": \"EXAMPLE-prime-p-not-real\",\n      \"q\": \"EXAMPLE-prime-q-not-real\",\n      \"dp\": \"EXAMPLE-dp-not-real\",\n      \"dq\": \"EXAMPLE-dq-not-real\",\n      \"qi\": \"EXAMPLE-qi-not-real\"\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "mail.ravensgate.example",
+      "passiveDns": true,
+      "dns": {
+        "a": [
+          "198.51.100.220"
+        ]
+      },
+      "ports": [
+        {
+          "port": 25,
+          "service": "smtp",
+          "version": "Postfix smtpd"
+        }
+      ]
+    }
+  ]
+}

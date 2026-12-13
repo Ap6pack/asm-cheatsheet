@@ -217,6 +217,7 @@ export const curl: CommandHandler = (args, ctx) => {
       // A trailing newline ends the last line; it doesn't start an empty one.
       body = extra.body.replace(/\n$/, "").split("\n");
       headers.push(`content-type: ${extra.contentType ?? "text/plain"}`);
+      if (extra.location) headers.push(`location: ${extra.location}`);
     } else if (path !== "/" && !host.http.catchAll) {
       status = 404;
       body = ["<html><head><title>404 Not Found</title></head><body><h1>Not Found</h1></body></html>"];

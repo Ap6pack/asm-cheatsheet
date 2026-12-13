@@ -318,6 +318,14 @@ export const TOOL_CATALOG: ToolCard[] = [
     example: "crane catalog registry.saltmere.example",
     why: "An image carries everything it was built with. If the registry is public, so is every key someone baked into an image.",
   },
+  {
+    name: "jwt",
+    summary: "decode a JSON Web Token and read its claims",
+    kind: "passive",
+    noise: 0,
+    example: "curl -s https://agents.ravensgate.example/app.js | grep -o 'eyJ[^\"]*' | jwt decode -",
+    why: "A token is a pass. Its claims say who it lets in, to what, and for how long, and anyone holding it can read them.",
+  },
   ...(
     [
       ["cat", "print files"],

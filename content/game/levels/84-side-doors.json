@@ -1,0 +1,92 @@
+{
+  "slug": "side-doors",
+  "number": 84,
+  "title": "Side Doors",
+  "tagline": "Someone is checking every login at once.",
+  "world": "ravensgate",
+  "briefing": "An access broker is working through Ravensgate's logins, looking for any way in it can sell. It already knows about the agent portal's token, the claims admin sign-up page and the old agents callback.\n\nReport all three before it gets to them.",
+  "tools": [
+    "curl",
+    "jwt",
+    "subzy"
+  ],
+  "par": 3,
+  "startWith": [
+    "agents.ravensgate.example",
+    "claims-admin.ravensgate.example",
+    "agents-old.ravensgate.example"
+  ],
+  "objectives": [
+    {
+      "id": "calls",
+      "text": "Report all three before the broker uses them",
+      "xp": 100,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Make each call as soon as its button appears."
+    }
+  ],
+  "calls": [
+    {
+      "host": "agents.ravensgate.example",
+      "verdict": "finding",
+      "after": "jwt",
+      "xp": 40,
+      "why": "An admin service token in app.js, valid until 2038."
+    },
+    {
+      "host": "claims-admin.ravensgate.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 40,
+      "why": "Open self-registration on claims admin."
+    },
+    {
+      "host": "agents-old.ravensgate.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "An SSO redirect URI on a name anyone can claim."
+    }
+  ],
+  "race": {
+    "steps": [
+      {
+        "at": 1,
+        "text": "An access broker starts crawling every login page under ravensgate.example"
+      },
+      {
+        "at": 2,
+        "text": "It pulls the service token out of app.js and lists every policy…",
+        "exploits": "agents.ravensgate.example"
+      },
+      {
+        "at": 4,
+        "text": "It registers an account on claims admin and approves a claim to itself…",
+        "exploits": "claims-admin.ravensgate.example"
+      },
+      {
+        "at": 6,
+        "text": "It claims ravensgate-agents.github.io and waits for brokers' sign-in codes…",
+        "exploits": "agents-old.ravensgate.example"
+      }
+    ]
+  },
+  "solution": [
+    "curl -s https://agents.ravensgate.example/app.js | grep -o 'eyJ[^\"]*' | jwt decode -",
+    "curl -si https://claims-admin.ravensgate.example/register",
+    "subzy run --target agents-old.ravensgate.example"
+  ],
+  "debrief": "All three reported before the broker got to them. The service token is revoked and the signing key rotated, claims admin only takes accounts from the SSO, and the old callback is gone from the client and from DNS.\n\nAttackers don't need a vulnerability to get in when a login lets them: a token someone forgot, a sign-up form nobody turned off, a redirect to a name nobody owns. When you map an attack surface, map how every app decides who you are.\n\nFourteen worlds done.",
+  "learnMore": [
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    },
+    {
+      "label": "Labs",
+      "href": "/labs"
+    }
+  ]
+}

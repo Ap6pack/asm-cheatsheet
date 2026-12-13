@@ -110,8 +110,8 @@ export interface WorldHost {
   ctOnly?: boolean;
   /** What nuclei reports for this host, beyond the generic info templates. */
   findings?: WorldFinding[];
-  /** Paths curl can fetch besides "/", e.g. "/.git/config". */
-  paths?: Record<string, { status: number; body: string; contentType?: string }>;
+  /** Paths curl can fetch besides "/", e.g. "/.git/config". `location` is the Location header of a redirect. */
+  paths?: Record<string, { status: number; body: string; contentType?: string; location?: string }>;
   /**
    * The CNAME points at an unclaimed resource on this service (e.g. "GitHub
    * Pages", "Heroku"): subzy reports it vulnerable to takeover.
@@ -336,6 +336,17 @@ export interface WorldRegistry {
   }[];
 }
 
+/**
+ * A JSON Web Token a host hands out (in a page, a script or an API
+ * response), for jwt. `token` must appear in the host's body or one of its
+ * paths, its signature segment must contain "EXAMPLE", and its claims must
+ * include `sub`.
+ */
+export interface WorldToken {
+  host: string;
+  token: string;
+}
+
 /** A package on the public npm registry, as `npm view` shows it. */
 export interface WorldPackage {
   name: string;
@@ -444,6 +455,8 @@ export interface GameWorld {
   clusters?: WorldCluster[];
   /** Container registries, for crane. */
   registries?: WorldRegistry[];
+  /** JSON Web Tokens the hosts hand out, for jwt decode. */
+  tokens?: WorldToken[];
   /** Packages on the public npm registry, for `npm view`. Anything else is a 404. */
   packages?: WorldPackage[];
   /** Extra environment variables in the analyst's shell, such as GH_HOST for zizmor. */
@@ -519,6 +532,8 @@ export type ObjectiveGoal =
   | { type: "cluster"; host: string; resource?: string }
   /** crane has read the config of image `ref` ("registry/repo:tag"). */
   | { type: "image"; ref: string }
+  /** jwt has decoded a token handed out by `host`, with subject `sub` if one is given. */
+  | { type: "jwt"; host: string; sub?: string }
   /** `npm view` has looked up every one of `names` on the public registry. */
   | { type: "package"; names: string[] }
   /** Every call in the level's `calls` list has been made. */
@@ -543,7 +558,7 @@ export interface LevelCall {
   host: string;
   verdict: "finding" | "fine";
   /** What must have happened to the host before it can be judged. */
-  after: "discover" | "probe" | "resolve" | "scan" | "vuln" | "fetch" | "secret" | "tls" | "index" | "whois" | "cluster" | "image";
+  after: "discover" | "probe" | "resolve" | "scan" | "vuln" | "fetch" | "secret" | "tls" | "index" | "whois" | "cluster" | "image" | "jwt";
   /** Shown after the call, right or wrong. */
   why: string;
   xp: number;
