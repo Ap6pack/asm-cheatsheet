@@ -54,9 +54,11 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "time-traveller", title: "Time Traveller", icon: "📜", xp: 25, description: "Find a host in certificate logs that subfinder missed.", check: (c) => c.run.ct.includes(`beanpay.${D}`) },
   { id: "nice-try", title: "Nice Try", icon: "🙅", xp: 10, description: "Try to become root.", check: (c) => c.run.eggs.includes("sudo") },
   { id: "caffeinated", title: "Caffeinated", icon: "☕", xp: 10, description: "Order the house special.", check: (c) => c.run.eggs.includes("coffee") },
-  { id: "on-a-roll", title: "On a Roll", icon: "🔥", xp: 25, description: "Play three days in a row.", check: (c) => c.streak >= 3 },
+  { id: "on-a-roll", title: "On a Roll", icon: "🔥", xp: 25, description: "Finish a level on three consecutive days.", check: (c) => c.status.complete && c.streak >= 3 },
+  { id: "steady-week", title: "Steady Week", icon: "📅", xp: 50, description: "Finish a level on seven consecutive days.", check: (c) => c.status.complete && c.streak >= 7 },
+  { id: "daily-practice", title: "Daily Practice", icon: "🏆", xp: 100, description: "Finish a level on 30 consecutive days.", check: (c) => c.status.complete && c.streak >= 30 },
   { id: "shadow-hunter", title: "Shadow Hunter", icon: "🌒", xp: 50, description: "Beat the attacker in Race the Shadow.", check: (c) => won(c, "race-the-shadow") },
-  { id: "perfectionist", title: "Perfectionist", icon: "🌟", xp: 50, description: "Three stars on every level of a world.", check: (c) => c.worldLevels.every((s) => c.stars[s] === 3) },
+  { id: "perfectionist", title: "Perfectionist", icon: "🌟", xp: 50, description: "Three stars on every level of a world.", check: (c) => c.worldLevels.length > 0 && c.worldLevels.every((s) => c.stars[s] === 3) },
   // World 2: Kestrel Freight.
   { id: "delta-hunter", title: "Delta Hunter", icon: "🆕", xp: 20, description: "Finish Night Shift: probe only what's new.", check: (c) => won(c, "night-shift") },
   { id: "signal-over-noise", title: "Signal over Noise", icon: "📶", xp: 20, description: "Save a findings file with no [info] noise in it.", check: (c) => won(c, "severity-matters") },

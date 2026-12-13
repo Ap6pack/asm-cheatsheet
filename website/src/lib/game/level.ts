@@ -76,6 +76,8 @@ export interface LevelRun {
   commandCount: number;
   /** Objectives already rewarded, so XP is paid once. */
   completed: string[];
+  /** Base rewards before difficulty and completion bonuses. */
+  xpByKind: Partial<Record<RewardKind, number>>;
   xp: number;
 }
 
@@ -139,6 +141,7 @@ export function newRun(level: GameLevel): LevelRun {
     eggs: [],
     commandCount: 0,
     completed: [],
+    xpByKind: {},
     xp: 0,
   };
 }
@@ -338,8 +341,18 @@ export function applyEvents(
   }
 
   rewards.push(...collectObjectives(level, run, shell));
-  run.xp += rewards.reduce((sum, r) => sum + r.xp, 0);
+  creditRewards(run, rewards);
   return { run, rewards };
+}
+
+function creditRewards(run: LevelRun, rewards: Reward[]) {
+  const totals = { ...run.xpByKind };
+  for (const { kind, xp } of rewards) {
+    if (!xp) continue;
+    totals[kind] = (totals[kind] ?? 0) + xp;
+    run.xp += xp;
+  }
+  run.xpByKind = totals;
 }
 
 function collectObjectives(level: GameLevel, run: LevelRun, shell: ShellState | null): Reward[] {
@@ -478,7 +491,7 @@ export function makeCall(
       : { kind: "wrong", label: "Wrong call", xp: 0, host },
   ];
   rewards.push(...collectObjectives(level, run, shell));
-  run.xp += rewards.reduce((sum, r) => sum + r.xp, 0);
+  creditRewards(run, rewards);
   return { run, correct, call, rewards };
 }
 
@@ -525,6 +538,8 @@ export interface LevelStatus {
   objectivesDone: number;
   wrongCalls: number;
   stars: 0 | 1 | 2 | 3;
+  /** Maximum still available while playing. */
+  availableStars: number;
   /** Each star's condition, for the results screen. */
   starChecks: { label: string; met: boolean }[];
 }
@@ -539,14 +554,15 @@ export function levelStatus(level: GameLevel, run: LevelRun): LevelStatus {
     (c) => run.calls[c.host] && run.calls[c.host].verdict !== c.verdict
   ).length;
   const clean = run.scopeBlocks.length === 0 && wrongCalls === 0;
-  const underPar = run.commandCount <= level.par;
+  const efficient = wrongCalls === 0 && run.commandCount <= level.par;
   const starChecks = [
-    { label: "Complete every objective", met: complete },
+    { label: "Complete every objective and make all required decisions", met: complete },
     { label: "No scope violations or wrong calls", met: complete && clean },
-    { label: `Finish in ${level.par} commands or fewer`, met: complete && underPar },
+    { label: `Finish in ${level.par} commands or fewer with no wrong calls`, met: complete && efficient },
   ];
-  const stars = (complete ? 1 + (clean ? 1 : 0) + (underPar ? 1 : 0) : 0) as LevelStatus["stars"];
-  return { complete, lost, objectivesDone, wrongCalls, stars, starChecks };
+  const availableStars = lost ? 0 : 1 + Number(clean) + Number(efficient);
+  const stars = starChecks.filter((check) => check.met).length as LevelStatus["stars"];
+  return { complete, lost, objectivesDone, wrongCalls, stars, availableStars, starChecks };
 }
 
 // ---- Ranks ----

@@ -86,7 +86,7 @@ affected by CVE-2024-23897, which is in CISA's KEV catalogue.
 | `writable` | Names in `files` the learner may change, such as an inventory `anew` appends to. |
 | `startDay` | Optional, in a world with `days`: the day the level starts on. |
 | `startWith` | Hosts already on the map. |
-| `par` | Finishing in this many commands or fewer earns the third star. |
+| `par` | The efficiency star requires this many commands or fewer and no wrong calls. |
 | `objectives` | `{ id, text, xp, hint, command?, goal }`. `command` powers the hint's "Type it for me" button. |
 | `calls` | Hosts the learner must judge: `{ host, verdict: "finding" \| "fine", after, why, xp }`. The buttons appear once `after` (`discover`, `probe`, `resolve`, `scan`, `vuln` for any nuclei match, `fetch` for any curl of a non-root path, `secret` for any trufflehog result in a repository the host serves, `tls` once tlsx or testssl.sh has checked it, `index` once `shodan host` has shown its record, `whois` once `whois` has shown the record of the domain the host sits under, `cluster` once kubectl has queried the host's API server, even if it was refused, `image` once crane has talked to the host's registry, even if it was refused, or `jwt` once `jwt decode` has decoded a token the host hands out) has happened to the host. |
 | `race` | Optional: `{ steps: [{ at, text, exploits? }] }`. A step happens once the learner has run `at` commands, or, if every step uses `day` instead (worlds with `days`), once the learner reaches that day. If it `exploits` a host that hasn't been reported as a finding by then, the level is lost. |
@@ -122,16 +122,36 @@ Objective `goal` types:
 | `cron` | The learner's crontab has a valid entry that runs a `.sh` script. |
 | `calls` | Every call in `calls` has been made. |
 
-## Stars and XP
+## Stars, XP and mastery
 
-- ★ Every objective done and every call made.
-- ★★ No scope violations and no wrong calls.
-- ★★★ No more than `par` commands.
+A completed level earns one star. A clean run earns another star, and
+finishing within par with every decision correct earns the efficiency star.
+A wrong decision limits the run to one star. A scope violation costs the
+clean-run star. Incomplete or lost runs earn no level XP or mastery.
 
-XP comes from objectives, correct calls, each newly revealed host (+5, and
-+10 more for a shadow asset), the first pipeline of a level (+20), easter eggs
-and 25 per star. Each level keeps its best run's XP, so replaying a level
-can't farm XP. Badges are defined in `website/src/lib/game/achievements.ts`.
+The results screen separates the following measures.
+
+- **Mastery** gives up to 35 points for the fraction of decisions correct
+  (rounded to the nearest point), 30 for completing the objectives, 20 for
+  staying in scope and 15 for efficiency. Over par, efficiency is
+  `floor(15 × par / commands)`. When a level has no decisions, the remaining
+  65 points are scaled to 100%. Levels completed before mastery was introduced
+  keep their stars and XP. A replay records the first mastery score.
+- **Level XP** starts with objectives, correct decisions, new assets (+5),
+  shadow assets (+10 extra), the first combo (+20) and eligible easter eggs
+  (+5). Standard levels use this base unchanged. Advanced levels (at least
+  three decisions or par of at least four) multiply it by 1.15. Boss levels
+  use 1.30 regardless of other criteria. Round once, then add 25 per star.
+- **Campaign XP** adds each level's best XP and all badge rewards. Replays
+  only contribute the improvement. Best XP, mastery, stars and fewest
+  commands can come from different runs. Every world with three stars on all
+  its levels earns a separate 50 XP mastery badge, including restored saves.
+- **Streaks** count UTC days with a completed level, including replays.
+  Completing multiple levels on the same day counts once. One-time badges
+  at 3, 7 and 30 consecutive days pay 25, 50 and 100 XP respectively.
+
+Scoring is defined in `website/src/lib/game/scoring.ts` and badge rules in
+`website/src/lib/game/achievements.ts`.
 
 ## Checking a change
 

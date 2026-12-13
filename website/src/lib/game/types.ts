@@ -595,7 +595,7 @@ export interface GameLevel {
   files?: Record<string, string>;
   /** Names in `files` the learner may change (for example, an inventory `anew` appends to). */
   writable?: string[];
-  /** Commands at or under this count earn the third star. */
+  /** The efficiency star requires this many commands or fewer and no wrong calls. */
   par: number;
   objectives: LevelObjective[];
   calls?: LevelCall[];
