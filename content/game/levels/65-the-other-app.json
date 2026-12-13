@@ -1,0 +1,89 @@
+{
+  "slug": "the-other-app",
+  "number": 65,
+  "title": "The Other App",
+  "tagline": "One app per domain? Ask the domain.",
+  "world": "hollowmere",
+  "briefing": "Android apps that open a site's links are listed in that site's `/.well-known/assetlinks.json`, so the domain itself says which apps belong to it. Hollowmere might have more than one.\n\nList the package names, unpack any app you didn't know about, and scan what it talks to.",
+  "tools": [
+    "curl",
+    "apkleaks",
+    "nuclei",
+    "httpx"
+  ],
+  "par": 3,
+  "objectives": [
+    {
+      "id": "links",
+      "text": "Ask the domain which apps belong to it",
+      "xp": 20,
+      "goal": {
+        "type": "fetch",
+        "host": "www.hollowmere.example",
+        "path": "/.well-known/assetlinks.json"
+      },
+      "hint": "curl -s https://www.hollowmere.example/.well-known/assetlinks.json | jq -r '.[].target.package_name'",
+      "command": "curl -s https://www.hollowmere.example/.well-known/assetlinks.json | jq -r '.[].target.package_name'"
+    },
+    {
+      "id": "app",
+      "text": "Unpack the other app",
+      "xp": 30,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "drivers-api.hollowmere.example"
+        ],
+        "via": "app"
+      },
+      "hint": "apkleaks -f hollowmere-drivers-1.8.apk",
+      "command": "apkleaks -f hollowmere-drivers-1.8.apk"
+    },
+    {
+      "id": "scan",
+      "text": "Scan its API",
+      "xp": 30,
+      "goal": {
+        "type": "vuln",
+        "host": "drivers-api.hollowmere.example",
+        "id": "laravel-env"
+      },
+      "hint": "nuclei -u https://drivers-api.hollowmere.example -silent",
+      "command": "nuclei -u https://drivers-api.hollowmere.example -silent"
+    },
+    {
+      "id": "calls",
+      "text": "Judge it",
+      "xp": 20,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "What's in that file?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "drivers-api.hollowmere.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 50,
+      "why": "The drivers' API serves its Laravel .env file to anyone: the application key, the database password and the key for driver payouts. The app key alone lets an attacker forge Laravel's encrypted cookies. Block the file and rotate every value in it."
+    }
+  ],
+  "solution": [
+    "curl -s https://www.hollowmere.example/.well-known/assetlinks.json | jq -r '.[].target.package_name'",
+    "apkleaks -f hollowmere-drivers-1.8.apk",
+    "nuclei -u https://drivers-api.hollowmere.example -silent"
+  ],
+  "debrief": "Customers never see the drivers' app, so nobody on the security team had looked at it. The domain listed it anyway, and its API was serving its own configuration file.\n\nOrganisations often have more apps than anyone remembers: driver apps, staff apps, white-label apps for partners. `assetlinks.json` (and `apple-app-site-association` for iOS) is a quick way to ask.",
+  "learnMore": [
+    {
+      "label": "nuclei",
+      "href": "/tools/nuclei"
+    },
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    }
+  ]
+}

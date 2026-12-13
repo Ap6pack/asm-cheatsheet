@@ -1,0 +1,111 @@
+{
+  "slug": "version-drift",
+  "number": 63,
+  "title": "Version Drift",
+  "tagline": "Nobody updates their apps. So nobody can switch off v1.",
+  "world": "hollowmere",
+  "briefing": "`app-versions.csv` says 7% of active users still run version 2.9, from 2023. Whatever that version talks to is still being used, so it's probably still running.\n\nCheck how the current API protects an order, then unpack the old app and see what it talks to.",
+  "tools": [
+    "curl",
+    "dig",
+    "apkleaks",
+    "httpx"
+  ],
+  "par": 4,
+  "objectives": [
+    {
+      "id": "v2",
+      "text": "Request an order from the current API",
+      "xp": 10,
+      "goal": {
+        "type": "fetch",
+        "host": "api.hollowmere.example",
+        "path": "/v2/orders/1001"
+      },
+      "hint": "curl -s https://api.hollowmere.example/v2/orders/1001",
+      "command": "curl -s https://api.hollowmere.example/v2/orders/1001"
+    },
+    {
+      "id": "old",
+      "text": "Unpack the old app",
+      "xp": 20,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "legacy-api.hollowmere.example",
+          "m.hollowmere.example"
+        ],
+        "via": "app"
+      },
+      "hint": "apkleaks -f hollowmere-eats-2.9.apk",
+      "command": "apkleaks -f hollowmere-eats-2.9.apk"
+    },
+    {
+      "id": "v1",
+      "text": "Request the same order from the old API",
+      "xp": 30,
+      "goal": {
+        "type": "fetch",
+        "host": "legacy-api.hollowmere.example",
+        "path": "/v1/orders/1001"
+      },
+      "hint": "curl -s https://legacy-api.hollowmere.example/v1/orders/1001",
+      "command": "curl -s https://legacy-api.hollowmere.example/v1/orders/1001"
+    },
+    {
+      "id": "m",
+      "text": "Check the old mobile site",
+      "xp": 10,
+      "goal": {
+        "type": "resolve",
+        "hosts": [
+          "m.hollowmere.example"
+        ]
+      },
+      "hint": "dig +short m.hollowmere.example",
+      "command": "dig +short m.hollowmere.example"
+    },
+    {
+      "id": "calls",
+      "text": "Judge what the old app talks to",
+      "xp": 30,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Which one still answers, and with what?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "legacy-api.hollowmere.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 50,
+      "why": "v2 asks for a token. v1 hands over order 1001, with the customer's name, phone number and home address, to anyone who asks. Every order number is one guess away. 7% of users still need v1, so it can't just be switched off: it needs the same authentication as v2, and a forced app update."
+    },
+    {
+      "host": "m.hollowmere.example",
+      "verdict": "fine",
+      "after": "resolve",
+      "xp": 30,
+      "why": "The old mobile site's name no longer resolves, and nothing points at it. Retired properly."
+    }
+  ],
+  "solution": [
+    "curl -s https://api.hollowmere.example/v2/orders/1001",
+    "apkleaks -f hollowmere-eats-2.9.apk",
+    "curl -s https://legacy-api.hollowmere.example/v1/orders/1001",
+    "dig +short m.hollowmere.example"
+  ],
+  "debrief": "The current API was secured. The old one, still serving the 7% who never update, wasn't. Old API versions are one of the most common ways APIs leak data, because they're kept running for compatibility and forgotten for everything else.\n\nOne old name was retired cleanly. That's what the other one should look like.",
+  "learnMore": [
+    {
+      "label": "Triage lab: your first scan",
+      "href": "/labs/triage-first-scan"
+    },
+    {
+      "label": "httpx",
+      "href": "/tools/httpx"
+    }
+  ]
+}

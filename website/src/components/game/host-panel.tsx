@@ -151,6 +151,12 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
             <dd className="inline text-rose-600 dark:text-rose-400">nobody: the registration has lapsed, so anyone can buy it</dd>
           </div>
         )}
+        {run.apps.includes(host) && (
+          <div>
+            <dt className="inline text-[var(--muted-foreground)]">Found in: </dt>
+            <dd className="inline">a mobile app&rsquo;s code, so the app talks to it even if no web page links to it</dd>
+          </div>
+        )}
         {thirdPartyScripts.length > 0 && (
           <div>
             <dt className="inline text-[var(--muted-foreground)]">Loads scripts from: </dt>

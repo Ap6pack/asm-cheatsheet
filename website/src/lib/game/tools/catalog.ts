@@ -278,6 +278,14 @@ export const TOOL_CATALOG: ToolCard[] = [
     example: "echo https://www.lanternfield.example | subjs",
     why: "Every script a page loads runs with the page's full power. Each third-party domain in that list is part of your attack surface, whoever owns it.",
   },
+  {
+    name: "apkleaks",
+    summary: "pull URLs and secrets out of an Android app",
+    kind: "passive",
+    noise: 0,
+    example: "apkleaks -f hollowmere-eats-4.2.apk",
+    why: "Anyone can download your app and unpack it. Every host and key compiled into it is public, whether you meant it to be or not.",
+  },
   ...(
     [
       ["cat", "print files"],

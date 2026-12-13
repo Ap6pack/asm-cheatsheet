@@ -122,6 +122,13 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "card-guard", title: "Card Guard", icon: "💳", xp: 25, description: "Find the scripts on a payment page that nobody approved.", check: (c) => won(c, "checkout") },
   { id: "retest", title: "Trust, Then Retest", icon: "🔁", xp: 25, description: "Reopen a fix that only fixed half the problem.", check: (c) => called(c, "tickets", "finding", "lanternfield.example") },
   { id: "drop-catch", title: "Beat the Drop", icon: "⏱️", xp: 50, description: "Beat the drop-catcher and the skimmer in Drop Catch.", check: (c) => won(c, "drop-catch") },
+  // World 11: Hollowmere.
+  { id: "unpacked", title: "Unpacked", icon: "📦", xp: 20, description: "Find a server that only an app knows about.", check: (c) => c.run.apps.some((h) => isShadow(c.world, h)) },
+  { id: "spec-reader", title: "Spec Reader", icon: "📑", xp: 25, description: "Tell a public API spec from a staging one full of admin endpoints.", check: (c) => won(c, "read-the-docs") },
+  { id: "version-drift", title: "Version Drift", icon: "🕰️", xp: 30, description: "Catch an old API version still handing out customer data.", check: (c) => called(c, "legacy-api", "finding", "hollowmere.example") },
+  { id: "secret-not-publishable", title: "Wrong Key", icon: "🗝️", xp: 25, description: "Pick the secret key out of an app's keys, and leave the publishable one.", check: (c) => won(c, "keys-in-the-box") },
+  { id: "other-app", title: "The Other App", icon: "📱", xp: 25, description: "Find an app the security team didn't know about.", check: (c) => called(c, "drivers-api", "finding", "hollowmere.example") },
+  { id: "lunch-rush", title: "Lunch Rush", icon: "🍱", xp: 50, description: "Beat the APK mirror crowd in Lunch Rush.", check: (c) => won(c, "lunch-rush") },
 ];
 
 export function achievement(id: string): Achievement | undefined {

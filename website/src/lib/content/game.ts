@@ -243,6 +243,26 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
     if (lapsedRoot && !dns.nxdomain) c.fail(`${name} is under ${lapsedRoot.domain}, which has lapsed, so its DNS must be nxdomain`);
     if (dns.cname && !h.vendor) c.fail(`${name}: a host that CNAMEs to a third party needs "vendor" (the scope guard uses it)`);
   });
+  if (w.apps !== undefined) {
+    const files = c.obj(w.files, '"files"');
+    c.arr(w, 'apps').forEach((raw, i) => {
+      const where = `apps[${i}]`;
+      const app = c.obj(raw, where);
+      const file = c.str(app, 'file', `${where}.`);
+      if (!file.endsWith('.apk') || typeof files[file] !== 'string') c.fail(`${where}.file must name an .apk in "files"`);
+      if (!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(c.str(app, 'package', `${where}.`))) c.fail(`${where}.package must be an Android package name such as com.example.app`);
+      c.str(app, 'version', `${where}.`);
+      c.strArr(app, 'urls', `${where}.`).forEach((u) => { if (!/^https?:\/\//.test(u)) c.fail(`${where}.urls: "${u}" must be an http(s) URL`); });
+      if (app.ips !== undefined) c.strArr(app, 'ips', `${where}.`);
+      if (app.secrets !== undefined) {
+        c.arr(app, 'secrets', `${where}.`).forEach((rs, j) => {
+          const sec = c.obj(rs, `${where}.secrets[${j}]`);
+          c.str(sec, 'name', `${where}.secrets[${j}].`);
+          if (!c.str(sec, 'value', `${where}.secrets[${j}].`).includes('EXAMPLE')) c.fail(`${where}.secrets[${j}].value must contain "EXAMPLE" so it can never be a real credential`);
+        });
+      }
+    });
+  }
   if (w.people !== undefined) {
     c.arr(w, 'people').forEach((raw, i) => {
       const p = c.obj(raw, `people[${i}]`);
@@ -291,7 +311,7 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
   return data as GameWorld;
 }
 
-const VIAS = ['passive', 'ct', 'ptr', 'crawl', 'leak', 'tls', 'archive', 'cloud', 'search', 'inventory', 'brute', 'axfr', 'harvest'];
+const VIAS = ['passive', 'ct', 'ptr', 'crawl', 'leak', 'tls', 'archive', 'cloud', 'search', 'inventory', 'brute', 'axfr', 'harvest', 'app'];
 const GOALS = ['whois', 'index', 'record', 'alert', 'day', 'cron', 'read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
 
 export function validateLevel(

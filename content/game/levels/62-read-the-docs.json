@@ -1,0 +1,97 @@
+{
+  "slug": "read-the-docs",
+  "number": 62,
+  "title": "Read the Docs",
+  "tagline": "APIs describe themselves. Read what they say.",
+  "world": "hollowmere",
+  "briefing": "Many APIs publish an OpenAPI description, often at `/openapi.json`: every endpoint, its method, and whether it needs authentication. For a public partner API that's the point. For anything else it's a list of what to attack.\n\nList the endpoints on both APIs with `jq -r '.paths | keys[]'`, then read the staging spec's `security` settings.",
+  "tools": [
+    "curl",
+    "httpx",
+    "apkleaks"
+  ],
+  "par": 3,
+  "startWith": [
+    "api.hollowmere.example",
+    "api-staging.hollowmere.example"
+  ],
+  "objectives": [
+    {
+      "id": "prod",
+      "text": "List the production API's endpoints",
+      "xp": 20,
+      "goal": {
+        "type": "fetch",
+        "host": "api.hollowmere.example",
+        "path": "/openapi.json"
+      },
+      "hint": "curl -s https://api.hollowmere.example/openapi.json | jq -r '.paths | keys[]'",
+      "command": "curl -s https://api.hollowmere.example/openapi.json | jq -r '.paths | keys[]'"
+    },
+    {
+      "id": "staging",
+      "text": "List the staging API's endpoints",
+      "xp": 20,
+      "goal": {
+        "type": "fetch",
+        "host": "api-staging.hollowmere.example",
+        "path": "/openapi.json"
+      },
+      "hint": "curl -s https://api-staging.hollowmere.example/openapi.json | jq -r '.paths | keys[]'",
+      "command": "curl -s https://api-staging.hollowmere.example/openapi.json | jq -r '.paths | keys[]'"
+    },
+    {
+      "id": "config",
+      "text": "Check what the debug endpoint returns",
+      "xp": 20,
+      "goal": {
+        "type": "fetch",
+        "host": "api-staging.hollowmere.example",
+        "path": "/internal/debug/config"
+      },
+      "hint": "curl -s https://api-staging.hollowmere.example/internal/debug/config",
+      "command": "curl -s https://api-staging.hollowmere.example/internal/debug/config"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both APIs",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Which endpoints say \"security\": [] ?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "api.hollowmere.example",
+      "verdict": "fine",
+      "after": "fetch",
+      "xp": 30,
+      "why": "A public partner API with public documentation: restaurants and menus are open, and every order endpoint requires a bearer token. Publishing this spec is the point."
+    },
+    {
+      "host": "api-staging.hollowmere.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 50,
+      "why": "The staging spec lists admin endpoints (search every customer, refund any order) and a debug endpoint, all with \"security\": []. The debug endpoint returns a database password, and the config says the data was copied from production on 28 April."
+    }
+  ],
+  "solution": [
+    "curl -s https://api.hollowmere.example/openapi.json | jq -r '.paths | keys[]'",
+    "curl -s https://api-staging.hollowmere.example/openapi.json | jq -r '.paths | keys[]'",
+    "curl -s https://api-staging.hollowmere.example/internal/debug/config"
+  ],
+  "debrief": "The same document format, two very different findings. Production's spec is a menu for partners. Staging's is a list of unauthenticated admin functions over a copy of production data.\n\n\"It's only staging\" stops being true the moment staging holds real data and answers on the internet.",
+  "learnMore": [
+    {
+      "label": "ffuf",
+      "href": "/tools/ffuf"
+    },
+    {
+      "label": "katana",
+      "href": "/tools/katana"
+    }
+  ]
+}

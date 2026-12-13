@@ -312,6 +312,7 @@ function evalTerm(value: Json, term: string): Json[] {
     return [0];
   }
   if (term === "keys") return [Object.keys((value as object) ?? {}).sort()];
+  if (term === "keys[]") return Object.keys((value as object) ?? {}).sort();
   if (term === "unique" || term === "sort") {
     const arr = [...(value as Json[])].map((v) => JSON.stringify(v)).sort();
     return [(term === "unique" ? [...new Set(arr)] : arr).map((s) => JSON.parse(s))];
