@@ -1,0 +1,110 @@
+{
+  "slug": "kev-first",
+  "number": 46,
+  "title": "KEV First",
+  "tagline": "Critical means it could be bad. KEV means it already is, somewhere.",
+  "world": "marrowfield",
+  "briefing": "nuclei finds six problems on `hosts.txt`. Four are critical or high. Which first?\n\nCVSS scores describe how bad a bug **could** be. CISA's **Known Exploited Vulnerabilities** catalog (KEV) lists bugs attackers are **using right now**. `kev.csv` is an excerpt. Cut out its first column and use it to filter nuclei's results: `grep -F -f` matches any line in a file.",
+  "tools": [
+    "httpx",
+    "nuclei",
+    "shodan"
+  ],
+  "files": {
+    "hosts.txt": "vpn.marrowfield.example\ngateway.marrowfield.example\ntransfer.marrowfield.example\ngrafana.marrowfield.example\nwiki.marrowfield.example\nshop.marrowfield.example\n"
+  },
+  "par": 2,
+  "objectives": [
+    {
+      "id": "ids",
+      "text": "Pull the CVE ids out of the KEV list",
+      "xp": 20,
+      "goal": {
+        "type": "file",
+        "name": "kev-ids.txt",
+        "contains": [
+          "CVE-2024-3400",
+          "CVE-2023-34362"
+        ]
+      },
+      "hint": "cut -d, -f1 kev.csv > kev-ids.txt",
+      "command": "cut -d, -f1 kev.csv > kev-ids.txt"
+    },
+    {
+      "id": "urgent",
+      "text": "Keep only the findings attackers are exploiting",
+      "xp": 50,
+      "goal": {
+        "type": "file",
+        "name": "urgent.txt",
+        "contains": [],
+        "mentions": [
+          "CVE-2024-3400",
+          "CVE-2023-4966",
+          "CVE-2023-34362"
+        ],
+        "excludes": [
+          "grafana-default-login",
+          "phpinfo",
+          "git-config"
+        ]
+      },
+      "hint": "nuclei -l hosts.txt -silent | grep -F -f kev-ids.txt > urgent.txt",
+      "command": "nuclei -l hosts.txt -silent | grep -F -f kev-ids.txt > urgent.txt"
+    },
+    {
+      "id": "calls",
+      "text": "Judge every serious finding",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Not in KEV doesn't mean fine."
+    }
+  ],
+  "calls": [
+    {
+      "host": "vpn.marrowfield.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 30,
+      "why": "CVE-2024-3400: command injection in PAN-OS GlobalProtect, exploited before a patch existed. In KEV."
+    },
+    {
+      "host": "gateway.marrowfield.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 30,
+      "why": "CVE-2023-4966, \"Citrix Bleed\": leaks session tokens from NetScaler Gateway, used by ransomware groups. In KEV."
+    },
+    {
+      "host": "transfer.marrowfield.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 30,
+      "why": "CVE-2023-34362: SQL injection in MOVEit Transfer, used in a mass data-theft campaign in 2023. In KEV."
+    },
+    {
+      "host": "grafana.marrowfield.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 30,
+      "why": "Grafana with its default admin login. Not a CVE, not in KEV, still a finding: fix it this week, after the three above."
+    }
+  ],
+  "solution": [
+    "cut -d, -f1 kev.csv > kev-ids.txt",
+    "nuclei -l hosts.txt -silent | grep -F -f kev-ids.txt > urgent.txt"
+  ],
+  "debrief": "Six findings became three urgent ones. KEV doesn't replace judgement (the Grafana login is still a real problem), but it answers \"what first?\" with evidence instead of a score.\n\nnuclei templates are tagged too: `-tags kev` runs only the checks for known-exploited bugs.",
+  "learnMore": [
+    {
+      "label": "Integrating threat intel",
+      "href": "/guides/integrating_threat_intel"
+    },
+    {
+      "label": "Triage lab",
+      "href": "/labs/triage-prioritize-findings"
+    }
+  ]
+}

@@ -147,6 +147,13 @@ export interface WorldHost {
   tlsProtocols?: TlsProtocol[];
   /** Search engines index this host's pages, so theHarvester finds it. */
   searchIndexed?: boolean;
+  /**
+   * What an internet-wide scanner (Shodan) recorded the last time it looked.
+   * Without it, shodan reports the host's current ports. The snapshot can be
+   * stale: `ports` here replaces the live ones, and `vulns` are CVEs matched
+   * from version strings, not tested.
+   */
+  indexed?: { lastSeen: string; ports?: WorldPort[]; vulns?: string[]; os?: string };
 }
 
 export type TlsProtocol = "SSLv2" | "SSLv3" | "TLS 1" | "TLS 1.1" | "TLS 1.2" | "TLS 1.3";
@@ -322,7 +329,19 @@ export type ObjectiveGoal =
    * A file the learner saved holds every line in `contains`, no line
    * contains any string in `excludes`, and no line is exactly one of `excludeLines`.
    */
-  | { type: "file"; name: string; contains: string[]; excludes?: string[]; excludeLines?: string[] }
+  | {
+      type: "file";
+      name: string;
+      contains: string[];
+      excludes?: string[];
+      excludeLines?: string[];
+      /** Each string appears somewhere in the file. */
+      mentions?: string[];
+      /** The `contains` lines appear in this order (a ranking). */
+      ordered?: boolean;
+    }
+  /** shodan has shown its record for every one of `hosts`. */
+  | { type: "index"; hosts: string[] }
   /** dig or dnsrecon has queried every one of `names` for `rtype` records (e.g. TXT). */
   | { type: "record"; rtype: string; names: string[] }
   /**
@@ -356,7 +375,7 @@ export interface LevelCall {
   host: string;
   verdict: "finding" | "fine";
   /** What must have happened to the host before it can be judged. */
-  after: "discover" | "probe" | "resolve" | "scan" | "vuln" | "fetch" | "secret" | "tls";
+  after: "discover" | "probe" | "resolve" | "scan" | "vuln" | "fetch" | "secret" | "tls" | "index";
   /** Shown after the call, right or wrong. */
   why: string;
   xp: number;

@@ -140,6 +140,12 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
       if (typeof d.dangling !== 'boolean') c.fail(`${name}.delegation.dangling must be true or false`);
       if (d.dangling && (dns.a || dns.cname || h.http)) c.fail(`${name}: a dangling delegation can't resolve or serve anything`);
     }
+    if (h.indexed !== undefined) {
+      const ix = c.obj(h.indexed, `${name}.indexed`);
+      if (Number.isNaN(Date.parse(c.str(ix, 'lastSeen', `${name}.indexed.`)))) c.fail(`${name}.indexed.lastSeen must be an ISO date`);
+      if (ix.vulns !== undefined && !c.strArr(ix, 'vulns', `${name}.indexed.`).every((v) => /^CVE-\d{4}-\d{4,}$/.test(v))) c.fail(`${name}.indexed.vulns must be CVE ids`);
+      if (h.internal || h.vendor) c.fail(`${name}.indexed: shodan only indexes the organisation's own public hosts`);
+    }
     if (h.tlsProtocols !== undefined) {
       const protos = c.strArr(h, 'tlsProtocols', `${name}.`);
       if (!protos.every((p) => TLS_PROTOCOLS.includes(p))) c.fail(`${name}.tlsProtocols must hold ${TLS_PROTOCOLS.join(', ')}`);
@@ -249,7 +255,7 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
 }
 
 const VIAS = ['passive', 'ct', 'ptr', 'crawl', 'leak', 'tls', 'archive', 'cloud', 'search', 'inventory', 'brute', 'axfr', 'harvest'];
-const GOALS = ['record', 'alert', 'day', 'cron', 'read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
+const GOALS = ['index', 'record', 'alert', 'day', 'cron', 'read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
 
 export function validateLevel(
   data: unknown,
@@ -304,7 +310,7 @@ export function validateLevel(
     c.num(o, 'xp', where);
     const g = c.obj(o.goal, `${where}goal`) as ObjectiveGoal & Obj;
     if (!GOALS.includes(g.type as string)) c.fail(`${where}goal.type "${g.type}" is not one of ${GOALS.join(', ')}`);
-    if (g.type === 'discover' || g.type === 'probe' || g.type === 'resolve') {
+    if (g.type === 'discover' || g.type === 'probe' || g.type === 'resolve' || g.type === 'index') {
       c.strArr(g, 'hosts', `${where}goal.`).forEach((h) => host(h, `${where}goal`));
     }
     if (g.type === 'secret') {
@@ -331,6 +337,8 @@ export function validateLevel(
       c.strArr(g, 'contains', `${where}goal.`);
       if (g.excludes !== undefined) c.strArr(g, 'excludes', `${where}goal.`);
       if (g.excludeLines !== undefined) c.strArr(g, 'excludeLines', `${where}goal.`);
+      if (g.mentions !== undefined) c.strArr(g, 'mentions', `${where}goal.`);
+      if (g.ordered !== undefined && (typeof g.ordered !== 'boolean' || (g.contains as string[]).length < 2)) c.fail(`${where}goal.ordered must be true or false, and needs at least two "contains" lines to order`);
     }
     if (g.type === 'record') {
       if (!['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'SOA', 'AXFR'].includes(c.str(g, 'rtype', `${where}goal.`))) c.fail(`${where}goal.rtype must be an upper-case DNS record type such as TXT or NS`);
@@ -351,7 +359,7 @@ export function validateLevel(
     const k = c.obj(raw, `calls[${i}]`);
     host(c.str(k, 'host', where), `calls[${i}]`);
     if (k.verdict !== 'finding' && k.verdict !== 'fine') c.fail(`${where}verdict must be "finding" or "fine"`);
-    if (!['discover', 'probe', 'resolve', 'scan', 'vuln', 'fetch', 'secret', 'tls'].includes(k.after as string)) c.fail(`${where}after is invalid`);
+    if (!['discover', 'probe', 'resolve', 'scan', 'vuln', 'fetch', 'secret', 'tls', 'index'].includes(k.after as string)) c.fail(`${where}after is invalid`);
     c.str(k, 'why', where);
     c.num(k, 'xp', where);
   });

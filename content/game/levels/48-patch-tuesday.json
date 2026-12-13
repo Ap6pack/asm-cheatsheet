@@ -1,0 +1,130 @@
+{
+  "slug": "patch-tuesday",
+  "number": 48,
+  "title": "Patch Tuesday",
+  "tagline": "Mass exploitation runs on a schedule. So should you.",
+  "world": "marrowfield",
+  "briefing": "It's Monday. Exploit kits are already sweeping the internet for every KEV bug in `kev.csv`, in the order attackers find most profitable, and someone is password-spraying exposed RDP.\n\nFind everything exploitable on Marrowfield's estate, including what isn't on the register, and report it before the sweep reaches it. Every command you run gives them a move.",
+  "tools": [
+    "dig",
+    "httpx",
+    "nmap",
+    "nuclei",
+    "shodan"
+  ],
+  "files": {
+    "hosts.txt": "vpn.marrowfield.example\ngateway.marrowfield.example\ntransfer.marrowfield.example\ngrafana.marrowfield.example\nwiki.marrowfield.example\nshop.marrowfield.example\n"
+  },
+  "par": 3,
+  "objectives": [
+    {
+      "id": "kev",
+      "text": "Find the known-exploited bugs",
+      "xp": 20,
+      "goal": {
+        "type": "vuln",
+        "host": "vpn.marrowfield.example",
+        "id": "CVE-2024-3400"
+      },
+      "hint": "nuclei -l hosts.txt -tags kev -silent",
+      "command": "nuclei -l hosts.txt -tags kev -silent"
+    },
+    {
+      "id": "shadow",
+      "text": "Find what the register forgot",
+      "xp": 20,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "legacy.marrowfield.example"
+        ],
+        "via": "search"
+      },
+      "hint": "shodan search net:198.51.100.0/25",
+      "command": "shodan search net:198.51.100.0/25"
+    },
+    {
+      "id": "calls",
+      "text": "Report each one before the sweep reaches it",
+      "xp": 80,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Make each call as soon as its button appears."
+    }
+  ],
+  "calls": [
+    {
+      "host": "vpn.marrowfield.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "PAN-OS GlobalProtect, CVE-2024-3400 (KEV)."
+    },
+    {
+      "host": "transfer.marrowfield.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "MOVEit Transfer, CVE-2023-34362 (KEV)."
+    },
+    {
+      "host": "gateway.marrowfield.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "Citrix Bleed, CVE-2023-4966 (KEV)."
+    },
+    {
+      "host": "legacy.marrowfield.example",
+      "verdict": "finding",
+      "after": "index",
+      "xp": 40,
+      "why": "Windows Server 2008 R2 with RDP exposed, off the register."
+    }
+  ],
+  "race": {
+    "steps": [
+      {
+        "at": 1,
+        "text": "Exploit kits load this month's KEV list"
+      },
+      {
+        "at": 2,
+        "text": "Sweep hits GlobalProtect portals…",
+        "exploits": "vpn.marrowfield.example"
+      },
+      {
+        "at": 3,
+        "text": "Sweep hits MOVEit servers…",
+        "exploits": "transfer.marrowfield.example"
+      },
+      {
+        "at": 4,
+        "text": "Sweep hits Citrix gateways…",
+        "exploits": "gateway.marrowfield.example"
+      },
+      {
+        "at": 5,
+        "text": "Password spray against exposed RDP…",
+        "exploits": "legacy.marrowfield.example"
+      }
+    ]
+  },
+  "solution": [
+    "nuclei -l hosts.txt -tags kev -silent",
+    "shodan search net:198.51.100.0/25",
+    "shodan host 198.51.100.20"
+  ],
+  "debrief": "Three KEV bugs reported in one command, a forgotten server found in the index and reported before anyone sprayed it.\n\nThat's the whole job: know what you have, know what's being exploited, fix what matters most first, and do it again tomorrow.\n\nEight worlds done.",
+  "learnMore": [
+    {
+      "label": "Integrating threat intel",
+      "href": "/guides/integrating_threat_intel"
+    },
+    {
+      "label": "Shodan",
+      "href": "/tools/shodan"
+    }
+  ]
+}

@@ -1,0 +1,478 @@
+{
+  "id": "marrowfield",
+  "order": 8,
+  "name": "Marrowfield Outfitters",
+  "tagline": "A fictional outdoor retailer with more findings than people to fix them. Tomorrow is Patch Tuesday.",
+  "rootDomain": "marrowfield.example",
+  "fictional": true,
+  "clock": "2027-02-08T09:00:00Z",
+  "apex": {
+    "a": [
+      "198.51.100.10"
+    ],
+    "mx": [
+      "10 mail.marrowfield.example"
+    ],
+    "txt": [
+      "v=spf1 mx -all"
+    ],
+    "dmarc": "v=DMARC1; p=reject",
+    "ns": [
+      "ns1.marrowfield.example",
+      "ns2.marrowfield.example"
+    ]
+  },
+  "netblocks": [
+    {
+      "asn": "AS64505",
+      "org": "Marrowfield Outfitters Ltd",
+      "cidr": "198.51.100.0/25"
+    }
+  ],
+  "files": {
+    "README.txt": "Marrowfield Outfitters (fictional): exposure triage\n\nThe security team is two people. The scanners find more than two people can\nfix, so your job this week is to decide what gets fixed first, and why.\n\nMarrowfield's address space: 198.51.100.0/25 (AS64505).\nshodan is set up with the team's API key.\nkev.csv is an excerpt of CISA's Known Exploited Vulnerabilities catalog.\nasset-register.csv rates each system by business tier: 1 is most critical.\n",
+    "scope.txt": "In scope:\n  marrowfield.example and all subdomains, and 198.51.100.0/25,\n  active scanning included\n",
+    "asset-register.csv": "hostname,owner,purpose,tier\nwww.marrowfield.example,marketing,Website,3\nshop.marrowfield.example,ecommerce,Online shop,1\nvpn.marrowfield.example,it,Staff VPN (GlobalProtect),1\ntransfer.marrowfield.example,logistics,Supplier file transfer (MOVEit),2\ngateway.marrowfield.example,it,Partner remote access (Citrix),3\ngrafana.marrowfield.example,platform,Monitoring dashboards,3\nwiki.marrowfield.example,it,Internal wiki,3\nstaging.marrowfield.example,ecommerce,Shop staging,3\nbastion.marrowfield.example,platform,SSH jump host,2\nmail.marrowfield.example,it,Mail,2\n",
+    "kev.csv": "cveID,vendorProject,product,vulnerabilityName\nCVE-2021-44228,Apache,Log4j2,Apache Log4j2 Remote Code Execution Vulnerability\nCVE-2022-26134,Atlassian,Confluence Server and Data Center,Atlassian Confluence Server and Data Center Remote Code Execution Vulnerability\nCVE-2023-4966,Citrix,NetScaler ADC and NetScaler Gateway,Citrix NetScaler ADC and NetScaler Gateway Buffer Overflow Vulnerability\nCVE-2023-22527,Atlassian,Confluence Data Center and Server,Atlassian Confluence Data Center and Server Template Injection Vulnerability\nCVE-2023-34362,Progress,MOVEit Transfer,Progress MOVEit Transfer SQL Injection Vulnerability\nCVE-2024-3400,Palo Alto Networks,PAN-OS,Palo Alto Networks PAN-OS Command Injection Vulnerability\nCVE-2024-21887,Ivanti,Connect Secure and Policy Secure,Ivanti Connect Secure and Policy Secure Command Injection Vulnerability\nCVE-2024-23897,Jenkins,Jenkins Command Line Interface (CLI),Jenkins Command Line Interface (CLI) Path Traversal Vulnerability\n"
+  },
+  "hosts": [
+    {
+      "name": "www.marrowfield.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-01-10",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11",
+          "names": [
+            "www.marrowfield.example",
+            "marrowfield.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.10"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Marrowfield Outfitters | Gear for wild weather",
+        "tech": [
+          "Nginx:1.26.2"
+        ],
+        "server": "nginx/1.26.2"
+      },
+      "ports": [
+        {
+          "port": 80,
+          "service": "http",
+          "version": "nginx 1.26.2"
+        },
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "shop.marrowfield.example",
+      "certificates": [
+        {
+          "issued": "2027-01-14",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.11"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Marrowfield Outfitters | Shop",
+        "tech": [
+          "Magento",
+          "PHP:8.2.27",
+          "Nginx:1.26.2"
+        ],
+        "server": "nginx"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "findings": [
+        {
+          "id": "git-config",
+          "severity": "medium",
+          "path": "/.git/config",
+          "tags": [
+            "config",
+            "exposure",
+            "git"
+          ]
+        }
+      ],
+      "paths": {
+        "/.git/config": {
+          "status": 200,
+          "body": "[core]\n\trepositoryformatversion = 0\n[remote \"origin\"]\n\turl = https://git.marrowfield.example/web/shop.git\n",
+          "contentType": "text/plain"
+        }
+      }
+    },
+    {
+      "name": "vpn.marrowfield.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-09-01",
+          "issuer": "C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+          "days": 397
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.12"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "GlobalProtect Portal",
+        "tech": [
+          "Palo Alto Networks GlobalProtect"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "Palo Alto Networks GlobalProtect",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "findings": [
+        {
+          "id": "CVE-2024-3400",
+          "severity": "critical",
+          "path": "/ssl-vpn/hipreport.esp",
+          "tags": [
+            "cve",
+            "cve2024",
+            "kev",
+            "panos",
+            "globalprotect",
+            "rce"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gateway.marrowfield.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-08-20",
+          "issuer": "C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+          "days": 397
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.13"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Citrix Gateway",
+        "tech": [
+          "Citrix NetScaler Gateway"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "Citrix NetScaler Gateway",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "findings": [
+        {
+          "id": "CVE-2023-4966",
+          "severity": "critical",
+          "path": "/oauth/idp/.well-known/openid-configuration",
+          "tags": [
+            "cve",
+            "cve2023",
+            "kev",
+            "citrix",
+            "netscaler"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "transfer.marrowfield.example",
+      "certificates": [
+        {
+          "issued": "2027-01-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.14"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "MOVEit Transfer - Sign On",
+        "tech": [
+          "Progress MOVEit Transfer",
+          "IIS:10.0",
+          "ASP.NET"
+        ],
+        "server": "Microsoft-IIS/10.0"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "Microsoft IIS httpd 10.0",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "findings": [
+        {
+          "id": "CVE-2023-34362",
+          "severity": "critical",
+          "path": "/moveitisapi/moveitisapi.dll",
+          "tags": [
+            "cve",
+            "cve2023",
+            "kev",
+            "moveit",
+            "sqli"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "grafana.marrowfield.example",
+      "certificates": [
+        {
+          "issued": "2027-01-05",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.15"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Grafana",
+        "tech": [
+          "Grafana:10.4.2"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "Grafana",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "findings": [
+        {
+          "id": "grafana-default-login",
+          "severity": "high",
+          "path": "/login",
+          "tags": [
+            "default-login",
+            "grafana"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wiki.marrowfield.example",
+      "certificates": [
+        {
+          "issued": "2027-01-22",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.16"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Marrowfield Wiki",
+        "tech": [
+          "PHP:8.1.31",
+          "Apache HTTP Server:2.4.62"
+        ],
+        "server": "Apache/2.4.62"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "Apache httpd 2.4.62",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "findings": [
+        {
+          "id": "phpinfo-files",
+          "severity": "low",
+          "path": "/info.php",
+          "tags": [
+            "config",
+            "exposure",
+            "phpinfo"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "legacy.marrowfield.example",
+      "dns": {
+        "a": [
+          "198.51.100.20"
+        ]
+      },
+      "http": {
+        "scheme": "http",
+        "status": 200,
+        "title": "IIS7",
+        "tech": [
+          "IIS:7.5"
+        ],
+        "server": "Microsoft-IIS/7.5"
+      },
+      "ports": [
+        {
+          "port": 80,
+          "service": "http",
+          "version": "Microsoft IIS httpd 7.5"
+        },
+        {
+          "port": 3389,
+          "service": "ms-wbt-server",
+          "version": "Microsoft Terminal Services"
+        }
+      ],
+      "indexed": {
+        "lastSeen": "2027-02-04",
+        "os": "Windows Server 2008 R2"
+      }
+    },
+    {
+      "name": "staging.marrowfield.example",
+      "certificates": [
+        {
+          "issued": "2026-12-19",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "198.51.100.30"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Marrowfield staging",
+        "tech": [
+          "Nginx:1.26.2"
+        ],
+        "server": "nginx"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "indexed": {
+        "lastSeen": "2027-01-12",
+        "ports": [
+          {
+            "port": 443,
+            "service": "https",
+            "version": "nginx 1.26.2"
+          },
+          {
+            "port": 9200,
+            "service": "http",
+            "version": "Elastic Elasticsearch 7.10.2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "bastion.marrowfield.example",
+      "passiveDns": true,
+      "dns": {
+        "a": [
+          "198.51.100.31"
+        ]
+      },
+      "ports": [
+        {
+          "port": 22,
+          "service": "ssh",
+          "version": "OpenSSH 8.2p1 Ubuntu 4ubuntu0.11 (Ubuntu Linux; protocol 2.0)"
+        }
+      ],
+      "indexed": {
+        "lastSeen": "2027-02-06",
+        "os": "Ubuntu",
+        "vulns": [
+          "CVE-2021-41617",
+          "CVE-2023-38408",
+          "CVE-2023-51385"
+        ]
+      }
+    },
+    {
+      "name": "mail.marrowfield.example",
+      "passiveDns": true,
+      "dns": {
+        "a": [
+          "198.51.100.25"
+        ]
+      },
+      "ports": [
+        {
+          "port": 25,
+          "service": "smtp",
+          "version": "Postfix smtpd"
+        }
+      ]
+    }
+  ]
+}

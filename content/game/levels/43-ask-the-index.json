@@ -1,0 +1,80 @@
+{
+  "slug": "ask-the-index",
+  "number": 43,
+  "title": "Ask the Index",
+  "tagline": "Someone already scanned the whole internet. Read their notes.",
+  "world": "marrowfield",
+  "briefing": "Marrowfield Outfitters (fictional) has a two-person security team and an address block: `198.51.100.0/25`.\n\nShodan scans the entire internet all the time and keeps what it sees: open ports, banners, products. `shodan search` queries that index with filters such as `net:`, `org:`, `port:` and `hostname:`, and `shodan host <ip>` shows one address's record. Neither sends a packet to Marrowfield.",
+  "tools": [
+    "subfinder",
+    "dig",
+    "asnmap",
+    "shodan"
+  ],
+  "unlocks": [
+    "shodan"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "search",
+      "text": "Search Shodan for Marrowfield's address space",
+      "xp": 30,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "legacy.marrowfield.example"
+        ],
+        "via": "search"
+      },
+      "hint": "shodan search net:198.51.100.0/25",
+      "command": "shodan search net:198.51.100.0/25"
+    },
+    {
+      "id": "host",
+      "text": "Read the record for the host nobody registered",
+      "xp": 30,
+      "goal": {
+        "type": "index",
+        "hosts": [
+          "legacy.marrowfield.example"
+        ]
+      },
+      "hint": "shodan host 198.51.100.20",
+      "command": "shodan host 198.51.100.20"
+    },
+    {
+      "id": "calls",
+      "text": "Judge it",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Which operating system? Which port?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "legacy.marrowfield.example",
+      "verdict": "finding",
+      "after": "index",
+      "xp": 50,
+      "why": "Windows Server 2008 R2, out of support since January 2020, with Remote Desktop open to the internet. Exposed RDP is one of the most common ways into a network. It isn't even on the asset register."
+    }
+  ],
+  "solution": [
+    "shodan search net:198.51.100.0/25",
+    "shodan host 198.51.100.20"
+  ],
+  "debrief": "Fourteen services across eleven hosts, in one query, without touching any of them. One host, `legacy`, isn't on the register: an old Windows server with RDP open.\n\nShodan is the attacker's first stop too. Searching your own address space there shows you roughly what they see.",
+  "learnMore": [
+    {
+      "label": "Shodan",
+      "href": "/tools/shodan"
+    },
+    {
+      "label": "Censys",
+      "href": "/tools/censys"
+    }
+  ]
+}

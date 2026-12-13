@@ -254,6 +254,14 @@ export const TOOL_CATALOG: ToolCard[] = [
     example: "testssl.sh --protocols pay.wrenfield.example",
     why: "A valid certificate isn't enough. Servers that still offer TLS 1.0 and 1.1 fail compliance checks and weaken every connection.",
   },
+  {
+    name: "shodan",
+    summary: "read what internet-wide scanners recorded about a host",
+    kind: "passive",
+    noise: 0,
+    example: "shodan host 198.51.100.20",
+    why: "Shodan scans the whole internet so you don't have to. Its records are free to read, silent, and sometimes weeks old.",
+  },
   ...(
     [
       ["cat", "print files"],

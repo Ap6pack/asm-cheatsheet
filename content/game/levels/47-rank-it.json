@@ -1,0 +1,67 @@
+{
+  "slug": "rank-it",
+  "number": 47,
+  "title": "Rank It",
+  "tagline": "Three fires. One extinguisher. Which first?",
+  "world": "marrowfield",
+  "briefing": "All three KEV findings are critical, all exploited in the wild. The team can patch one tonight.\n\nThe tiebreaker is **business impact**. `asset-register.csv` rates every system by tier (1 is most critical). Find the KEV hosts with `nuclei -tags kev`, look them up in the register, sort by tier, and write the hostnames to `top3.txt`, most urgent first.",
+  "tools": [
+    "httpx",
+    "nuclei",
+    "shodan"
+  ],
+  "files": {
+    "hosts.txt": "vpn.marrowfield.example\ngateway.marrowfield.example\ntransfer.marrowfield.example\ngrafana.marrowfield.example\nwiki.marrowfield.example\nshop.marrowfield.example\n"
+  },
+  "par": 2,
+  "objectives": [
+    {
+      "id": "hosts",
+      "text": "List the hosts with KEV findings",
+      "xp": 30,
+      "goal": {
+        "type": "file",
+        "name": "kev-hosts.txt",
+        "contains": [
+          "vpn.marrowfield.example",
+          "gateway.marrowfield.example",
+          "transfer.marrowfield.example"
+        ]
+      },
+      "hint": "nuclei -l hosts.txt -tags kev -silent | cut -d/ -f3 > kev-hosts.txt",
+      "command": "nuclei -l hosts.txt -tags kev -silent | cut -d/ -f3 > kev-hosts.txt"
+    },
+    {
+      "id": "rank",
+      "text": "Rank them by business tier in top3.txt",
+      "xp": 70,
+      "goal": {
+        "type": "file",
+        "name": "top3.txt",
+        "contains": [
+          "vpn.marrowfield.example",
+          "transfer.marrowfield.example",
+          "gateway.marrowfield.example"
+        ],
+        "ordered": true
+      },
+      "hint": "grep -f finds their register lines; sort -t, -k4 -n sorts by the tier column; cut -d, -f1 keeps the name. grep -f kev-hosts.txt asset-register.csv | sort -t, -k4 -n | cut -d, -f1 > top3.txt",
+      "command": "grep -f kev-hosts.txt asset-register.csv | sort -t, -k4 -n | cut -d, -f1 > top3.txt"
+    }
+  ],
+  "solution": [
+    "nuclei -l hosts.txt -tags kev -silent | cut -d/ -f3 > kev-hosts.txt",
+    "grep -f kev-hosts.txt asset-register.csv | sort -t, -k4 -n | cut -d, -f1 > top3.txt"
+  ],
+  "debrief": "1. **vpn**: tier 1, every employee's way in.\n2. **transfer**: tier 2, supplier files and customer orders.\n3. **gateway**: tier 3, a handful of partners.\n\nSame CVSS, same KEV status, different consequences. **Exploitability × exposure × business impact**: that's prioritisation, and now it's a pipeline you can rerun every morning.",
+  "learnMore": [
+    {
+      "label": "Triage lab",
+      "href": "/labs/triage-prioritize-findings"
+    },
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    }
+  ]
+}
