@@ -286,6 +286,22 @@ export const TOOL_CATALOG: ToolCard[] = [
     example: "apkleaks -f hollowmere-eats-4.2.apk",
     why: "Anyone can download your app and unpack it. Every host and key compiled into it is public, whether you meant it to be or not.",
   },
+  {
+    name: "zizmor",
+    summary: "audit GitHub Actions workflows for dangerous patterns",
+    kind: "passive",
+    noise: 0,
+    example: "zizmor quillmoor/sdk-python",
+    why: "A build pipeline holds the keys to everything you ship. One workflow that runs a stranger's pull request with those keys is a way in.",
+  },
+  {
+    name: "npm",
+    summary: "npm view: ask the public registry about a package",
+    kind: "passive",
+    noise: 0,
+    example: "npm view quillmoor-build-tools",
+    why: "If your build asks for a package name nobody has published, the first stranger to publish it gets their code into your build.",
+  },
   ...(
     [
       ["cat", "print files"],
@@ -298,6 +314,7 @@ export const TOOL_CATALOG: ToolCard[] = [
       ["tail", "last lines of input"],
       ["cut", "pick fields from each line"],
       ["tee", "copy input to a file and the screen"],
+      ["base64", "encode, or decode with -d"],
       ["echo", "print text"],
       ["rm", "remove a file you made"],
       ["clear", "clear the screen"],

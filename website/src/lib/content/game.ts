@@ -306,13 +306,48 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
         if (/T3BlbkFJ|ghp_[A-Za-z0-9]{36}|xox[bp]-\d/.test(s.raw as string)) c.fail(`${sw}.raw must not imitate a real key format; keep it obviously fake`);
         if (s.reveals !== undefined && !names.has(c.str(s, 'reveals', `${sw}.`))) c.fail(`${sw}.reveals "${s.reveals}" isn't a host in this world`);
       });
+      if (r.workflows !== undefined) {
+        c.arr(r, 'workflows', `${where}.`).forEach((rawW, j) => {
+          const ww = `${where}.workflows[${j}]`;
+          const wf = c.obj(rawW, ww);
+          if (!/^[\w.-]+\.ya?ml$/.test(c.str(wf, 'file', `${ww}.`))) c.fail(`${ww}.file must be a .yml file name under .github/workflows/`);
+          c.arr(wf, 'findings', `${ww}.`).forEach((rawF, k) => {
+            const fw = `${ww}.findings[${k}]`;
+            const f = c.obj(rawF, fw);
+            if (!ZIZMOR_AUDITS.includes(c.str(f, 'audit', `${fw}.`))) c.fail(`${fw}.audit must be one of ${ZIZMOR_AUDITS.join(', ')}`);
+            if (!['informational', 'low', 'medium', 'high'].includes(c.str(f, 'severity', `${fw}.`))) c.fail(`${fw}.severity must be informational, low, medium or high`);
+            if (!['low', 'medium', 'high'].includes(c.str(f, 'confidence', `${fw}.`))) c.fail(`${fw}.confidence must be low, medium or high`);
+            c.num(f, 'line', `${fw}.`);
+            c.str(f, 'code', `${fw}.`);
+            c.str(f, 'note', `${fw}.`);
+          });
+        });
+      }
     });
+  }
+  if (w.packages !== undefined) {
+    c.arr(w, 'packages').forEach((raw, i) => {
+      const where = `packages[${i}]`;
+      const pkg = c.obj(raw, where);
+      if (!/^(@[a-z0-9-]+\/)?[a-z0-9][a-z0-9._-]*$/.test(c.str(pkg, 'name', `${where}.`))) c.fail(`${where}.name must be an npm package name, such as left-pad or @scope/name`);
+      if (!/^\d+\.\d+\.\d+$/.test(c.str(pkg, 'version', `${where}.`))) c.fail(`${where}.version must be x.y.z`);
+      c.str(pkg, 'description', `${where}.`);
+      c.str(pkg, 'maintainer', `${where}.`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(c.str(pkg, 'published', `${where}.`))) c.fail(`${where}.published must be a date (YYYY-MM-DD)`);
+    });
+  }
+  if (w.env !== undefined) {
+    for (const [k, v] of Object.entries(c.obj(w.env, '"env"'))) {
+      if (!/^[A-Z][A-Z0-9_]*$/.test(k) || typeof v !== 'string') c.fail(`env.${k} must be an upper-case variable name with a string value`);
+      if (/TOKEN|SECRET|KEY|PASSWORD/.test(k) && !(v as string).includes('EXAMPLE')) c.fail(`env.${k} looks like a credential, so its value must contain "EXAMPLE"`);
+    }
   }
   return data as GameWorld;
 }
 
 const VIAS = ['passive', 'ct', 'ptr', 'crawl', 'leak', 'tls', 'archive', 'cloud', 'search', 'inventory', 'brute', 'axfr', 'harvest', 'app'];
-const GOALS = ['whois', 'index', 'record', 'alert', 'day', 'cron', 'read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
+const ZIZMOR_AUDITS = ['dangerous-triggers', 'template-injection', 'known-vulnerable-actions', 'excessive-permissions', 'artipacked'];
+const GOALS = ['audit', 'package', 'whois', 'index', 'record', 'alert', 'day', 'cron', 'read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
 
 export function validateLevel(
   data: unknown,
@@ -382,6 +417,13 @@ export function validateLevel(
         c.fail(`${where}goal: no repository on "${repoHost}" has a "${detector}" secret`);
       }
     }
+    if (g.type === 'audit') {
+      const slug = c.str(g, 'repo', `${where}goal.`);
+      const repo = world.repos?.find((r) => r.url.replace(/\.git$/, '').endsWith(`/${slug}`));
+      if (!repo) c.fail(`${where}goal: no repository "${slug}" in the world`);
+      if (g.audit !== undefined && !repo?.workflows?.some((wf) => wf.findings.some((f) => f.audit === g.audit))) c.fail(`${where}goal: "${slug}" has no "${g.audit}" finding`);
+    }
+    if (g.type === 'package') c.strArr(g, 'names', `${where}goal.`);
     if (g.type === 'tls') {
       host(c.str(g, 'host', `${where}goal.`), `${where}goal`);
       if (g.issue !== undefined && !['expired', 'self-signed', 'mismatched', 'deprecated'].includes(g.issue)) c.fail(`${where}goal.issue must be expired, self-signed, mismatched or deprecated`);

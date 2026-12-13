@@ -41,6 +41,10 @@ export type GameEvent =
   /** A DNS query for `rtype` records of `name`. */
   | { type: "record"; name: string; rtype: string }
   | { type: "secret"; host: string; detector: string; verified: boolean }
+  /** zizmor audited a repository's workflows and reported these audits. */
+  | { type: "audit"; repo: string; audits: string[] }
+  /** npm view looked a package up on the public registry. */
+  | { type: "package"; name: string; published: boolean }
   | { type: "tls"; host: string; issues: string[] }
   | { type: "scope-block"; host: string }
   /** notify sent these lines as alerts, in one batch. */

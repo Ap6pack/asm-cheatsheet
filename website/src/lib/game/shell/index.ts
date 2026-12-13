@@ -15,7 +15,9 @@ import { shodan } from "../tools/shodan";
 import { whois } from "../tools/whois";
 import { subjs } from "../tools/subjs";
 import { apkleaks } from "../tools/apkleaks";
-import { cat, cut, echo, grep, head, sort, tail, tee, uniq, wc } from "../tools/text";
+import { npm } from "../tools/npm";
+import { zizmor } from "../tools/zizmor";
+import { base64, cat, cut, echo, grep, head, sort, tail, tee, uniq, wc } from "../tools/text";
 import { readFileLines, writeFileLines } from "./fs";
 import { parseCommandLine } from "./parse";
 import { fail, ok, type CommandHandler, type CommandResult, type GameEvent, type OutputLine, type ShellContext, type ShellState } from "./types";
@@ -55,8 +57,8 @@ export const COMMANDS: Record<string, CommandHandler> = {
   alterx, katana, trufflehog, cdncheck, tlsx, gau, subzy, naabu,
   cloud_enum: cloudEnum, uncover, ffuf, cloudlist,
   bbot, notify, crontab, bash, sh: bash, sleep,
-  shodan, whois, subjs, apkleaks, dnsrecon, theHarvester, theharvester: theHarvester, "testssl.sh": testssl, testssl,
-  cat, echo, grep, wc, sort, uniq, cut, head, tail, tee,
+  shodan, whois, subjs, apkleaks, zizmor, npm, dnsrecon, theHarvester, theharvester: theHarvester, "testssl.sh": testssl, testssl,
+  cat, echo, grep, wc, sort, uniq, cut, head, tail, tee, base64,
   ls, rm, clear, history, pwd, whoami, hostname, date, env, export: exportCmd,
   sudo, exit, cd, help: helpCmd, man: manCmd,
 };
@@ -78,7 +80,7 @@ export function createShellState(
   return {
     files,
     seedFiles: Object.keys(files).filter((f) => !writable.includes(f)),
-    env: { HOME: "/home/analyst", USER: "analyst", SHELL: "/bin/bash", TARGET: world.rootDomain },
+    env: { HOME: "/home/analyst", USER: "analyst", SHELL: "/bin/bash", TARGET: world.rootDomain, ...world.env },
     history: [],
     commandCount: 0,
     scopeBlocks: [],

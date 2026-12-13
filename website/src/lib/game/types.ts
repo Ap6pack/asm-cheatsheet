@@ -270,6 +270,44 @@ export interface WorldRepo {
   /** The world host that serves the repository. */
   host: string;
   secrets: WorldSecret[];
+  /** GitHub Actions workflows in .github/workflows/, as zizmor audits them. */
+  workflows?: WorldWorkflow[];
+}
+
+/** zizmor audits the simulation knows, named as zizmor names them. */
+export type ZizmorAudit =
+  | "dangerous-triggers"
+  | "template-injection"
+  | "known-vulnerable-actions"
+  | "excessive-permissions"
+  | "artipacked";
+
+export interface WorldWorkflowFinding {
+  audit: ZizmorAudit;
+  severity: "informational" | "low" | "medium" | "high";
+  confidence: "low" | "medium" | "high";
+  /** Line of the workflow file the finding points at, and that line's text. */
+  line: number;
+  code: string;
+  /** zizmor's annotation under the line. */
+  note: string;
+}
+
+export interface WorldWorkflow {
+  /** File name under .github/workflows/, e.g. "pr-preview.yml". */
+  file: string;
+  findings: WorldWorkflowFinding[];
+}
+
+/** A package on the public npm registry, as `npm view` shows it. */
+export interface WorldPackage {
+  name: string;
+  version: string;
+  description: string;
+  /** "name <email>" */
+  maintainer: string;
+  /** "2027-05-21" */
+  published: string;
 }
 
 /** An address range a CDN, cloud or WAF provider runs, as cdncheck knows it. */
@@ -365,6 +403,10 @@ export interface GameWorld {
   cloudAccounts?: WorldCloudAccount[];
   /** Mobile apps the analyst has a copy of (APK files in the home directory), for apkleaks. */
   apps?: WorldApp[];
+  /** Packages on the public npm registry, for `npm view`. Anything else is a 404. */
+  packages?: WorldPackage[];
+  /** Extra environment variables in the analyst's shell, such as GH_HOST for zizmor. */
+  env?: Record<string, string>;
   /** E-mail addresses published on the web, for theHarvester. */
   people?: WorldPerson[];
   hosts: WorldHost[];
@@ -426,6 +468,10 @@ export type ObjectiveGoal =
   | { type: "day"; day: number }
   /** A cron job is installed that runs a script. */
   | { type: "cron" }
+  /** zizmor has audited every workflow in the repository `repo` ("owner/name"), and reported `audit` if one is given. */
+  | { type: "audit"; repo: string; audit?: ZizmorAudit }
+  /** `npm view` has looked up every one of `names` on the public registry. */
+  | { type: "package"; names: string[] }
   /** Every call in the level's `calls` list has been made. */
   | { type: "calls" };
 

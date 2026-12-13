@@ -1,0 +1,93 @@
+{
+  "slug": "release-day",
+  "number": 72,
+  "title": "Release Day",
+  "tagline": "The SDK ships tonight. So might someone else's code.",
+  "world": "quillmoor",
+  "briefing": "Quill SDK 5.0 ships tonight, and someone has noticed Quillmoor. A crawler is already working through its servers, looking for the same doors you found this week.\n\nReport each one before it gets there: the website's `.git` folder, the Jenkins server and the leaked publish token.",
+  "tools": [
+    "curl",
+    "nuclei",
+    "httpx",
+    "zizmor"
+  ],
+  "par": 3,
+  "startWith": [
+    "www.quillmoor.example",
+    "ci.quillmoor.example",
+    "builds.quillmoor.example"
+  ],
+  "objectives": [
+    {
+      "id": "calls",
+      "text": "Report all three before the crawler reaches them",
+      "xp": 100,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Make each call as soon as its button appears."
+    }
+  ],
+  "calls": [
+    {
+      "host": "www.quillmoor.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 40,
+      "why": "The .git folder and the deploy token in it."
+    },
+    {
+      "host": "ci.quillmoor.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "Jenkins with CVE-2024-23897, on the internet."
+    },
+    {
+      "host": "builds.quillmoor.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 40,
+      "why": "The npm publish token in a public build log."
+    }
+  ],
+  "race": {
+    "steps": [
+      {
+        "at": 1,
+        "text": "A crawler starts working through Quillmoor's servers"
+      },
+      {
+        "at": 2,
+        "text": "It finds /.git on the website and clones the repository…",
+        "exploits": "www.quillmoor.example"
+      },
+      {
+        "at": 4,
+        "text": "It reads Jenkins' credentials through the CLI…",
+        "exploits": "ci.quillmoor.example"
+      },
+      {
+        "at": 6,
+        "text": "It greps public build logs for tokens…",
+        "exploits": "builds.quillmoor.example"
+      }
+    ]
+  },
+  "solution": [
+    "curl -s https://www.quillmoor.example/.git/config",
+    "nuclei -u https://ci.quillmoor.example -s critical,high",
+    "curl -s https://builds.quillmoor.example/release-tools/run-388.log"
+  ],
+  "debrief": "All three reported before the crawler reached them. The deploy token and the npm token are revoked, Jenkins is patched and off the internet, and the release ships with nobody else's code in it.\n\nWhen you map an attack surface, include where your code lives and how it's built. A software company's build pipeline is part of every customer's attack surface.\n\nTwelve worlds done.",
+  "learnMore": [
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    },
+    {
+      "label": "Labs",
+      "href": "/labs"
+    }
+  ]
+}

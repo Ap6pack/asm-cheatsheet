@@ -214,7 +214,8 @@ export const curl: CommandHandler = (args, ctx) => {
       body = ["<html><head><title>301 Moved Permanently</title></head><body>301 Moved Permanently</body></html>"];
     } else if (extra) {
       status = extra.status;
-      body = extra.body.split("\n");
+      // A trailing newline ends the last line; it doesn't start an empty one.
+      body = extra.body.replace(/\n$/, "").split("\n");
       headers.push(`content-type: ${extra.contentType ?? "text/plain"}`);
     } else if (path !== "/" && !host.http.catchAll) {
       status = 404;

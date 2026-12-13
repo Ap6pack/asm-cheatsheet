@@ -1,0 +1,99 @@
+{
+  "slug": "left-open",
+  "number": 69,
+  "title": "Left Open",
+  "tagline": "The build server everybody forgot was on the internet.",
+  "world": "quillmoor",
+  "briefing": "Two Quillmoor servers aren't on the asset register: `ci.quillmoor.example` and `status.quillmoor.example`. Find out what they run.\n\nA build server holds the credentials for everything it deploys to. If one is on the internet, its version matters more than almost anything else you'll check.",
+  "tools": [
+    "httpx",
+    "nuclei",
+    "nmap"
+  ],
+  "par": 3,
+  "startWith": [
+    "ci.quillmoor.example",
+    "status.quillmoor.example"
+  ],
+  "objectives": [
+    {
+      "id": "probe",
+      "text": "See what runs on the build server",
+      "xp": 20,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "ci.quillmoor.example"
+        ]
+      },
+      "hint": "httpx -u ci.quillmoor.example -title -td",
+      "command": "httpx -u ci.quillmoor.example -title -td"
+    },
+    {
+      "id": "vuln",
+      "text": "Scan it with nuclei",
+      "xp": 40,
+      "goal": {
+        "type": "vuln",
+        "host": "ci.quillmoor.example",
+        "id": "CVE-2024-23897"
+      },
+      "hint": "nuclei -u https://ci.quillmoor.example -s critical,high",
+      "command": "nuclei -u https://ci.quillmoor.example -s critical,high"
+    },
+    {
+      "id": "status",
+      "text": "Check the other server",
+      "xp": 20,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "status.quillmoor.example"
+        ]
+      },
+      "hint": "httpx -u status.quillmoor.example -title -td",
+      "command": "httpx -u status.quillmoor.example -title -td"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both servers",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Which one would you not want a stranger to reach?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "ci.quillmoor.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 60,
+      "why": "Jenkins 2.426.2 on the internet, vulnerable to CVE-2024-23897: its CLI lets an unauthenticated user read files from the server, including the secrets Jenkins stores. It's in CISA's KEV catalog. Upgrade to 2.426.3 LTS or later, and put Jenkins behind the VPN."
+    },
+    {
+      "host": "status.quillmoor.example",
+      "verdict": "fine",
+      "after": "probe",
+      "xp": 30,
+      "why": "A status page is meant to be public. It isn't on the register, but it's harmless: add it to the register and move on."
+    }
+  ],
+  "solution": [
+    "httpx -u ci.quillmoor.example -title -td",
+    "nuclei -u https://ci.quillmoor.example -s critical,high",
+    "httpx -u status.quillmoor.example -title -td"
+  ],
+  "debrief": "The build server was Jenkins 2.426.2, on the internet. CVE-2024-23897 (January 2024) lets anyone read files through Jenkins' CLI, and Jenkins keeps its credentials in files. It has been exploited widely since, and CISA added it to the KEV catalog in August 2024.\n\nBuild servers end up on the internet so that webhooks from GitHub can reach them. The fix is to restrict who can connect, not just to patch.",
+  "learnMore": [
+    {
+      "label": "nuclei",
+      "href": "/tools/nuclei"
+    },
+    {
+      "label": "Prioritizing findings",
+      "href": "/labs/triage-prioritize-findings"
+    }
+  ]
+}
