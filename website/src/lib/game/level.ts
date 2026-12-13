@@ -34,6 +34,10 @@ export interface LevelRun {
   apps: string[];
   /** "owner/name" → zizmor audits reported in that repository's workflows. */
   audits: Record<string, string[]>;
+  /** API server host → what kubectl read from it ([] when only forbidden answers came back). */
+  clusters: Record<string, string[]>;
+  /** Registry host → image refs crane read the config of ([] when it only listed or was refused). */
+  images: Record<string, string[]>;
   /** Packages npm view looked up. */
   packages: string[];
   /** "name TYPE" for each DNS query dig or dnsrecon made. */
@@ -108,6 +112,8 @@ export function newRun(level: GameLevel): LevelRun {
     harvested: [],
     apps: [],
     audits: {},
+    clusters: {},
+    images: {},
     packages: [],
     records: [],
     day: level.startDay ?? 0,
@@ -189,6 +195,8 @@ function cloneRun(run: LevelRun): LevelRun {
     harvested: [...run.harvested],
     apps: [...run.apps],
     audits: Object.fromEntries(Object.entries(run.audits).map(([k, v]) => [k, [...v]])),
+    clusters: Object.fromEntries(Object.entries(run.clusters).map(([k, v]) => [k, [...v]])),
+    images: Object.fromEntries(Object.entries(run.images).map(([k, v]) => [k, [...v]])),
     packages: [...run.packages],
     records: [...run.records],
     alerts: run.alerts.map((a) => [...a]),
@@ -293,6 +301,14 @@ export function applyEvents(
       case "package":
         addUnique(run.packages, [e.name]);
         break;
+      case "cluster":
+        reveal([e.host]);
+        run.clusters[e.host] = [...new Set([...(run.clusters[e.host] ?? []), ...(e.resource ? [e.resource] : [])])];
+        break;
+      case "image":
+        reveal([e.host]);
+        run.images[e.host] = [...new Set([...(run.images[e.host] ?? []), ...(e.ref ? [e.ref] : [])])];
+        break;
       case "notify":
         run.alerts.push([...e.lines]);
         break;
@@ -357,6 +373,10 @@ export function objectiveMet(
       return run.audits[g.repo] !== undefined && (!g.audit || run.audits[g.repo].includes(g.audit));
     case "package":
       return hasAll(run.packages, g.names);
+    case "cluster":
+      return run.clusters[g.host] !== undefined && (!g.resource || run.clusters[g.host].includes(g.resource));
+    case "image":
+      return Object.values(run.images).some((refs) => refs.includes(g.ref));
     case "pipeline":
       return run.pipelines > 0;
     case "vuln":
@@ -421,6 +441,10 @@ export function callAvailable(call: LevelCall, run: LevelRun): boolean {
       return run.indexed.includes(call.host);
     case "whois":
       return run.whois.some((d) => call.host === d || call.host.endsWith(`.${d}`));
+    case "cluster":
+      return run.clusters[call.host] !== undefined;
+    case "image":
+      return run.images[call.host] !== undefined;
   }
 }
 
@@ -545,7 +569,9 @@ export const RANKS = [
   { xp: 16400, title: "Mobile Surface Lead" },
   { xp: 17100, title: "Pipeline Guardian" },
   { xp: 17800, title: "Supply Chain Lead" },
-  { xp: 18500, title: "Attack Surface Legend" },
+  { xp: 18500, title: "Cluster Warden" },
+  { xp: 19200, title: "Container Surface Lead" },
+  { xp: 19900, title: "Attack Surface Legend" },
 ] as const;
 
 export function rankFor(xp: number) {

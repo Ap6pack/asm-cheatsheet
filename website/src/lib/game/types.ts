@@ -299,6 +299,43 @@ export interface WorldWorkflow {
   findings: WorldWorkflowFinding[];
 }
 
+/** A Kubernetes API server, as kubectl sees it without credentials. */
+export interface WorldCluster {
+  /** The world host the API server answers on. */
+  host: string;
+  /** Usually 6443. */
+  port: number;
+  /** Server version, e.g. "v1.29.4". /version is public on every cluster. */
+  version: string;
+  /**
+   * What an unauthenticated request may do. "forbidden": nothing beyond
+   * /version, as by default. "admin": system:anonymous is bound to
+   * cluster-admin, so anyone can read everything.
+   */
+  anonymous: "forbidden" | "admin";
+  namespaces: string[];
+  pods: { name: string; namespace: string; image: string; status: string }[];
+  /** `data` values are stored plain here; kubectl prints them base64-encoded. Each must contain "EXAMPLE". */
+  secrets: { name: string; namespace: string; type?: string; data: Record<string, string> }[];
+}
+
+/** A container registry (Docker Registry v2 API), as crane sees it. */
+export interface WorldRegistry {
+  host: string;
+  /** Anyone may list and pull, without logging in. */
+  anonymous: boolean;
+  images: {
+    repo: string;
+    tag: string;
+    /** "2027-06-30T08:12:44Z" */
+    created: string;
+    /** "KEY=value" as in the image config. Values that look like credentials must contain "EXAMPLE". */
+    env: string[];
+    cmd: string[];
+    user?: string;
+  }[];
+}
+
 /** A package on the public npm registry, as `npm view` shows it. */
 export interface WorldPackage {
   name: string;
@@ -403,6 +440,10 @@ export interface GameWorld {
   cloudAccounts?: WorldCloudAccount[];
   /** Mobile apps the analyst has a copy of (APK files in the home directory), for apkleaks. */
   apps?: WorldApp[];
+  /** Kubernetes API servers, for kubectl. */
+  clusters?: WorldCluster[];
+  /** Container registries, for crane. */
+  registries?: WorldRegistry[];
   /** Packages on the public npm registry, for `npm view`. Anything else is a 404. */
   packages?: WorldPackage[];
   /** Extra environment variables in the analyst's shell, such as GH_HOST for zizmor. */
@@ -470,6 +511,14 @@ export type ObjectiveGoal =
   | { type: "cron" }
   /** zizmor has audited every workflow in the repository `repo` ("owner/name"), and reported `audit` if one is given. */
   | { type: "audit"; repo: string; audit?: ZizmorAudit }
+  /**
+   * kubectl has queried the API server on `host`, and read `resource` if one
+   * is given: "version", "namespaces", "pods", "secrets", or
+   * "secret/<namespace>/<name>" for one secret.
+   */
+  | { type: "cluster"; host: string; resource?: string }
+  /** crane has read the config of image `ref` ("registry/repo:tag"). */
+  | { type: "image"; ref: string }
   /** `npm view` has looked up every one of `names` on the public registry. */
   | { type: "package"; names: string[] }
   /** Every call in the level's `calls` list has been made. */
@@ -494,7 +543,7 @@ export interface LevelCall {
   host: string;
   verdict: "finding" | "fine";
   /** What must have happened to the host before it can be judged. */
-  after: "discover" | "probe" | "resolve" | "scan" | "vuln" | "fetch" | "secret" | "tls" | "index" | "whois";
+  after: "discover" | "probe" | "resolve" | "scan" | "vuln" | "fetch" | "secret" | "tls" | "index" | "whois" | "cluster" | "image";
   /** Shown after the call, right or wrong. */
   why: string;
   xp: number;

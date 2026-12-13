@@ -43,6 +43,10 @@ export type GameEvent =
   | { type: "secret"; host: string; detector: string; verified: boolean }
   /** zizmor audited a repository's workflows and reported these audits. */
   | { type: "audit"; repo: string; audits: string[] }
+  /** kubectl queried an API server; `resource` is set when it was read (not forbidden). */
+  | { type: "cluster"; host: string; resource?: string }
+  /** crane talked to a registry; `ref` is set when it read an image's config. */
+  | { type: "image"; host: string; ref?: string }
   /** npm view looked a package up on the public registry. */
   | { type: "package"; name: string; published: boolean }
   | { type: "tls"; host: string; issues: string[] }

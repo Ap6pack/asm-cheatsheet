@@ -302,6 +302,22 @@ export const TOOL_CATALOG: ToolCard[] = [
     example: "npm view quillmoor-build-tools",
     why: "If your build asks for a package name nobody has published, the first stranger to publish it gets their code into your build.",
   },
+  {
+    name: "kubectl",
+    summary: "ask a Kubernetes API server what an anonymous user can see",
+    kind: "active",
+    noise: 1,
+    example: "kubectl get pods -A --server https://k8s-dev.saltmere.example:6443 --insecure-skip-tls-verify",
+    why: "A cluster's API server controls every container in it. If it answers strangers, they control them too.",
+  },
+  {
+    name: "crane",
+    summary: "list and inspect images in a container registry",
+    kind: "passive",
+    noise: 0,
+    example: "crane catalog registry.saltmere.example",
+    why: "An image carries everything it was built with. If the registry is public, so is every key someone baked into an image.",
+  },
   ...(
     [
       ["cat", "print files"],

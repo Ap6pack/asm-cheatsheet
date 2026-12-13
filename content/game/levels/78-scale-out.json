@@ -1,0 +1,93 @@
+{
+  "slug": "scale-out",
+  "number": 78,
+  "title": "Scale Out",
+  "tagline": "A miner is coming for your spare CPU.",
+  "world": "saltmere",
+  "briefing": "A cryptomining botnet has started scanning `203.0.113.192/26`. It looks for exactly what you found this week: an anonymous cluster, an open registry and an open kubelet.\n\nReport all three before it gets there.",
+  "tools": [
+    "kubectl",
+    "crane",
+    "curl",
+    "nmap"
+  ],
+  "par": 3,
+  "startWith": [
+    "k8s-dev.saltmere.example",
+    "registry.saltmere.example",
+    "node-3.saltmere.example"
+  ],
+  "objectives": [
+    {
+      "id": "calls",
+      "text": "Report all three before the botnet reaches them",
+      "xp": 100,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Make each call as soon as its button appears."
+    }
+  ],
+  "calls": [
+    {
+      "host": "k8s-dev.saltmere.example",
+      "verdict": "finding",
+      "after": "cluster",
+      "xp": 40,
+      "why": "Anonymous cluster-admin on the dev cluster."
+    },
+    {
+      "host": "registry.saltmere.example",
+      "verdict": "finding",
+      "after": "image",
+      "xp": 40,
+      "why": "A registry anyone can pull from, with tokens in its images."
+    },
+    {
+      "host": "node-3.saltmere.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 40,
+      "why": "An anonymous kubelet on node-3."
+    }
+  ],
+  "race": {
+    "steps": [
+      {
+        "at": 1,
+        "text": "A botnet starts scanning 203.0.113.192/26 on ports 6443, 443 and 10250"
+      },
+      {
+        "at": 2,
+        "text": "It finds an anonymous API server and schedules a miner on every node…",
+        "exploits": "k8s-dev.saltmere.example"
+      },
+      {
+        "at": 4,
+        "text": "It pulls every image from the open registry and greps for keys…",
+        "exploits": "registry.saltmere.example"
+      },
+      {
+        "at": 6,
+        "text": "It runs a miner through node-3's kubelet…",
+        "exploits": "node-3.saltmere.example"
+      }
+    ]
+  },
+  "solution": [
+    "kubectl get pods -A --server https://k8s-dev.saltmere.example:6443 --insecure-skip-tls-verify",
+    "crane catalog registry.saltmere.example",
+    "curl -sk https://node-3.saltmere.example:10250/pods"
+  ],
+  "debrief": "All three reported before the botnet got there. The anonymous binding is gone, the registry asks for credentials, node-3's kubelet refuses strangers, and every leaked token and password has been rotated.\n\nContainers make it easy to run things, and just as easy to expose them. When you map an attack surface, include every API server, registry and node port, and check what each one tells a stranger.\n\nThirteen worlds done.",
+  "learnMore": [
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    },
+    {
+      "label": "Labs",
+      "href": "/labs"
+    }
+  ]
+}

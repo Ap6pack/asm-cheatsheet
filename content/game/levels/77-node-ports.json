@@ -1,0 +1,96 @@
+{
+  "slug": "node-ports",
+  "number": 77,
+  "title": "Node Ports",
+  "tagline": "The agent on every node has an API of its own.",
+  "world": "saltmere",
+  "briefing": "Every Kubernetes node runs an agent called the kubelet, with its own HTTPS API on port 10250. It's meant for the cluster's control plane, but if it allows anonymous requests, `/pods` lists every pod on the node, environment variables included.\n\nTwo of Saltmere's nodes answer on the internet. Ask each one: `curl -sk https://HOST:10250/pods`.",
+  "tools": [
+    "nmap",
+    "curl",
+    "jq"
+  ],
+  "par": 3,
+  "startWith": [
+    "node-1.saltmere.example",
+    "node-3.saltmere.example"
+  ],
+  "objectives": [
+    {
+      "id": "scan",
+      "text": "Find the kubelet port on node-3",
+      "xp": 20,
+      "goal": {
+        "type": "scan",
+        "host": "node-3.saltmere.example"
+      },
+      "hint": "nmap -sV node-3.saltmere.example",
+      "command": "nmap -sV node-3.saltmere.example"
+    },
+    {
+      "id": "n3",
+      "text": "Ask node-3's kubelet for its pods",
+      "xp": 30,
+      "goal": {
+        "type": "fetch",
+        "host": "node-3.saltmere.example",
+        "path": "/pods"
+      },
+      "hint": "curl -sk https://node-3.saltmere.example:10250/pods | jq -r '.items[].metadata.name'",
+      "command": "curl -sk https://node-3.saltmere.example:10250/pods | jq -r '.items[].metadata.name'"
+    },
+    {
+      "id": "n1",
+      "text": "Ask node-1's too",
+      "xp": 20,
+      "goal": {
+        "type": "fetch",
+        "host": "node-1.saltmere.example",
+        "path": "/pods"
+      },
+      "hint": "curl -sk https://node-1.saltmere.example:10250/pods",
+      "command": "curl -sk https://node-1.saltmere.example:10250/pods"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both nodes",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Which one wanted credentials?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "node-3.saltmere.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 50,
+      "why": "node-3's kubelet answers anonymous requests: /pods shows every pod on the node with its environment, including WAREHOUSE_API_TOKEN, and the same API can run commands in those containers. Set anonymous-auth to false and authorization mode to Webhook, and firewall port 10250."
+    },
+    {
+      "host": "node-1.saltmere.example",
+      "verdict": "fine",
+      "after": "fetch",
+      "xp": 30,
+      "why": "401 Unauthorized: node-1's kubelet requires credentials, as it should. Port 10250 still shouldn't face the internet, but it isn't open."
+    }
+  ],
+  "solution": [
+    "nmap -sV node-3.saltmere.example",
+    "curl -sk https://node-3.saltmere.example:10250/pods | jq -r '.items[].metadata.name'",
+    "curl -sk https://node-1.saltmere.example:10250/pods"
+  ],
+  "debrief": "node-1 said **Unauthorized**. node-3 listed its pods, with environment variables, because its kubelet runs with `--anonymous-auth=true` and `--authorization-mode=AlwaysAllow`. That combination also lets anyone run commands inside the node's containers through the kubelet's `/run` and `/exec` endpoints.\n\nCryptomining groups such as TeamTNT have scanned for open kubelets for years. The cluster's API server can be locked down perfectly and still be bypassed through one node.",
+  "learnMore": [
+    {
+      "label": "naabu",
+      "href": "/tools/naabu"
+    },
+    {
+      "label": "Shodan",
+      "href": "/tools/shodan"
+    }
+  ]
+}

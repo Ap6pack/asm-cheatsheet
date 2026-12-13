@@ -1,0 +1,88 @@
+{
+  "slug": "open-registry",
+  "number": 75,
+  "title": "Open Registry",
+  "tagline": "Where the images live, and who can pull them.",
+  "world": "saltmere",
+  "briefing": "Every container starts from an image, and images live in a registry. Saltmere has two: `registry.saltmere.example` and `cr.saltmere.example`.\n\n`crane` talks to a registry's API. `crane catalog HOST` lists the repositories, `crane ls HOST/REPO` lists the tags, and `crane config HOST/REPO:TAG` shows how an image was built, environment variables included. Find out what each registry shows a stranger.",
+  "tools": [
+    "crane",
+    "jq"
+  ],
+  "unlocks": [
+    "crane"
+  ],
+  "par": 4,
+  "startWith": [
+    "registry.saltmere.example",
+    "cr.saltmere.example"
+  ],
+  "objectives": [
+    {
+      "id": "catalog",
+      "text": "List what the first registry holds",
+      "xp": 20,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "registry.saltmere.example"
+        ]
+      },
+      "hint": "crane catalog registry.saltmere.example",
+      "command": "crane catalog registry.saltmere.example"
+    },
+    {
+      "id": "config",
+      "text": "Read the ingest worker's config",
+      "xp": 40,
+      "goal": {
+        "type": "image",
+        "ref": "registry.saltmere.example/ingest-worker:1.8.2"
+      },
+      "hint": "crane ls registry.saltmere.example/ingest-worker, then crane config with the tag.",
+      "command": "crane config registry.saltmere.example/ingest-worker:1.8.2"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both registries",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Which one asked you to log in?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "registry.saltmere.example",
+      "verdict": "finding",
+      "after": "image",
+      "xp": 50,
+      "why": "Anyone can list and pull every image, and the ingest worker's image has WAREHOUSE_API_TOKEN baked into its environment. Require authentication, rotate the token, and pass secrets in at runtime instead of building them in."
+    },
+    {
+      "host": "cr.saltmere.example",
+      "verdict": "fine",
+      "after": "image",
+      "xp": 30,
+      "why": "UNAUTHORIZED: the production registry asks for credentials before it shows anything, which is how a private registry should behave."
+    }
+  ],
+  "solution": [
+    "crane catalog registry.saltmere.example",
+    "crane ls registry.saltmere.example/ingest-worker",
+    "crane config registry.saltmere.example/ingest-worker:1.8.2",
+    "crane catalog cr.saltmere.example"
+  ],
+  "debrief": "The production registry asked for credentials. The other one handed over its catalog and every image in it, and an image's config is readable by whoever can pull it. The ingest worker was built with `ENV WAREHOUSE_API_TOKEN=...` in its Dockerfile, so the token travels with every copy of the image.\n\nStudies of public registries keep finding thousands of keys left in images this way. Set secrets when the container starts, never when the image is built.",
+  "learnMore": [
+    {
+      "label": "trufflehog",
+      "href": "/tools/trufflehog"
+    },
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    }
+  ]
+}

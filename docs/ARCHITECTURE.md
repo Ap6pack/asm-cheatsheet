@@ -78,7 +78,7 @@ secrets, URLs web archives remember, further root domains it owns (such as an
 acquisition), cloud storage buckets and cloud-account inventories, nameservers that
 allow zone transfers, delegated names, mail-authentication records, TLS
 versions, published staff addresses, what an internet-wide scanner
-recorded (possibly out of date), who registered each domain (including lookalikes and partners' domains the organisation doesn't own, and lapsed domains nobody holds), which scripts each page loads, which hosts a vendor runs, which mobile apps the organisation ships (with the URLs and secrets inside them), what zizmor finds in each repository's GitHub Actions workflows, and which packages the public npm registry holds. A world can also last several **days**: hosts appear,
+recorded (possibly out of date), who registered each domain (including lookalikes and partners' domains the organisation doesn't own, and lapsed domains nobody holds), which scripts each page loads, which hosts a vendor runs, which mobile apps the organisation ships (with the URLs and secrets inside them), what zizmor finds in each repository's GitHub Actions workflows, which packages the public npm registry holds, and what each Kubernetes cluster and container registry shows an anonymous user. A world can also last several **days**: hosts appear,
 disappear and change on given days, and `sleep 1d` moves the learner to the
 next morning, running any cron jobs they installed. Worlds are played in their `order`.
 A **level** names the tools it allows, its objectives, the hosts the learner

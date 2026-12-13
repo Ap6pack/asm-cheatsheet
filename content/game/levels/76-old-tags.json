@@ -1,0 +1,76 @@
+{
+  "slug": "old-tags",
+  "number": 76,
+  "title": "Old Tags",
+  "tagline": "Deleting a line doesn't delete the image that had it.",
+  "world": "saltmere",
+  "briefing": "A developer says the dashboard image used to have an SMTP password in it, but they removed it months ago.\n\nThey removed it from the latest version. Check every tag of `registry.saltmere.example/dashboard` and save the full reference of any tag that still has a password in it (like `registry.saltmere.example/dashboard:x.y.z`) to `leaky-tags.txt`.",
+  "tools": [
+    "crane",
+    "jq"
+  ],
+  "par": 5,
+  "startWith": [
+    "registry.saltmere.example"
+  ],
+  "objectives": [
+    {
+      "id": "tags",
+      "text": "Check the latest dashboard tag",
+      "xp": 20,
+      "goal": {
+        "type": "image",
+        "ref": "registry.saltmere.example/dashboard:2.1.0"
+      },
+      "hint": "crane ls registry.saltmere.example/dashboard",
+      "command": "crane config registry.saltmere.example/dashboard:2.1.0"
+    },
+    {
+      "id": "old",
+      "text": "Check the oldest one",
+      "xp": 30,
+      "goal": {
+        "type": "image",
+        "ref": "registry.saltmere.example/dashboard:1.6.0"
+      },
+      "hint": "crane config registry.saltmere.example/dashboard:1.6.0",
+      "command": "crane config registry.saltmere.example/dashboard:1.6.0"
+    },
+    {
+      "id": "file",
+      "text": "Save the leaky tags to leaky-tags.txt",
+      "xp": 40,
+      "goal": {
+        "type": "file",
+        "name": "leaky-tags.txt",
+        "contains": [
+          "registry.saltmere.example/dashboard:1.6.0"
+        ],
+        "excludes": [
+          "2.0.0",
+          "2.1.0"
+        ]
+      },
+      "hint": "Only one tag still has SMTP_PASSWORD.",
+      "command": "echo registry.saltmere.example/dashboard:1.6.0 > leaky-tags.txt"
+    }
+  ],
+  "solution": [
+    "crane ls registry.saltmere.example/dashboard",
+    "crane config registry.saltmere.example/dashboard:2.1.0",
+    "crane config registry.saltmere.example/dashboard:2.0.0",
+    "crane config registry.saltmere.example/dashboard:1.6.0",
+    "echo registry.saltmere.example/dashboard:1.6.0 > leaky-tags.txt"
+  ],
+  "debrief": "2.1.0 and 2.0.0 are clean. 1.6.0, from last November, still sets `SMTP_PASSWORD`, and anyone can still pull it.\n\nA registry keeps every tag until someone deletes it, so a secret removed from the Dockerfile lives on in every image built before the change. Rotate the password (removing it from the code never un-leaks it), then delete or rebuild the old tags.",
+  "learnMore": [
+    {
+      "label": "trufflehog",
+      "href": "/tools/trufflehog"
+    },
+    {
+      "label": "gitleaks",
+      "href": "/tools/gitleaks"
+    }
+  ]
+}

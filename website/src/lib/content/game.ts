@@ -325,6 +325,55 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
       }
     });
   }
+  const credentialish = /PASSWORD|SECRET|TOKEN|KEY|CREDENTIAL/i;
+  if (w.clusters !== undefined) {
+    c.arr(w, 'clusters').forEach((raw, i) => {
+      const where = `clusters[${i}]`;
+      const cl = c.obj(raw, where);
+      const h = c.str(cl, 'host', `${where}.`);
+      if (!names.has(h)) c.fail(`${where}.host "${h}" isn't a host in this world`);
+      c.num(cl, 'port', `${where}.`);
+      if (!/^v1\.\d+\.\d+$/.test(c.str(cl, 'version', `${where}.`))) c.fail(`${where}.version must look like v1.29.4`);
+      if (cl.anonymous !== 'forbidden' && cl.anonymous !== 'admin') c.fail(`${where}.anonymous must be "forbidden" or "admin"`);
+      const ns = c.strArr(cl, 'namespaces', `${where}.`);
+      c.arr(cl, 'pods', `${where}.`).forEach((rp, j) => {
+        const pod = c.obj(rp, `${where}.pods[${j}]`);
+        for (const key of ['name', 'namespace', 'image', 'status']) c.str(pod, key, `${where}.pods[${j}].`);
+        if (!ns.includes(pod.namespace as string)) c.fail(`${where}.pods[${j}].namespace "${pod.namespace}" isn't in namespaces`);
+      });
+      c.arr(cl, 'secrets', `${where}.`).forEach((rs, j) => {
+        const sw = `${where}.secrets[${j}]`;
+        const sec = c.obj(rs, sw);
+        c.str(sec, 'name', `${sw}.`);
+        if (!ns.includes(c.str(sec, 'namespace', `${sw}.`))) c.fail(`${sw}.namespace "${sec.namespace}" isn't in namespaces`);
+        for (const [k, v] of Object.entries(c.obj(sec.data, `${sw}.data`))) {
+          if (typeof v !== 'string' || !v.includes('EXAMPLE')) c.fail(`${sw}.data.${k} must be a string containing "EXAMPLE"`);
+        }
+      });
+    });
+  }
+  if (w.registries !== undefined) {
+    c.arr(w, 'registries').forEach((raw, i) => {
+      const where = `registries[${i}]`;
+      const reg = c.obj(raw, where);
+      const h = c.str(reg, 'host', `${where}.`);
+      if (!names.has(h)) c.fail(`${where}.host "${h}" isn't a host in this world`);
+      if (typeof reg.anonymous !== 'boolean') c.fail(`${where}.anonymous must be true or false`);
+      c.arr(reg, 'images', `${where}.`).forEach((ri, j) => {
+        const iw = `${where}.images[${j}]`;
+        const img = c.obj(ri, iw);
+        c.str(img, 'repo', `${iw}.`);
+        c.str(img, 'tag', `${iw}.`);
+        c.str(img, 'created', `${iw}.`);
+        c.strArr(img, 'cmd', `${iw}.`);
+        for (const e of c.strArr(img, 'env', `${iw}.`)) {
+          const [k, ...rest] = e.split('=');
+          if (!rest.length) c.fail(`${iw}.env "${e}" must be KEY=value`);
+          if (credentialish.test(k) && !rest.join('=').includes('EXAMPLE')) c.fail(`${iw}.env ${k} looks like a credential, so its value must contain "EXAMPLE"`);
+        }
+      });
+    });
+  }
   if (w.packages !== undefined) {
     c.arr(w, 'packages').forEach((raw, i) => {
       const where = `packages[${i}]`;
@@ -347,7 +396,7 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
 
 const VIAS = ['passive', 'ct', 'ptr', 'crawl', 'leak', 'tls', 'archive', 'cloud', 'search', 'inventory', 'brute', 'axfr', 'harvest', 'app'];
 const ZIZMOR_AUDITS = ['dangerous-triggers', 'template-injection', 'known-vulnerable-actions', 'excessive-permissions', 'artipacked'];
-const GOALS = ['audit', 'package', 'whois', 'index', 'record', 'alert', 'day', 'cron', 'read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
+const GOALS = ['cluster', 'image', 'audit', 'package', 'whois', 'index', 'record', 'alert', 'day', 'cron', 'read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
 
 export function validateLevel(
   data: unknown,
@@ -424,6 +473,23 @@ export function validateLevel(
       if (g.audit !== undefined && !repo?.workflows?.some((wf) => wf.findings.some((f) => f.audit === g.audit))) c.fail(`${where}goal: "${slug}" has no "${g.audit}" finding`);
     }
     if (g.type === 'package') c.strArr(g, 'names', `${where}goal.`);
+    if (g.type === 'cluster') {
+      const cl = world.clusters?.find((x) => x.host === c.str(g, 'host', `${where}goal.`));
+      if (!cl) c.fail(`${where}goal: "${g.host}" isn't a cluster's API server`);
+      const r = g.resource;
+      if (r !== undefined) {
+        const one = /^secret\/([^/]+)\/([^/]+)$/.exec(r);
+        if (!['version', 'namespaces', 'pods', 'secrets'].includes(r) && !one) c.fail(`${where}goal.resource must be version, namespaces, pods, secrets or secret/<namespace>/<name>`);
+        if (one && !cl?.secrets.some((s) => s.namespace === one[1] && s.name === one[2])) c.fail(`${where}goal: the cluster has no secret "${one[2]}" in namespace "${one[1]}"`);
+        if (r !== 'version' && cl?.anonymous !== 'admin') c.fail(`${where}goal: "${g.host}" forbids anonymous reads, so only "version" can be read`);
+      }
+    }
+    if (g.type === 'image') {
+      const ref = c.str(g, 'ref', `${where}goal.`);
+      const m = /^([^/]+)\/(.+):([^:/]+)$/.exec(ref);
+      const reg = m && world.registries?.find((r) => r.host === m[1]);
+      if (!m || !reg?.anonymous || !reg.images.some((i) => i.repo === m[2] && i.tag === m[3])) c.fail(`${where}goal.ref "${ref}" must be registry/repo:tag for an image in an anonymous registry`);
+    }
     if (g.type === 'tls') {
       host(c.str(g, 'host', `${where}goal.`), `${where}goal`);
       if (g.issue !== undefined && !['expired', 'self-signed', 'mismatched', 'deprecated'].includes(g.issue)) c.fail(`${where}goal.issue must be expired, self-signed, mismatched or deprecated`);
@@ -463,7 +529,9 @@ export function validateLevel(
     const k = c.obj(raw, `calls[${i}]`);
     host(c.str(k, 'host', where), `calls[${i}]`);
     if (k.verdict !== 'finding' && k.verdict !== 'fine') c.fail(`${where}verdict must be "finding" or "fine"`);
-    if (!['discover', 'probe', 'resolve', 'scan', 'vuln', 'fetch', 'secret', 'tls', 'index', 'whois'].includes(k.after as string)) c.fail(`${where}after is invalid`);
+    if (!['discover', 'probe', 'resolve', 'scan', 'vuln', 'fetch', 'secret', 'tls', 'index', 'whois', 'cluster', 'image'].includes(k.after as string)) c.fail(`${where}after is invalid`);
+    if (k.after === 'cluster' && !world.clusters?.some((cl) => cl.host === k.host)) c.fail(`${where}after "cluster": "${k.host}" isn't a cluster's API server`);
+    if (k.after === 'image' && !world.registries?.some((r) => r.host === k.host)) c.fail(`${where}after "image": "${k.host}" isn't a registry`);
     const lookups = [...Object.keys(world.whois ?? {}), ...(world.otherRoots ?? []).filter((r) => r.lapsed).map((r) => r.domain)];
     if (k.after === 'whois' && !lookups.some((d) => k.host === d || (k.host as string).endsWith(`.${d}`))) {
       c.fail(`${where}after "whois": the world has no whois record for the domain "${k.host}" sits under`);
