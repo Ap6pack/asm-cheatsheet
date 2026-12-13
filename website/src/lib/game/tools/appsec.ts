@@ -1,7 +1,7 @@
 import { writeFileLines } from "../shell/fs";
 import { err, fail, info, type CommandHandler, type OutputLine } from "../shell/types";
 import type { WorldSecret } from "../types";
-import { findHost, inCidr, isUnderRoot, normaliseHostInput, resolve, stableBetween, scopeText, rootFor } from "../world";
+import { findHost, inCidr, isUnderRoot, normaliseHostInput, resolve, stableBetween, scopeText, rootFor, notOurs } from "../world";
 import { flagString, parseGoFlags, readTargets } from "./args";
 
 /**
@@ -131,7 +131,7 @@ export const katana: CommandHandler = (args, ctx) => {
       const name = urlHost(url);
       const host = findHost(world, name);
       if (!host?.http || crawled.has(name)) continue;
-      const blocked = host.vendor;
+      const blocked = notOurs(world, host);
       crawled.add(name);
       emit(url);
       if (blocked) continue;

@@ -22,7 +22,7 @@ A world is everything the simulated tools can see.
 | `order` | Integer from 1: the world's place in the campaign. Levels keep one global numbering across worlds, and finishing a world's last level opens the next. |
 | `name`, `tagline` | Shown to the learner. |
 | `rootDomain` | Must end in `.example` (RFC 2606). |
-| `otherRoots` | Optional further root domains the organisation owns, such as a company it acquired: `[{ domain, apex }]`. Each `domain` ends in `.example` and `apex` has the same shape as `apex` below (without `wildcard`). Hosts may sit under any root, subfinder enumerates each, and every root counts as in scope. |
+| `otherRoots` | Optional further root domains the organisation owns, such as a company it acquired: `[{ domain, apex }]`. Each `domain` ends in `.example` and `apex` has the same shape as `apex` below (without `wildcard`). Hosts may sit under any root, subfinder enumerates each, and every root counts as in scope. Add `registeredTo` (such as `"Sunreach Travel Group plc"`) for a domain someone else holds, like a reseller's or a lookalike's: passive tools still see its hosts, but the scope guard stops active scans of them, and its hosts never count as shadow assets. |
 | `fictional` | Must be `true`. |
 | `people` | Optional e-mail addresses published on the web, for theHarvester: `{ email, source }`. `email` must be at an owned root; `source` is the search engine that indexed it (`bing`, `duckduckgo` or `yahoo`). |
 | `clock` | ISO time the in-game clock starts at. Each command advances it one minute. |
@@ -33,7 +33,8 @@ A world is everything the simulated tools can see.
 | `repos` | Optional public repositories trufflehog can scan: `{ url, host, secrets }`. `host` is the world host serving it and `url` must start with `https://<host>/`. Each secret is `{ detector, raw, verified, file, line, commit, email, timestamp, reveals? }`; `raw` must contain `EXAMPLE` so it can never be a real credential, and `reveals` names a host the secret points at (scanning puts it on the map). |
 | `archive` | Optional URLs that web archives remember, for `gau`. Each must be under an owned root. Hosts that appear only here are found `via: "archive"`. |
 | `cloudAccounts` | Optional cloud accounts cloudlist can read through a provider config: `{ provider: "aws" \| "azure" \| "gcp", id, hosts, ips }`. `hosts` must be world hosts; `ips` are the public addresses the account holds now, so a host whose address isn't listed points somewhere the organisation no longer owns. |
-| `providers` | Optional CDN, cloud and WAF ranges cdncheck recognises: `{ cidr, name, type: "cdn" \| "cloud" \| "waf" }`, inside the RFC 5737 ranges. |
+| `whois` | Optional registration records keyed by domain, for `whois`: `{ registrar, created, expires, registrant, country, ns? }`. Each key must be `rootDomain` or an `otherRoots` domain. `created` and `expires` are ISO dates, `registrant` may be `REDACTED FOR PRIVACY`, and `ns` defaults to the domain's apex `ns`. |
+| `providers` | Optional CDN, cloud and WAF ranges cdncheck recognises: `{ cidr, name, type: "cdn" \| "cloud" \| "waf" }`, inside the RFC 5737 ranges. shodan also names a provider as the organisation of any address in its range that isn't in a netblock. |
 | `hosts` | See below. |
 
 Each host has a `name` under an owned root domain (or, for a bucket, the provider's endpoint) and a `dns` object (`a`,
@@ -51,7 +52,7 @@ Each host has a `name` under an owned root domain (or, for a bucket, the provide
 - `since` / `until`: in a world with `days`, the host exists from day `since` and is gone from day `until`.
 - `timeline`: `[{ day, http?, ports?, findings?, paths? }]`. From that day on, the given fields replace the host's own, so a known host can start serving something new.
 - A host with no passive DNS and no certificates is found only by brute force (bbot's `dnsbrute` module, `via: "brute"`), if its first label is in bbot's word list.
-- `http`: `{ scheme, status, title, tech?, server?, body?, port?, catchAll? }`, used by httpx, curl and ffuf. With `port`, the service listens there instead of 80/443: httpx finds it only with `-ports`, and curl needs `host:port`. With `catchAll: true`, every path not in `paths` returns the root page with the same status, so ffuf needs `-ac` or `-fs` to see the real ones.
+- `http`: `{ scheme, status, title, tech?, server?, body?, port?, catchAll?, favicon? }`, used by httpx, curl and ffuf. `favicon` is the MurmurHash3 of `/favicon.ico` as a signed 32-bit integer: `httpx -favicon` prints it and shodan's `http.favicon.hash:` filter matches it. shodan's `http.html:` filter searches `body`, and `ssl:` searches the served certificate's `org` and names. With `port`, the service listens there instead of 80/443: httpx finds it only with `-ports`, and curl needs `host:port`. With `catchAll: true`, every path not in `paths` returns the root page with the same status, so ffuf needs `-ac` or `-fs` to see the real ones.
 - `cloud`: the host is a storage bucket, not a name under the root: `{ provider: "aws" \| "azure" \| "gcp", access: "public" \| "private", container?, files? }`. Its `name` must be `<bucket>.s3.amazonaws.com`, `<account>.blob.core.windows.net` or `<bucket>.storage.googleapis.com`, it needs a `vendor` (the provider), and cloud_enum finds it when a keyword is part of the bucket name. Azure needs `container` when public. Buckets count as in scope, but the scope guard still refuses active scans of them. A bucket that merely shares the keyword is a good "fine" call: ownership matters.
 - `links` and `jsLinks`: URLs the page links to, and URLs that appear only in its JavaScript. katana follows `links` within the root domain and lists `jsLinks` with `-jc`; in-scope hosts it finds go on the map.
 - `ports`: `{ port, service, serviceV?, version? }`, used by nmap. `serviceV` and `version` appear with `-sV`.
@@ -80,7 +81,7 @@ affected by CVE-2024-23897, which is in CISA's KEV catalogue.
 | `startWith` | Hosts already on the map. |
 | `par` | Finishing in this many commands or fewer earns the third star. |
 | `objectives` | `{ id, text, xp, hint, command?, goal }`. `command` powers the hint's "Type it for me" button. |
-| `calls` | Hosts the learner must judge: `{ host, verdict: "finding" \| "fine", after, why, xp }`. The buttons appear once `after` (`discover`, `probe`, `resolve`, `scan`, `vuln` for any nuclei match, `fetch` for any curl of a non-root path, `secret` for any trufflehog result in a repository the host serves, `tls` once tlsx or testssl.sh has checked it, or `index` once `shodan host` has shown its record) has happened to the host. |
+| `calls` | Hosts the learner must judge: `{ host, verdict: "finding" \| "fine", after, why, xp }`. The buttons appear once `after` (`discover`, `probe`, `resolve`, `scan`, `vuln` for any nuclei match, `fetch` for any curl of a non-root path, `secret` for any trufflehog result in a repository the host serves, `tls` once tlsx or testssl.sh has checked it, `index` once `shodan host` has shown its record, or `whois` once `whois` has shown the record of the domain the host sits under) has happened to the host. |
 | `race` | Optional: `{ steps: [{ at, text, exploits? }] }`. A step happens once the learner has run `at` commands, or, if every step uses `day` instead (worlds with `days`), once the learner reaches that day. If it `exploits` a host that hasn't been reported as a finding by then, the level is lost. |
 | `solution` | Commands that complete every objective. The tests run them and make every call, and expect three stars. |
 | `learnMore` | `{ label, href }`, internal paths only. |
@@ -95,6 +96,7 @@ Objective `goal` types:
 | `resolve` | dig or dnsx has resolved every one of `hosts`. |
 | `scan` | nmap or naabu has scanned `host`. |
 | `index` | `shodan host` has shown the record for every one of `hosts`. |
+| `whois` | `whois` has shown the registration record of every one of `domains`. Each needs an entry in the world's `whois`. |
 | `pipeline` | The learner has piped one ASM tool into another. |
 | `vuln` | nuclei (or subzy, for `takeover:` ids) has reported template `id` on `host`. The `id` must be one of the host's `findings`, or a generic one with a `:` such as `tech-detect:nginx`. |
 | `fetch` | curl has fetched `path` from `host`, or ffuf found it. |

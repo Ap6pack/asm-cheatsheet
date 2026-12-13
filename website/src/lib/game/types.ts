@@ -70,6 +70,12 @@ export interface WorldHttp {
    * not in `paths`, so a fuzzer sees every word "exist".
    */
   catchAll?: boolean;
+  /**
+   * MurmurHash3 of the site's /favicon.ico, as httpx -favicon prints it and
+   * Shodan indexes it (http.favicon.hash). Sites that share an icon usually
+   * share an owner, or someone copying them.
+   */
+  favicon?: number;
 }
 
 export interface WorldPort {
@@ -157,6 +163,21 @@ export interface WorldHost {
 }
 
 export type TlsProtocol = "SSLv2" | "SSLv3" | "TLS 1" | "TLS 1.1" | "TLS 1.2" | "TLS 1.3";
+
+/** One domain's registration record. */
+export interface WorldWhois {
+  registrar: string;
+  /** ISO date the domain was registered. */
+  created: string;
+  /** ISO date the registration runs out. */
+  expires: string;
+  /** Registrant organisation, or "REDACTED FOR PRIVACY". */
+  registrant: string;
+  /** Two-letter country code, or "REDACTED FOR PRIVACY". */
+  country: string;
+  /** Name servers. Defaults to the domain's apex NS records. */
+  ns?: string[];
+}
 
 /** A published e-mail address, as theHarvester finds it. */
 export interface WorldPerson {
@@ -278,7 +299,18 @@ export interface GameWorld {
    * Other domains the organisation owns, such as an acquired company's. Hosts
    * may sit under any of them; each has its own apex records.
    */
-  otherRoots?: { domain: string; apex: WorldDns }[];
+  otherRoots?: {
+    domain: string;
+    apex: WorldDns;
+    /**
+     * The domain belongs to someone else, such as a reseller or an impostor
+     * copying the organisation. Its hosts are in the simulation so passive
+     * tools can see them, but the scope guard stops active scans.
+     */
+    registeredTo?: string;
+  }[];
+  /** Registration records, as whois prints them, keyed by registered domain. */
+  whois?: Record<string, WorldWhois>;
   /** Address ranges the organisation owns. Hosts in them answer reverse (PTR) lookups. */
   netblocks?: WorldNetblock[];
   /** URLs web archives (Wayback Machine, Common Crawl…) hold for the organisation's domains, as gau lists them. */
@@ -340,6 +372,8 @@ export type ObjectiveGoal =
       /** The `contains` lines appear in this order (a ranking). */
       ordered?: boolean;
     }
+  /** whois has shown the registration record of every one of `domains`. */
+  | { type: "whois"; domains: string[] }
   /** shodan has shown its record for every one of `hosts`. */
   | { type: "index"; hosts: string[] }
   /** dig or dnsrecon has queried every one of `names` for `rtype` records (e.g. TXT). */
@@ -375,7 +409,7 @@ export interface LevelCall {
   host: string;
   verdict: "finding" | "fine";
   /** What must have happened to the host before it can be judged. */
-  after: "discover" | "probe" | "resolve" | "scan" | "vuln" | "fetch" | "secret" | "tls" | "index";
+  after: "discover" | "probe" | "resolve" | "scan" | "vuln" | "fetch" | "secret" | "tls" | "index" | "whois";
   /** Shown after the call, right or wrong. */
   why: string;
   xp: number;

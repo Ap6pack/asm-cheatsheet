@@ -16,7 +16,7 @@ export function normaliseHostInput(input: string): string {
     .replace(/\.+$/, "");
 }
 
-/** Every domain the organisation owns: the root domain first. */
+/** Every domain in the simulation, the organisation's own and others': the root domain first. */
 export function roots(world: GameWorld): string[] {
   return [world.rootDomain, ...(world.otherRoots ?? []).map((r) => r.domain)];
 }
@@ -24,6 +24,20 @@ export function roots(world: GameWorld): string[] {
 /** The owned domain `name` sits under, if any. */
 export function rootFor(world: GameWorld, name: string): string | undefined {
   return roots(world).find((r) => name === r || name.endsWith(`.${r}`));
+}
+
+/**
+ * Who else holds the domain `name` sits under, when it isn't the
+ * organisation's (a reseller's or an impostor's domain).
+ */
+export function registeredTo(world: GameWorld, name: string): string | undefined {
+  const root = rootFor(world, name);
+  return world.otherRoots?.find((r) => r.domain === root)?.registeredTo;
+}
+
+/** The organisation doesn't run this host: a vendor does, or the domain is someone else's. */
+export function notOurs(world: GameWorld, host: WorldHost): string | undefined {
+  return host.vendor ?? registeredTo(world, host.name);
 }
 
 /** Apex records for one of the organisation's domains. */

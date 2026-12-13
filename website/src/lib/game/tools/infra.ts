@@ -215,7 +215,9 @@ export const nuclei: CommandHandler = (args, ctx) => {
       if (tags && !m.tags.some((t) => tags.includes(t))) continue;
       if (ids && !ids.includes(m.id.split(":")[0].toLowerCase())) continue;
       ctx.events.push({ type: "vuln", host: host.name, id: m.id, severity: m.severity });
-      out.push(`[${m.id}] [http] [${m.severity}] ${m.url}`);
+      // Network templates (tagged "network") talk to a service port, not a URL.
+      const service = m.tags.includes("network") ? (host.ports ?? []).find((p) => p.port !== 80 && p.port !== 443) : undefined;
+      out.push(service ? `[${m.id}] [network] [${m.severity}] ${host.name}:${service.port}` : `[${m.id}] [http] [${m.severity}] ${m.url}`);
       matches++;
     }
   }

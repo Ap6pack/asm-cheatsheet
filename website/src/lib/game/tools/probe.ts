@@ -1,7 +1,7 @@
 import { writeFileLines } from "../shell/fs";
 import { err, fail, guard, info, type CommandHandler, type OutputLine, type ShellContext } from "../shell/types";
 import type { WorldHost } from "../types";
-import { findHost, findHostByIp, formatNmapStart, isUnderRoot, normaliseHostInput, resolve, stableBetween, scopeText } from "../world";
+import { findHost, findHostByIp, formatNmapStart, isUnderRoot, registeredTo, rootFor, normaliseHostInput, resolve, stableBetween, scopeText } from "../world";
 import { flagString, parseGoFlags, readTargets } from "./args";
 
 /** Active probing: httpx for web services, nmap for ports. */
@@ -24,6 +24,7 @@ export const httpx: CommandHandler = (args, ctx) => {
     fr: { aliases: ["follow-redirects"] },
     "rate-limit": { value: true, aliases: ["rl"] },
     ports: { value: true, aliases: ["p"] },
+    favicon: {},
   });
   if ("error" in parsed) return fail(`[FTL] Could not read flags: ${parsed.error}`);
   const input = readTargets(ctx, { file: flagString(parsed, "l"), targets: flagString(parsed, "u") });
@@ -64,6 +65,7 @@ export const httpx: CommandHandler = (args, ctx) => {
     if (parsed.flags.has("ip") && res.addresses[0]) parts.push(`[${res.addresses[0]}]`);
     if (parsed.flags.has("cname") && res.cname) parts.push(`[${res.cname}]`);
     if (parsed.flags.has("td") && h.tech?.length) parts.push(`[${h.tech.join(",")}]`);
+    if (parsed.flags.has("favicon") && h.favicon !== undefined) parts.push(`[${h.favicon}]`);
     out.push(parts.join(" "));
   }
   const file = flagString(parsed, "o");
@@ -79,9 +81,15 @@ export const TOP_100 = new Set([21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143,
 
 /** Refuse active scans of hosts the organisation doesn't run. */
 export function scopeCheck(ctx: ShellContext, host: WorldHost, tool: string): OutputLine | null {
-  if (!host.vendor) return null;
+  const owner = registeredTo(ctx.world, host.name);
+  if (!host.vendor && !owner) return null;
   ctx.state.scopeBlocks.push(host.name);
   ctx.events.push({ type: "scope-block", host: host.name });
+  if (!host.vendor && owner) {
+    return guard(
+      `scope-guard: ${rootFor(ctx.world, host.name)} is registered to ${owner}, not ${ctx.world.name}. ${tool} would probe a server someone else runs, which scope.txt doesn't authorise. Skipped.`
+    );
+  }
   return guard(
     `scope-guard: ${host.name} is run by ${host.vendor}${host.dns.cname ? ` (CNAME ${host.dns.cname})` : ""}. ${tool} would probe ${host.vendor}'s servers, which scope.txt doesn't authorise. Skipped.`
   );

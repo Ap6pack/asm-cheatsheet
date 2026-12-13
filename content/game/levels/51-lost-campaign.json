@@ -1,0 +1,100 @@
+{
+  "slug": "lost-campaign",
+  "number": 51,
+  "title": "Lost Campaign",
+  "tagline": "The competition closed in 2023. The website didn't.",
+  "world": "fernhollow",
+  "briefing": "`fernhollow-escapes.example` is Fernhollow's. An agency built it in 2023 for a competition and moved on. Now it's in scope, so treat it like any new root domain: enumerate it, probe it, scan it.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "nuclei",
+    "curl",
+    "whois"
+  ],
+  "par": 3,
+  "startWith": [
+    "www.fernhollow-escapes.example"
+  ],
+  "objectives": [
+    {
+      "id": "enum",
+      "text": "Enumerate fernhollow-escapes.example",
+      "xp": 20,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "entries.fernhollow-escapes.example"
+        ],
+        "via": "passive"
+      },
+      "hint": "subfinder -d fernhollow-escapes.example -silent | httpx -td",
+      "command": "subfinder -d fernhollow-escapes.example -silent | httpx -td"
+    },
+    {
+      "id": "vuln",
+      "text": "Scan the campaign site",
+      "xp": 30,
+      "goal": {
+        "type": "vuln",
+        "host": "www.fernhollow-escapes.example",
+        "id": "CVE-2024-27956"
+      },
+      "hint": "nuclei -u https://www.fernhollow-escapes.example -silent",
+      "command": "nuclei -u https://www.fernhollow-escapes.example -silent"
+    },
+    {
+      "id": "exports",
+      "text": "See what the entries server is listing",
+      "xp": 20,
+      "goal": {
+        "type": "fetch",
+        "host": "entries.fernhollow-escapes.example",
+        "path": "/exports/"
+      },
+      "hint": "curl -s https://entries.fernhollow-escapes.example/exports/",
+      "command": "curl -s https://entries.fernhollow-escapes.example/exports/"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both",
+      "xp": 30,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Who is patching a site nobody remembers?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "www.fernhollow-escapes.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "WordPress 6.2 with the WP-Automatic plugin vulnerable to CVE-2024-27956, an unauthenticated SQL injection fixed in version 3.92.1 in March 2024. Attackers started using it within weeks of disclosure. Nobody updated the plugin because nobody knew the site existed."
+    },
+    {
+      "host": "entries.fernhollow-escapes.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 40,
+      "why": "A public directory listing of competition entrant exports: names and e-mail addresses of everyone who entered in 2023. Personal data, left online for three years after the competition closed."
+    }
+  ],
+  "solution": [
+    "subfinder -d fernhollow-escapes.example -silent | httpx -td",
+    "nuclei -u https://www.fernhollow-escapes.example -silent",
+    "curl -s https://entries.fernhollow-escapes.example/exports/"
+  ],
+  "debrief": "A critical WordPress plugin bug and a folder of entrant data, both on a domain Fernhollow owns and nobody remembered.\n\nCampaign sites are a classic source of shadow IT. Built quickly by someone else, launched with fanfare, and abandoned when the campaign ends. The fix here is to take the site down, delete the exports, and ask the agency what else it registered.",
+  "learnMore": [
+    {
+      "label": "nuclei",
+      "href": "/tools/nuclei"
+    },
+    {
+      "label": "subfinder",
+      "href": "/tools/subfinder"
+    }
+  ]
+}

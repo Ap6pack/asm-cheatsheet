@@ -1,0 +1,557 @@
+{
+  "id": "fernhollow",
+  "order": 9,
+  "name": "Fernhollow Holidays",
+  "tagline": "A fictional travel company whose marketing agencies registered domains nobody wrote down. Someone else just registered one too.",
+  "rootDomain": "fernhollow.example",
+  "fictional": true,
+  "clock": "2027-03-08T09:00:00Z",
+  "apex": {
+    "a": [
+      "192.0.2.10"
+    ],
+    "mx": [
+      "10 mail.fernhollow.example"
+    ],
+    "txt": [
+      "v=spf1 mx -all"
+    ],
+    "dmarc": "v=DMARC1; p=reject",
+    "ns": [
+      "ns1.fernhollow.example",
+      "ns2.fernhollow.example"
+    ]
+  },
+  "otherRoots": [
+    {
+      "domain": "fernhollow-escapes.example",
+      "apex": {
+        "a": [
+          "203.0.113.40"
+        ],
+        "ns": [
+          "ns1.brightloop-dns.example",
+          "ns2.brightloop-dns.example"
+        ]
+      }
+    },
+    {
+      "domain": "fhtravel.example",
+      "apex": {
+        "ns": [
+          "ns1.fernhollow.example",
+          "ns2.fernhollow.example"
+        ]
+      }
+    },
+    {
+      "domain": "fernhollow-cruises.example",
+      "apex": {
+        "a": [
+          "192.0.2.14"
+        ],
+        "ns": [
+          "ns1.fernhollow.example",
+          "ns2.fernhollow.example"
+        ]
+      }
+    },
+    {
+      "domain": "fernholow.example",
+      "registeredTo": "someone else (privacy-protected)",
+      "apex": {
+        "a": [
+          "203.0.113.150"
+        ],
+        "ns": [
+          "ns1.lowtide-hosting.example",
+          "ns2.lowtide-hosting.example"
+        ]
+      }
+    },
+    {
+      "domain": "sunreach-travel.example",
+      "registeredTo": "Sunreach Travel Group plc",
+      "apex": {
+        "a": [
+          "203.0.113.200"
+        ],
+        "ns": [
+          "ns1.sunreach-travel.example",
+          "ns2.sunreach-travel.example"
+        ]
+      }
+    }
+  ],
+  "whois": {
+    "fernhollow.example": {
+      "registrar": "Northgate Registrar Ltd",
+      "created": "2009-05-14",
+      "expires": "2031-05-14",
+      "registrant": "Fernhollow Holidays Ltd",
+      "country": "GB"
+    },
+    "fernhollow-escapes.example": {
+      "registrar": "Northgate Registrar Ltd",
+      "created": "2023-04-11",
+      "expires": "2027-04-11",
+      "registrant": "Fernhollow Holidays Ltd",
+      "country": "GB"
+    },
+    "fhtravel.example": {
+      "registrar": "Northgate Registrar Ltd",
+      "created": "2016-02-03",
+      "expires": "2028-02-03",
+      "registrant": "Fernhollow Holidays Ltd",
+      "country": "GB"
+    },
+    "fernhollow-cruises.example": {
+      "registrar": "Northgate Registrar Ltd",
+      "created": "2025-11-20",
+      "expires": "2027-11-20",
+      "registrant": "Fernhollow Holidays Ltd",
+      "country": "GB"
+    },
+    "fernholow.example": {
+      "registrar": "Quickreg Names LLC",
+      "created": "2027-03-05",
+      "expires": "2028-03-05",
+      "registrant": "REDACTED FOR PRIVACY",
+      "country": "REDACTED FOR PRIVACY"
+    },
+    "sunreach-travel.example": {
+      "registrar": "Northgate Registrar Ltd",
+      "created": "2012-08-30",
+      "expires": "2029-08-30",
+      "registrant": "Sunreach Travel Group plc",
+      "country": "GB"
+    }
+  },
+  "netblocks": [
+    {
+      "asn": "AS64506",
+      "org": "Fernhollow Holidays Ltd",
+      "cidr": "192.0.2.0/26"
+    }
+  ],
+  "providers": [
+    {
+      "cidr": "203.0.113.0/25",
+      "name": "Amazon Web Services",
+      "type": "cloud"
+    },
+    {
+      "cidr": "203.0.113.128/26",
+      "name": "Lowtide Hosting",
+      "type": "cloud"
+    },
+    {
+      "cidr": "203.0.113.192/26",
+      "name": "Harbourline Hosting",
+      "type": "cloud"
+    }
+  ],
+  "files": {
+    "README.txt": "Fernhollow Holidays (fictional): finding the domains we forgot\n\nFor fifteen years, Fernhollow's marketing team hired agencies to build campaign\nsites, and the agencies registered domains for them. Nobody kept a list.\nThe asset register knows fernhollow.example. Your job is to find the rest by\nwhat they have in common with it: the icon, the certificate, the analytics tag.\n\nA match is a lead, not proof. whois says who registered a domain.\nshodan is set up with the team's API key.\n",
+    "scope.txt": "In scope:\n  domains registered to Fernhollow Holidays Ltd (check with whois), all\n  their subdomains, and 192.0.2.0/26, active scanning included\n\nNot in scope:\n  domains registered to anyone else: partners, resellers and lookalikes.\n  Report lookalikes to brand protection for takedown. Don't scan them.\n",
+    "asset-register.csv": "hostname,owner,purpose,tier\nwww.fernhollow.example,marketing,Website,2\nbook.fernhollow.example,ecommerce,Booking site,1\nmail.fernhollow.example,it,Mail,2\n",
+    "partners.txt": "Licensed resellers allowed to use the Fernhollow name and logo:\n\nSunreach Travel Group plc      sunreach-travel.example\nAtlas & Oak Journeys Ltd       atlasoak.example\n"
+  },
+  "hosts": [
+    {
+      "name": "www.fernhollow.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-10-02",
+          "issuer": "C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+          "days": 397,
+          "org": "Fernhollow Holidays Ltd",
+          "names": [
+            "www.fernhollow.example",
+            "fernhollow.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "192.0.2.10"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Fernhollow Holidays | Small-group adventures",
+        "tech": [
+          "Nginx:1.26.2",
+          "Next.js"
+        ],
+        "server": "nginx",
+        "body": "<!doctype html>\n<html><head><title>Fernhollow Holidays | Small-group adventures</title>\n<link rel=\"icon\" href=\"/favicon.ico\">\n<script async src=\"https://www.googletagmanager.com/gtag/js?id=G-FHX7Q2K9EX\"></script>\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-FHX7Q2K9EX');</script>\n</head>\n<body><h1>Fernhollow Holidays | Small-group adventures</h1><p>Walking, cycling and rail holidays across Europe.</p></body></html>",
+        "favicon": -1137294718
+      },
+      "ports": [
+        {
+          "port": 80,
+          "service": "http",
+          "version": "nginx 1.26.2"
+        },
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "book.fernhollow.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2026-10-02",
+          "issuer": "C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+          "days": 397,
+          "org": "Fernhollow Holidays Ltd",
+          "names": [
+            "book.fernhollow.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "192.0.2.11"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Fernhollow | Book your trip",
+        "tech": [
+          "Nginx:1.26.2"
+        ],
+        "server": "nginx",
+        "body": "<!doctype html>\n<html><head><title>Fernhollow | Book your trip</title>\n<link rel=\"icon\" href=\"/favicon.ico\">\n<script async src=\"https://www.googletagmanager.com/gtag/js?id=G-FHX7Q2K9EX\"></script>\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-FHX7Q2K9EX');</script>\n</head>\n<body><h1>Fernhollow | Book your trip</h1></body></html>",
+        "favicon": -1137294718
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "mail.fernhollow.example",
+      "passiveDns": true,
+      "dns": {
+        "a": [
+          "192.0.2.25"
+        ]
+      },
+      "ports": [
+        {
+          "port": 25,
+          "service": "smtp",
+          "version": "Postfix smtpd"
+        }
+      ]
+    },
+    {
+      "name": "www.fernhollow-escapes.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-02-11",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11",
+          "names": [
+            "www.fernhollow-escapes.example",
+            "fernhollow-escapes.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.40"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Fernhollow Escapes | Win a week in the Dolomites",
+        "tech": [
+          "WordPress:6.2.2",
+          "PHP:7.4.33",
+          "Apache HTTP Server:2.4.57"
+        ],
+        "server": "Apache/2.4.57 (Debian)",
+        "body": "<!doctype html>\n<html><head><title>Fernhollow Escapes | Win a week in the Dolomites</title>\n<link rel=\"icon\" href=\"/favicon.ico\">\n<script async src=\"https://www.googletagmanager.com/gtag/js?id=G-FHX7Q2K9EX\"></script>\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-FHX7Q2K9EX');</script>\n</head>\n<body><h1>Fernhollow Escapes | Win a week in the Dolomites</h1><p>Competition closed 30 September 2023. Thank you for entering!</p></body></html>",
+        "favicon": -1137294718
+      },
+      "ports": [
+        {
+          "port": 80,
+          "service": "http",
+          "version": "Apache httpd 2.4.57 ((Debian))"
+        },
+        {
+          "port": 443,
+          "service": "https",
+          "version": "Apache httpd 2.4.57 ((Debian))",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "findings": [
+        {
+          "id": "CVE-2024-27956",
+          "severity": "critical",
+          "path": "/wp-content/plugins/wp-automatic/inc/csv.php",
+          "tags": [
+            "cve",
+            "cve2024",
+            "wordpress",
+            "wp-plugin",
+            "wp-automatic",
+            "sqli"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "entries.fernhollow-escapes.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-02-11",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.41"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Index of /",
+        "tech": [
+          "Apache HTTP Server:2.4.57"
+        ],
+        "server": "Apache/2.4.57 (Debian)",
+        "body": "<html><head><title>Index of /</title></head><body><h1>Index of /</h1><ul><li><a href=\"exports/\">exports/</a></li></ul></body></html>"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "Apache httpd 2.4.57 ((Debian))",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "paths": {
+        "/exports/": {
+          "status": 200,
+          "contentType": "text/html",
+          "body": "<html><head><title>Index of /exports</title></head>\n<body><h1>Index of /exports</h1>\n<pre>\n<a href=\"entrants-2023.csv\">entrants-2023.csv</a>        2023-10-02 08:14  2.1M\n<a href=\"entrants-2023-optin.csv\">entrants-2023-optin.csv</a>  2023-10-02 08:15  1.3M\n</pre></body></html>"
+        }
+      }
+    },
+    {
+      "name": "mq.fhtravel.example",
+      "certificates": [
+        {
+          "issued": "2026-06-01",
+          "issuer": "C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+          "days": 397,
+          "org": "Fernhollow Holidays Ltd",
+          "names": [
+            "mq.fhtravel.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.60"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Apache ActiveMQ",
+        "tech": [
+          "Apache ActiveMQ:5.15.15",
+          "Jetty:9.4.39"
+        ],
+        "server": "Jetty(9.4.39.v20210325)"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "Jetty 9.4.39.v20210325",
+          "serviceV": "ssl/http"
+        },
+        {
+          "port": 61616,
+          "service": "apachemq",
+          "version": "ActiveMQ OpenWire transport 5.15.15"
+        }
+      ],
+      "findings": [
+        {
+          "id": "CVE-2023-46604",
+          "severity": "critical",
+          "tags": [
+            "cve",
+            "cve2023",
+            "kev",
+            "activemq",
+            "rce",
+            "network"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "api.fhtravel.example",
+      "certificates": [
+        {
+          "issued": "2026-06-01",
+          "issuer": "C=US, O=DigiCert Inc, CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1",
+          "days": 397,
+          "org": "Fernhollow Holidays Ltd",
+          "names": [
+            "api.fhtravel.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "192.0.2.12"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 301,
+        "title": "301 Moved Permanently",
+        "server": "nginx",
+        "body": "<html><head><title>301 Moved Permanently</title></head><body>Moved to <a href=\"https://book.fernhollow.example/api/\">https://book.fernhollow.example/api/</a></body></html>"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "www.fernhollow-cruises.example",
+      "certificates": [
+        {
+          "issued": "2027-01-30",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11",
+          "names": [
+            "www.fernhollow-cruises.example",
+            "fernhollow-cruises.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "192.0.2.14"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Fernhollow Cruises | Coming soon",
+        "tech": [
+          "Nginx:1.26.2"
+        ],
+        "server": "nginx",
+        "body": "<!doctype html>\n<html><head><title>Fernhollow Cruises | Coming soon</title>\n<link rel=\"icon\" href=\"/favicon.ico\">\n<script async src=\"https://www.googletagmanager.com/gtag/js?id=G-FHX7Q2K9EX\"></script>\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-FHX7Q2K9EX');</script>\n</head>\n<body><h1>Fernhollow Cruises | Coming soon</h1><p>River cruises from spring 2027.</p></body></html>",
+        "favicon": 884512096
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "login.fernholow.example",
+      "certificates": [
+        {
+          "issued": "2027-03-05",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.150"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Fernhollow Holidays | Sign in to your booking",
+        "tech": [
+          "Nginx:1.24.0",
+          "PHP:8.3.3"
+        ],
+        "server": "nginx",
+        "body": "<!doctype html>\n<html><head><title>Fernhollow Holidays | Sign in to your booking</title>\n<link rel=\"icon\" href=\"/favicon.ico\">\n<script async src=\"https://www.googletagmanager.com/gtag/js?id=G-FHX7Q2K9EX\"></script>\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-FHX7Q2K9EX');</script>\n</head>\n<body><h1>Fernhollow Holidays | Sign in to your booking</h1><form action=\"/next.php\" method=\"post\"><input name=\"email\"><input name=\"password\" type=\"password\"><button>Sign in</button></form></body></html>",
+        "favicon": -1137294718
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.24.0",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "fernhollow.sunreach-travel.example",
+      "certificates": [
+        {
+          "issued": "2027-01-18",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.200"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Fernhollow Holidays via Sunreach Travel",
+        "tech": [
+          "Microsoft IIS:10.0",
+          "ASP.NET"
+        ],
+        "server": "Microsoft-IIS/10.0",
+        "favicon": -1137294718
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "Microsoft IIS httpd 10.0",
+          "serviceV": "ssl/http"
+        }
+      ]
+    }
+  ]
+}

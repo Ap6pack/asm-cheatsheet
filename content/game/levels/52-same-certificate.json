@@ -1,0 +1,101 @@
+{
+  "slug": "same-certificate",
+  "number": 52,
+  "title": "Same Certificate",
+  "tagline": "Some fingerprints are signed.",
+  "world": "fernhollow",
+  "briefing": "Fernhollow buys organisation-validated certificates: a certificate authority checked the company and wrote **O=Fernhollow Holidays Ltd** into each one. Anyone can copy an icon, but nobody can get that name into a certificate without proving they are Fernhollow.\n\nShodan's `ssl:` filter searches the certificates servers present. Search for the organisation's name.",
+  "tools": [
+    "shodan",
+    "whois",
+    "httpx",
+    "nuclei",
+    "nmap",
+    "curl"
+  ],
+  "par": 4,
+  "objectives": [
+    {
+      "id": "pivot",
+      "text": "Find servers presenting Fernhollow's certificates",
+      "xp": 30,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "mq.fhtravel.example",
+          "api.fhtravel.example"
+        ],
+        "via": "search"
+      },
+      "hint": "shodan search ssl:\"Fernhollow Holidays Ltd\" --fields ip_str,port,hostnames,org",
+      "command": "shodan search ssl:\"Fernhollow Holidays Ltd\" --fields ip_str,port,hostnames,org"
+    },
+    {
+      "id": "whois",
+      "text": "Confirm the domain is Fernhollow's",
+      "xp": 20,
+      "goal": {
+        "type": "whois",
+        "domains": [
+          "fhtravel.example"
+        ]
+      },
+      "hint": "whois fhtravel.example",
+      "command": "whois fhtravel.example"
+    },
+    {
+      "id": "vuln",
+      "text": "Scan the message broker",
+      "xp": 30,
+      "goal": {
+        "type": "vuln",
+        "host": "mq.fhtravel.example",
+        "id": "CVE-2023-46604"
+      },
+      "hint": "nuclei -u mq.fhtravel.example -silent",
+      "command": "nuclei -u mq.fhtravel.example -silent"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both",
+      "xp": 20,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "One serves a broker. What does the other one actually do?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "mq.fhtravel.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 50,
+      "why": "Apache ActiveMQ 5.15.15 with its OpenWire port, 61616, open to the internet. CVE-2023-46604 lets anyone who can reach that port run code on the server. It's on CISA's KEV list and was used to deploy ransomware within days of disclosure in October 2023. Fixed in 5.15.16."
+    },
+    {
+      "host": "api.fhtravel.example",
+      "verdict": "fine",
+      "after": "probe",
+      "xp": 30,
+      "why": "An old API name that answers with a permanent redirect to book.fernhollow.example/api/. It's on Fernhollow's own address space and serves nothing itself. Add it to the register so the next person doesn't have to work that out again."
+    }
+  ],
+  "solution": [
+    "shodan search ssl:\"Fernhollow Holidays Ltd\" --fields ip_str,port,hostnames,org",
+    "whois fhtravel.example",
+    "httpx -u api.fhtravel.example -sc -title",
+    "nuclei -u mq.fhtravel.example -silent"
+  ],
+  "debrief": "`fhtravel.example` was registered by Fernhollow's IT team in 2016 and forgotten when the company standardised on fernhollow.example. Its message broker was still running, on a cloud account, with a known-exploited bug.\n\nThe favicon search missed it: a broker console has no Fernhollow icon. Different fingerprints find different things. Use several.",
+  "learnMore": [
+    {
+      "label": "Censys",
+      "href": "/tools/censys"
+    },
+    {
+      "label": "Integrating threat intel",
+      "href": "/guides/integrating_threat_intel"
+    }
+  ]
+}

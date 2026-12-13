@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import { callAvailable, isShadow, type LevelRun } from "@/lib/game/level";
 import type { GameLevel, GameWorld, LevelCall } from "@/lib/game/types";
-import { DEPRECATED_PROTOCOLS, findHost, resolve, tlsProtocols } from "@/lib/game/world";
+import { DEPRECATED_PROTOCOLS, findHost, registeredTo, resolve, rootFor, tlsProtocols } from "@/lib/game/world";
 
 const SEVERITY_CLASS: Record<string, string> = {
   critical: "bg-red-600 text-white",
@@ -24,6 +24,7 @@ const AFTER_TEXT: Record<LevelCall["after"], string> = {
   vuln: "scanned it for vulnerabilities",
   tls: "checked its certificate or TLS versions",
   index: "looked it up in Shodan",
+  whois: "checked who registered its domain",
   fetch: "fetched the file the scanner flagged",
   secret: "scanned the repositories it serves",
 };
@@ -67,6 +68,10 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
   const call = level.calls?.find((c) => c.host === host);
   const made = run.calls[host];
   const ready = call && !made && callAvailable(call, run);
+  const root = rootFor(world, host);
+  const registration = root ? world.whois?.[root] : undefined;
+  const checkedWhois = !!root && run.whois.includes(root);
+  const someoneElses = registeredTo(world, host);
 
   const actions = [
     { tool: "httpx", label: "Probe with httpx", cmd: `httpx -u ${host} -sc -title -td${h.http?.port && resolved ? ` -ports ${h.http.port}` : ""}`, done: probed },
@@ -74,6 +79,7 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
     ...(h.dns.a?.[0] && !h.internal && !h.vendor
       ? [{ tool: "shodan", label: "Look up in Shodan", cmd: `shodan host ${h.dns.a[0]}`, done: run.indexed.includes(host) }]
       : []),
+    ...(registration ? [{ tool: "whois", label: "Check who registered it", cmd: `whois ${root}`, done: checkedWhois }] : []),
     { tool: "nmap", label: "Scan ports", cmd: `nmap -sV ${host}`, done: scanned },
     { tool: "nuclei", label: "Scan with nuclei", cmd: `nuclei -u ${host} -s critical,high,medium`, done: nucleiIds.length > 0 },
     { tool: "tlsx", label: "Check certificate", cmd: `tlsx -u ${host} -san -expired -self-signed -mismatched`, done: tlsIssues !== undefined },
@@ -95,7 +101,13 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
         {host}
       </h2>
       <div className="mt-1 flex flex-wrap gap-1 text-[11px]">
-        {isShadow(world, host) ? (
+        {someoneElses ? (
+          checkedWhois ? (
+            <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-600 dark:text-rose-400">Someone else&apos;s domain: not in scope</span>
+          ) : (
+            <span className="rounded bg-slate-500/15 px-1.5 py-0.5 text-[var(--muted-foreground)]">Owner unconfirmed: check whois</span>
+          )
+        ) : isShadow(world, host) ? (
           <span className="rounded bg-purple-500/15 px-1.5 py-0.5 text-purple-500">Shadow asset: not on the register</span>
         ) : (
           <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 text-cyan-600 dark:text-cyan-300">On the register</span>
@@ -125,6 +137,14 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
             <dt className="inline text-[var(--muted-foreground)]">DNS: </dt>
             <dd className="inline break-all font-mono">
               {dns.nxdomain ? "NXDOMAIN (doesn't resolve)" : dns.servfail ? "SERVFAIL (the delegated zone doesn't answer)" : dns.cname ? `CNAME ${dns.cname}` : dns.addresses.join(", ")}
+            </dd>
+          </div>
+        )}
+        {checkedWhois && registration && (
+          <div>
+            <dt className="inline text-[var(--muted-foreground)]">Registered to: </dt>
+            <dd className="inline">
+              {registration.registrant}, <span className="whitespace-nowrap">registered {registration.created.slice(0, 10)}</span>
             </dd>
           </div>
         )}
@@ -242,7 +262,7 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
             <dd className="inline break-all font-mono">{fetched.join(", ")}</dd>
           </div>
         )}
-        {!probed && !resolved && !scanned && vulns.length === 0 && secrets.length === 0 && tlsIssues === undefined && !run.indexed.includes(host) && (
+        {!probed && !resolved && !scanned && vulns.length === 0 && secrets.length === 0 && tlsIssues === undefined && !run.indexed.includes(host) && !checkedWhois && (
           <p className="text-[var(--muted-foreground)]">Only the name so far. Find out more:</p>
         )}
       </dl>

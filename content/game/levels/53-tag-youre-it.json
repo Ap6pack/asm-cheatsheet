@@ -1,0 +1,121 @@
+{
+  "slug": "tag-youre-it",
+  "number": 53,
+  "title": "Tag, You're It",
+  "tagline": "Marketing puts the same tracking tag on everything. Use it.",
+  "world": "fernhollow",
+  "briefing": "Every page Fernhollow's marketing team ships loads the same analytics tag, an ID that starts `G-`. A new brand gets a new icon, but marketing still wants the numbers in one place, so the tag stays.\n\nFind the tag in Fernhollow's homepage, search Shodan's copies of web pages with `http.html:`, confirm what's new with `whois`, and add the confirmed domains to `new-roots.txt`.",
+  "tools": [
+    "curl",
+    "shodan",
+    "whois",
+    "anew"
+  ],
+  "files": {
+    "new-roots.txt": "fernhollow-escapes.example\nfhtravel.example\n"
+  },
+  "writable": [
+    "new-roots.txt"
+  ],
+  "par": 4,
+  "objectives": [
+    {
+      "id": "tag",
+      "text": "Find the analytics tag on the homepage",
+      "xp": 20,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "www.fernhollow.example"
+        ]
+      },
+      "hint": "curl -s https://www.fernhollow.example | grep -o \"G-[A-Z0-9]*\"",
+      "command": "curl -s https://www.fernhollow.example | grep -o \"G-[A-Z0-9]*\""
+    },
+    {
+      "id": "pivot",
+      "text": "Find every page that loads the same tag",
+      "xp": 30,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "www.fernhollow-cruises.example"
+        ],
+        "via": "search"
+      },
+      "hint": "shodan search http.html:G-FHX7Q2K9EX",
+      "command": "shodan search http.html:G-FHX7Q2K9EX --fields hostnames"
+    },
+    {
+      "id": "whois",
+      "text": "Confirm the new domain",
+      "xp": 20,
+      "goal": {
+        "type": "whois",
+        "domains": [
+          "fernhollow-cruises.example"
+        ]
+      },
+      "hint": "whois fernhollow-cruises.example",
+      "command": "whois fernhollow-cruises.example"
+    },
+    {
+      "id": "roots",
+      "text": "Add only Fernhollow's own new domains to new-roots.txt",
+      "xp": 40,
+      "goal": {
+        "type": "file",
+        "name": "new-roots.txt",
+        "contains": [
+          "fernhollow-escapes.example",
+          "fhtravel.example",
+          "fernhollow-cruises.example"
+        ],
+        "excludes": [
+          "fernholow.example",
+          "sunreach-travel.example"
+        ],
+        "excludeLines": [
+          "fernhollow.example"
+        ]
+      },
+      "hint": "Cut each hostname down to its domain, drop fernhollow.example and the lookalike, and append with anew.",
+      "command": "shodan search http.html:G-FHX7Q2K9EX --fields hostnames | cut -d. -f2- | sort -u | grep -vx -e fernhollow.example -e fernholow.example | anew new-roots.txt"
+    },
+    {
+      "id": "calls",
+      "text": "Judge the new site",
+      "xp": 20,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Whose is it, and what does it expose?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "www.fernhollow-cruises.example",
+      "verdict": "fine",
+      "after": "whois",
+      "xp": 30,
+      "why": "Registered to Fernhollow Holidays Ltd in November 2025: the new river-cruise brand. A holding page on Fernhollow's own address space with nothing exposed. It isn't a problem, it's just missing from the register. Now it's on the list."
+    }
+  ],
+  "solution": [
+    "curl -s https://www.fernhollow.example | grep -o \"G-[A-Z0-9]*\"",
+    "shodan search http.html:G-FHX7Q2K9EX --fields hostnames",
+    "whois fernhollow-cruises.example",
+    "shodan search http.html:G-FHX7Q2K9EX --fields hostnames | cut -d. -f2- | sort -u | grep -vx -e fernhollow.example -e fernholow.example | anew new-roots.txt"
+  ],
+  "debrief": "The cruise brand has its own icon, so the favicon search never found it. The analytics tag did. So did the lookalike: phishing kits copy pages whole, tracking tags included. That's why `fernholow.example` came back, and why you filtered it out.\n\n`new-roots.txt` now lists three domains Fernhollow owns that its register didn't. Each one is a root to enumerate, monitor and keep in scope from now on.",
+  "learnMore": [
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    },
+    {
+      "label": "Shodan",
+      "href": "/tools/shodan"
+    }
+  ]
+}
