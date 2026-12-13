@@ -1,6 +1,7 @@
 import { fail, info, type CommandHandler } from "../shell/types";
 import type { GameWorld, WorldHost, WorldPort } from "../types";
 import { inCidr, isUnderRoot, scopeText } from "../world";
+import { servedCertificate } from "./expansion";
 
 /**
  * World 8's tool: the shodan CLI, which reads what Shodan's internet-wide
@@ -25,7 +26,10 @@ function records(world: GameWorld): Record[] {
     if (!ip) continue;
     const ports = host.indexed?.ports ?? host.ports ?? [];
     if (ports.length === 0) continue;
-    const org = (world.netblocks ?? []).find((b) => inCidr(ip, b.cidr))?.org ?? "Unknown";
+    // Shodan's organisation is whoever holds the address: the owner's netblock, or the hosting provider.
+    const org = (world.netblocks ?? []).find((b) => inCidr(ip, b.cidr))?.org
+      ?? (world.providers ?? []).find((p) => inCidr(ip, p.cidr))?.name
+      ?? "Unknown";
     out.push({ host, ip, org, ports, lastSeen: host.indexed?.lastSeen ?? world.clock.slice(0, 10) });
   }
   return out;
@@ -55,22 +59,37 @@ function matches(world: GameWorld, r: Record, port: WorldPort | null, filters: [
     if (key === "hostname" && !(r.host.name === v || r.host.name.endsWith(`.${v}`))) return false;
     if (key === "port" && !(port ? String(port.port) === value : r.ports.some((p) => String(p.port) === value))) return false;
     if ((key === "product" || key === "http.title" || key === "title") && !text.includes(v)) return false;
+    if (key === "http.favicon.hash" && String(r.host.http?.favicon ?? "") !== value) return false;
+    if (key === "http.html" && !(r.host.http?.body ?? r.host.http?.title ?? "").toLowerCase().includes(v)) return false;
+    if (key === "ssl" || key === "ssl.cert.subject.o" || key === "ssl.cert.subject.cn") {
+      const cert = r.host.http?.scheme === "https" ? servedCertificate(r.host) : undefined;
+      const names = cert?.names ?? [r.host.name];
+      const org = (cert?.org ?? "").toLowerCase();
+      if (!cert) return false;
+      if (key === "ssl" && !org.includes(v) && !names.some((n) => n.includes(v))) return false;
+      if (key === "ssl.cert.subject.o" && !org.includes(v)) return false;
+      if (key === "ssl.cert.subject.cn" && names[0] !== v) return false;
+    }
+    // Web filters only match the web port's banner.
+    const webPort = r.host.http ? r.host.http.port ?? (r.host.http.scheme === "https" ? 443 : 80) : undefined;
+    if (["http.favicon.hash", "http.html", "http.title", "title"].includes(key) && port && port.port !== webPort) return false;
+    if (key.startsWith("ssl") && port && port.port !== webPort) return false;
   }
   return words.every((w) => text.includes(w.toLowerCase()) || r.host.name.includes(w.toLowerCase()));
 }
 
-const FILTERS = ["net", "ip", "org", "hostname", "port", "product", "http.title", "title"];
+const FILTERS = ["net", "ip", "org", "hostname", "port", "product", "http.title", "title", "http.favicon.hash", "http.html", "ssl", "ssl.cert.subject.o", "ssl.cert.subject.cn"];
 
 function parseQuery(args: string[]): { filters: [string, string][]; words: string[] } | { error: string } {
   const filters: [string, string][] = [];
   const words: string[] = [];
   for (const a of args) {
-    const m = /^([a-z.]+):(.+)$/.exec(a);
+    const m = /^([a-z.]+):(-?.+)$/.exec(a);
     if (!m) {
       words.push(a.replace(/^"|"$/g, ""));
       continue;
     }
-    if (!FILTERS.includes(m[1])) return { error: `sim: the filter ${m[1]}: isn't simulated. Try net:, org:, hostname:, port: or product:.` };
+    if (!FILTERS.includes(m[1])) return { error: `sim: the filter ${m[1]}: isn't simulated. Try net:, org:, hostname:, port:, product:, ssl:, http.html: or http.favicon.hash:.` };
     filters.push([m[1], m[2].replace(/^"|"$/g, "")]);
   }
   if (filters.length === 0 && words.length === 0) return { error: "Error: Missing search query" };

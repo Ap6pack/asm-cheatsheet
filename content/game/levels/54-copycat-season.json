@@ -1,0 +1,124 @@
+{
+  "slug": "copycat-season",
+  "number": 54,
+  "title": "Copycat Season",
+  "tagline": "Attackers pivot on your fingerprints too. Get there first.",
+  "world": "fernhollow",
+  "briefing": "An access broker is working through travel companies. Their method is the same as yours: hash the icon, search the index, try known exploits on every match. And someone is about to send the lookalike's phishing e-mails.\n\nYour notes from last week are in `notes.txt`. Find each problem, confirm it's Fernhollow's (or isn't), and report it before the broker gets there. Every command you run gives them a move.",
+  "tools": [
+    "httpx",
+    "shodan",
+    "whois",
+    "nuclei",
+    "subfinder",
+    "curl"
+  ],
+  "files": {
+    "notes.txt": "Notes from last week\n\nFernhollow's favicon hash (httpx -favicon): -1137294718\nCertificate organisation: Fernhollow Holidays Ltd\nAnalytics tag on every Fernhollow page: G-FHX7Q2K9EX\n\nConfirmed ours: fernhollow-escapes.example, fhtravel.example, fernhollow-cruises.example\nNot ours: fernholow.example (lookalike), sunreach-travel.example (licensed reseller)\n"
+  },
+  "par": 5,
+  "objectives": [
+    {
+      "id": "icon",
+      "text": "Find the servers with Fernhollow's icon",
+      "xp": 20,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "www.fernhollow-escapes.example",
+          "login.fernholow.example"
+        ],
+        "via": "search"
+      },
+      "hint": "shodan search http.favicon.hash:-1137294718",
+      "command": "shodan search http.favicon.hash:-1137294718"
+    },
+    {
+      "id": "cert",
+      "text": "Find the servers with Fernhollow's certificate",
+      "xp": 20,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "mq.fhtravel.example"
+        ],
+        "via": "search"
+      },
+      "hint": "shodan search ssl:\"Fernhollow Holidays Ltd\" --fields ip_str,port,hostnames,org",
+      "command": "shodan search ssl:\"Fernhollow Holidays Ltd\" --fields ip_str,port,hostnames,org"
+    },
+    {
+      "id": "calls",
+      "text": "Report each one before the broker reaches it",
+      "xp": 80,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Make each call as soon as its button appears."
+    }
+  ],
+  "calls": [
+    {
+      "host": "www.fernhollow-escapes.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "WP-Automatic, CVE-2024-27956, on Fernhollow's forgotten campaign site."
+    },
+    {
+      "host": "login.fernholow.example",
+      "verdict": "finding",
+      "after": "whois",
+      "xp": 40,
+      "why": "The lookalike, three days old, owner hidden. Reported for takedown, not scanned."
+    },
+    {
+      "host": "mq.fhtravel.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "ActiveMQ OpenWire open to the internet, CVE-2023-46604 (KEV)."
+    }
+  ],
+  "race": {
+    "steps": [
+      {
+        "at": 1,
+        "text": "Broker hashes Fernhollow's favicon and queries Shodan"
+      },
+      {
+        "at": 3,
+        "text": "Broker sprays WP-Automatic at every WordPress match…",
+        "exploits": "www.fernhollow-escapes.example"
+      },
+      {
+        "at": 4,
+        "text": "Phishing e-mails go out: \"Confirm your Fernhollow booking\"",
+        "exploits": "login.fernholow.example"
+      },
+      {
+        "at": 6,
+        "text": "Broker tries the ActiveMQ exploit on everything with Fernhollow's certificate…",
+        "exploits": "mq.fhtravel.example"
+      }
+    ]
+  },
+  "solution": [
+    "shodan search http.favicon.hash:-1137294718",
+    "nuclei -u https://www.fernhollow-escapes.example -silent",
+    "whois fernholow.example",
+    "shodan search ssl:\"Fernhollow Holidays Ltd\" --fields ip_str,port,hostnames,org",
+    "nuclei -u mq.fhtravel.example -silent"
+  ],
+  "debrief": "Three problems found the way an attacker would find them, confirmed, and reported before the broker reached them. The lookalike went to brand protection with its whois record attached, and you never scanned it.\n\nThe skill in this world is pivoting: one thing you know (an icon, a certificate, a tag) leads to everything that shares it. Attackers do exactly this. The difference is that you check whose it is before you touch it.\n\nNine worlds done.",
+  "learnMore": [
+    {
+      "label": "Shodan",
+      "href": "/tools/shodan"
+    },
+    {
+      "label": "Triage lab: forty findings",
+      "href": "/labs/triage-prioritize-findings"
+    }
+  ]
+}

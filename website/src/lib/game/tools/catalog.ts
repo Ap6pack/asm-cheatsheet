@@ -262,6 +262,14 @@ export const TOOL_CATALOG: ToolCard[] = [
     example: "shodan host 198.51.100.20",
     why: "Shodan scans the whole internet so you don't have to. Its records are free to read, silent, and sometimes weeks old.",
   },
+  {
+    name: "whois",
+    summary: "look up who registered a domain, and when",
+    kind: "passive",
+    noise: 0,
+    example: "whois fernhollow.example",
+    why: "A shared favicon or certificate is a lead. The registration record says whether the domain is yours, a partner's, or a copy registered last week.",
+  },
   ...(
     [
       ["cat", "print files"],

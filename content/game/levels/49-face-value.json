@@ -1,0 +1,60 @@
+{
+  "slug": "face-value",
+  "number": 49,
+  "title": "Face Value",
+  "tagline": "Every site has a little icon. Most people never change it.",
+  "world": "fernhollow",
+  "briefing": "Fernhollow Holidays (fictional) has sold small-group adventures since 2009. Its asset register lists three servers. Its marketing team has hired a dozen agencies since then, and nobody wrote down what the agencies registered.\n\nThe icon in a browser tab, `/favicon.ico`, gets copied onto every site a team builds. `httpx -favicon` prints a hash of it (MurmurHash3, the way Shodan computes it), and Shodan's `http.favicon.hash:` filter finds every server on the internet that serves the same icon.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "shodan"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "hash",
+      "text": "Hash Fernhollow's favicon",
+      "xp": 20,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "www.fernhollow.example"
+        ]
+      },
+      "hint": "httpx -u www.fernhollow.example -favicon",
+      "command": "httpx -u www.fernhollow.example -favicon"
+    },
+    {
+      "id": "pivot",
+      "text": "Find every server with the same icon",
+      "xp": 50,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "www.fernhollow-escapes.example",
+          "login.fernholow.example",
+          "fernhollow.sunreach-travel.example"
+        ],
+        "via": "search"
+      },
+      "hint": "shodan search http.favicon.hash:-1137294718",
+      "command": "shodan search http.favicon.hash:-1137294718 --fields ip_str,hostnames,org"
+    }
+  ],
+  "solution": [
+    "httpx -u www.fernhollow.example -favicon",
+    "shodan search http.favicon.hash:-1137294718 --fields ip_str,hostnames,org"
+  ],
+  "debrief": "Five servers share Fernhollow's icon. Two are the ones on the register. The other three sit on three different hosting providers, under three domains nobody on the security team had heard of: `fernhollow-escapes.example`, `fernholow.example` and `sunreach-travel.example`.\n\nAn icon is a fingerprint, not a signature. Anyone can copy a file. Whose are they?",
+  "learnMore": [
+    {
+      "label": "Shodan",
+      "href": "/tools/shodan"
+    },
+    {
+      "label": "httpx",
+      "href": "/tools/httpx"
+    }
+  ]
+}

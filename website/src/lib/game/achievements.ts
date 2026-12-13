@@ -108,6 +108,13 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "kev-filter", title: "Known Exploited", icon: "🎯", xp: 25, description: "Filter scan results down to bugs attackers are using.", check: (c) => won(c, "kev-first") },
   { id: "triage-lead", title: "Triage Lead", icon: "🥇", xp: 30, description: "Rank findings by business impact.", check: (c) => won(c, "rank-it") },
   { id: "patched-in-time", title: "Patched in Time", icon: "🛡️", xp: 50, description: "Beat the exploit sweep on Patch Tuesday.", check: (c) => won(c, "patch-tuesday") },
+  // World 9: Fernhollow.
+  { id: "icon-hunter", title: "Icon Hunter", icon: "🖼️", xp: 20, description: "Find a server by the hash of its favicon.", check: (c) => won(c, "face-value") },
+  { id: "not-ours", title: "Not Ours", icon: "🎣", xp: 30, description: "Report a lookalike for takedown without scanning it.", check: (c) => called(c, "login", "finding", "fernholow.example") && c.run.scopeBlocks.length === 0 },
+  { id: "licensed", title: "Licensed", icon: "🤝", xp: 20, description: "Recognise a partner allowed to use the brand.", check: (c) => called(c, "fernhollow", "fine", "sunreach-travel.example") },
+  { id: "lost-and-found", title: "Lost and Found", icon: "🧳", xp: 25, description: "Report a forgotten campaign site and the data it left behind.", check: (c) => won(c, "lost-campaign") },
+  { id: "signed-fingerprint", title: "Signed Fingerprint", icon: "🔏", xp: 25, description: "Find a forgotten domain by the organisation name in its certificate.", check: (c) => called(c, "mq", "finding", "fhtravel.example") },
+  { id: "copycat-catcher", title: "Copycat Catcher", icon: "🕵️", xp: 50, description: "Beat the access broker in Copycat Season.", check: (c) => won(c, "copycat-season") },
 ];
 
 export function achievement(id: string): Achievement | undefined {

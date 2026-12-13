@@ -1,6 +1,6 @@
 import { readFileLines } from "../shell/fs";
 import { err, fail, info, type CommandHandler, type OutputLine } from "../shell/types";
-import { findHost, isUnderRoot, normaliseHostInput, passiveSubdomains, resolve, rootFor, scopeText, stableHash } from "../world";
+import { findHost, isUnderRoot, normaliseHostInput, passiveSubdomains, resolve, rootFor, scopeText, stableHash, notOurs } from "../world";
 
 /**
  * World 6's tools, for running ASM on a schedule: `sleep` moves the world's
@@ -238,7 +238,7 @@ export const bbot: CommandHandler = (args, ctx) => {
   if (web) {
     for (const name of [...passive, ...bruted]) {
       const host = findHost(world, name);
-      if (!host?.http || host.vendor) continue;
+      if (!host?.http || notOurs(world, host)) continue;
       const h = host.http;
       if (h.port) continue;
       ctx.events.push({ type: "probe", host: name });

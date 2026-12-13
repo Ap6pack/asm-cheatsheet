@@ -78,7 +78,7 @@ secrets, URLs web archives remember, further root domains it owns (such as an
 acquisition), cloud storage buckets and cloud-account inventories, nameservers that
 allow zone transfers, delegated names, mail-authentication records, TLS
 versions, published staff addresses, what an internet-wide scanner
-recorded (possibly out of date), and which hosts a vendor runs. A world can also last several **days**: hosts appear,
+recorded (possibly out of date), who registered each domain (including lookalikes and partners' domains the organisation doesn't own), and which hosts a vendor runs. A world can also last several **days**: hosts appear,
 disappear and change on given days, and `sleep 1d` moves the learner to the
 next morning, running any cron jobs they installed. Worlds are played in their `order`.
 A **level** names the tools it allows, its objectives, the hosts the learner
@@ -94,13 +94,13 @@ The game logic lives in `website/src/lib/game/`, outside React:
   the current day (`dayView` in `world.ts`).
 - `tools/` simulates each tool against the world, with output modelled on the
   real tool's. Commands also emit **events** (`discover`, `probe`, `resolve`,
-  `scan`, `index`, `vuln`, `fetch`, `wildcard`, `secret`, `tls`, `record`, `notify`, `scope-block`, `pipeline`, ...).
+  `scan`, `index`, `whois`, `vuln`, `fetch`, `wildcard`, `secret`, `tls`, `record`, `notify`, `scope-block`, `pipeline`, ...).
 - `level.ts` folds those events into a run: what the map shows, which
   objectives are met, calls, XP, stars and the race.
 
 Worlds must use `.example` domains, RFC 5737 addresses and RFC 5398 ASNs, and every host
 that CNAMEs to a third party must name its `vendor` so the scope guard can
-refuse active scans of it. The schema is in
+refuse active scans of it. The guard also refuses hosts under a domain marked `registeredTo` someone else. The schema is in
 [content/game/README.md](../content/game/README.md).
 
 ### Reference pages

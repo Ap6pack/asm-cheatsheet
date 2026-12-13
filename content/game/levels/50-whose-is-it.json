@@ -1,0 +1,101 @@
+{
+  "slug": "whose-is-it",
+  "number": 50,
+  "title": "Whose Is It?",
+  "tagline": "A match is a lead. The registry knows whose name is on the domain.",
+  "world": "fernhollow",
+  "briefing": "Three unknown domains serve Fernhollow's icon. Before anyone scans them, find out who owns them: `scope.txt` only covers domains **registered to Fernhollow Holidays Ltd**.\n\n`whois <domain>` asks the registry who registered a domain, when, and through which registrar. Check `partners.txt` too: some companies are allowed to use the logo.",
+  "tools": [
+    "httpx",
+    "shodan",
+    "whois",
+    "nmap",
+    "nuclei"
+  ],
+  "unlocks": [
+    "whois"
+  ],
+  "par": 4,
+  "startWith": [
+    "www.fernhollow-escapes.example",
+    "login.fernholow.example",
+    "fernhollow.sunreach-travel.example"
+  ],
+  "objectives": [
+    {
+      "id": "partners",
+      "text": "Read the list of licensed resellers",
+      "xp": 10,
+      "goal": {
+        "type": "read",
+        "file": "partners.txt"
+      },
+      "hint": "cat partners.txt",
+      "command": "cat partners.txt"
+    },
+    {
+      "id": "whois",
+      "text": "Check who registered each domain",
+      "xp": 40,
+      "goal": {
+        "type": "whois",
+        "domains": [
+          "fernhollow-escapes.example",
+          "fernholow.example",
+          "sunreach-travel.example"
+        ]
+      },
+      "hint": "whois fernhollow-escapes.example, then the other two",
+      "command": "whois fernhollow-escapes.example"
+    },
+    {
+      "id": "calls",
+      "text": "Judge each one without scanning anyone else's server",
+      "xp": 50,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Whose name is on it, and when was it registered?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "www.fernhollow-escapes.example",
+      "verdict": "finding",
+      "after": "whois",
+      "xp": 40,
+      "why": "Registered to Fernhollow Holidays Ltd in April 2023, through the company's own registrar, with an agency's name servers. It's Fernhollow's, and it's on no register: an unmanaged site nobody is patching. It belongs in scope and in the inventory."
+    },
+    {
+      "host": "login.fernholow.example",
+      "verdict": "finding",
+      "after": "whois",
+      "xp": 40,
+      "why": "Registered three days ago, owner hidden, one letter short of the real name, on a cheap VPS, with a copy of the sign-in page. That's a phishing site. Report it to brand protection for takedown. It isn't Fernhollow's, so you don't scan it."
+    },
+    {
+      "host": "fernhollow.sunreach-travel.example",
+      "verdict": "fine",
+      "after": "whois",
+      "xp": 40,
+      "why": "Registered in 2012 to Sunreach Travel Group plc, which is in partners.txt as a licensed reseller. Using the logo is what the licence is for."
+    }
+  ],
+  "solution": [
+    "cat partners.txt",
+    "whois fernhollow-escapes.example",
+    "whois fernholow.example",
+    "whois sunreach-travel.example"
+  ],
+  "debrief": "One icon, three owners: a forgotten campaign site that's Fernhollow's, a reseller with a licence, and a lookalike registered on Friday.\n\nWhat gave the lookalike away was the record as a whole: hidden owner, three days old, a misspelled name. A hidden owner alone proves nothing. Privacy protection is the default at many registrars, and plenty of legitimate domains use it.",
+  "learnMore": [
+    {
+      "label": "Security considerations",
+      "href": "/reference/security-considerations"
+    },
+    {
+      "label": "Recon-ng",
+      "href": "/tools/recon-ng"
+    }
+  ]
+}

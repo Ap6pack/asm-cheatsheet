@@ -1,7 +1,7 @@
 import { readFileLines } from "./shell/fs";
 import type { GameEvent, ShellState } from "./shell/types";
 import type { DiscoveryRoute, GameLevel, GameWorld, LevelCall, LevelObjective } from "./types";
-import { findHost } from "./world";
+import { findHost, registeredTo } from "./world";
 import { cronCommand } from "./tools/automation";
 
 /**
@@ -53,6 +53,8 @@ export interface LevelRun {
   scanned: string[];
   /** Hosts whose shodan record the learner looked at. */
   indexed: string[];
+  /** Domains whose registration record the learner looked at. */
+  whois: string[];
   read: string[];
   pipelines: number;
   scopeBlocks: string[];
@@ -111,6 +113,7 @@ export function newRun(level: GameLevel): LevelRun {
     resolved: [],
     scanned: [],
     indexed: [],
+    whois: [],
     read: [],
     pipelines: 0,
     scopeBlocks: [],
@@ -133,7 +136,7 @@ export function registeredHosts(world: GameWorld): string[] {
 }
 
 export function isShadow(world: GameWorld, host: string): boolean {
-  return !registeredHosts(world).includes(host);
+  return !registeredHosts(world).includes(host) && !registeredTo(world, host);
 }
 
 /** Where each discovery route records the hosts it found. */
@@ -185,6 +188,7 @@ function cloneRun(run: LevelRun): LevelRun {
     resolved: [...run.resolved],
     scanned: [...run.scanned],
     indexed: [...run.indexed],
+    whois: [...run.whois],
     read: [...run.read],
     scopeBlocks: [...run.scopeBlocks],
     calls: { ...run.calls },
@@ -244,6 +248,9 @@ export function applyEvents(
       case "index":
         reveal([e.host]);
         addUnique(run.indexed, [e.host]);
+        break;
+      case "whois":
+        addUnique(run.whois, [e.domain]);
         break;
       case "vuln":
         reveal([e.host]);
@@ -325,6 +332,8 @@ export function objectiveMet(
       return run.scanned.includes(g.host);
     case "index":
       return hasAll(run.indexed, g.hosts);
+    case "whois":
+      return hasAll(run.whois, g.domains);
     case "pipeline":
       return run.pipelines > 0;
     case "vuln":
@@ -387,6 +396,8 @@ export function callAvailable(call: LevelCall, run: LevelRun): boolean {
       return run.tls[call.host] !== undefined;
     case "index":
       return run.indexed.includes(call.host);
+    case "whois":
+      return run.whois.some((d) => call.host === d || call.host.endsWith(`.${d}`));
   }
 }
 
@@ -503,7 +514,9 @@ export const RANKS = [
   { xp: 10800, title: "Perimeter Strategist" },
   { xp: 11500, title: "Head of Triage" },
   { xp: 12200, title: "Risk Commander" },
-  { xp: 12900, title: "Attack Surface Legend" },
+  { xp: 12900, title: "Brand Protector" },
+  { xp: 13600, title: "Pivot Master" },
+  { xp: 14300, title: "Attack Surface Legend" },
 ] as const;
 
 export function rankFor(xp: number) {

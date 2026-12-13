@@ -33,6 +33,8 @@ export type GameEvent =
   | { type: "scan"; host: string }
   /** shodan showed its stored record for the host. */
   | { type: "index"; host: string }
+  /** whois showed the registration record of a domain. */
+  | { type: "whois"; domain: string }
   | { type: "vuln"; host: string; id: string; severity: string }
   | { type: "fetch"; host: string; path: string }
   | { type: "wildcard"; name: string }

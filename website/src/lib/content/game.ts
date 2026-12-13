@@ -73,7 +73,22 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
       if (ownedRoots.includes(domain)) c.fail(`otherRoots[${i}].domain "${domain}" is listed twice`);
       ownedRoots.push(domain);
       checkIps(c.obj(r.apex, `otherRoots[${i}].apex`).a, `otherRoots[${i}].apex.a`);
+      if (r.registeredTo !== undefined) c.str(r, 'registeredTo', `otherRoots[${i}].`);
     });
+  }
+  if (w.whois !== undefined) {
+    for (const [domain, raw] of Object.entries(c.obj(w.whois, '"whois"'))) {
+      const where = `whois["${domain}"]`;
+      if (!ownedRoots.includes(domain)) c.fail(`${where}: whois records are for the world's root domains (rootDomain or otherRoots)`);
+      const r = c.obj(raw, where);
+      c.str(r, 'registrar', `${where}.`);
+      c.str(r, 'registrant', `${where}.`);
+      c.str(r, 'country', `${where}.`);
+      for (const k of ['created', 'expires']) {
+        if (!/^\d{4}-\d{2}-\d{2}/.test(c.str(r, k, `${where}.`)) || Number.isNaN(Date.parse(r[k] as string))) c.fail(`${where}.${k} must be an ISO date`);
+      }
+      if (r.ns !== undefined) c.strArr(r, 'ns', `${where}.`);
+    }
   }
   const underOwned = (name: string) => ownedRoots.some((r) => name === r || name.endsWith(`.${r}`));
   const apex = c.obj(w.apex, '"apex"');
@@ -165,6 +180,9 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
         c.fail(`${name}.http.port must be a port number`);
       }
       if (http.catchAll !== undefined && typeof http.catchAll !== 'boolean') c.fail(`${name}.http.catchAll must be true or false`);
+      if (http.favicon !== undefined && !(Number.isInteger(http.favicon) && (http.favicon as number) >= -2147483648 && (http.favicon as number) <= 2147483647)) {
+        c.fail(`${name}.http.favicon must be a signed 32-bit integer (an mmh3 hash)`);
+      }
     }
     for (const key of ['links', 'jsLinks']) {
       if (h[key] === undefined) continue;
@@ -255,7 +273,7 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
 }
 
 const VIAS = ['passive', 'ct', 'ptr', 'crawl', 'leak', 'tls', 'archive', 'cloud', 'search', 'inventory', 'brute', 'axfr', 'harvest'];
-const GOALS = ['index', 'record', 'alert', 'day', 'cron', 'read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
+const GOALS = ['whois', 'index', 'record', 'alert', 'day', 'cron', 'read', 'discover', 'probe', 'resolve', 'scan', 'pipeline', 'file', 'calls', 'vuln', 'fetch', 'wildcard', 'secret', 'tls'];
 
 export function validateLevel(
   data: unknown,
@@ -313,6 +331,11 @@ export function validateLevel(
     if (g.type === 'discover' || g.type === 'probe' || g.type === 'resolve' || g.type === 'index') {
       c.strArr(g, 'hosts', `${where}goal.`).forEach((h) => host(h, `${where}goal`));
     }
+    if (g.type === 'whois') {
+      c.strArr(g, 'domains', `${where}goal.`).forEach((d) => {
+        if (!world.whois?.[d]) c.fail(`${where}goal: the world has no whois record for "${d}"`);
+      });
+    }
     if (g.type === 'secret') {
       const detector = c.str(g, 'detector', `${where}goal.`);
       const repoHost = c.str(g, 'host', `${where}goal.`);
@@ -359,7 +382,10 @@ export function validateLevel(
     const k = c.obj(raw, `calls[${i}]`);
     host(c.str(k, 'host', where), `calls[${i}]`);
     if (k.verdict !== 'finding' && k.verdict !== 'fine') c.fail(`${where}verdict must be "finding" or "fine"`);
-    if (!['discover', 'probe', 'resolve', 'scan', 'vuln', 'fetch', 'secret', 'tls', 'index'].includes(k.after as string)) c.fail(`${where}after is invalid`);
+    if (!['discover', 'probe', 'resolve', 'scan', 'vuln', 'fetch', 'secret', 'tls', 'index', 'whois'].includes(k.after as string)) c.fail(`${where}after is invalid`);
+    if (k.after === 'whois' && !Object.keys(world.whois ?? {}).some((d) => k.host === d || (k.host as string).endsWith(`.${d}`))) {
+      c.fail(`${where}after "whois": the world has no whois record for the domain "${k.host}" sits under`);
+    }
     c.str(k, 'why', where);
     c.num(k, 'xp', where);
   });
