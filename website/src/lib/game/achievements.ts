@@ -136,6 +136,13 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "double-decode", title: "Double Decode", icon: "🧅", xp: 25, description: "Decode the secrets a compromised action dumped into a public log.", check: (c) => won(c, "changed-files") },
   { id: "name-squat", title: "Name Squat", icon: "🪧", xp: 25, description: "Find a package name a stranger could publish into your build.", check: (c) => won(c, "name-squat") },
   { id: "release-day", title: "Release Day", icon: "🚀", xp: 50, description: "Beat the crawler in Release Day.", check: (c) => won(c, "release-day") },
+  // World 13: Saltmere.
+  { id: "anyone-home", title: "Anyone Home?", icon: "🚪", xp: 25, description: "Find a Kubernetes cluster that answers strangers.", check: (c) => called(c, "k8s-dev", "finding", "saltmere.example") },
+  { id: "not-encryption", title: "Not Encryption", icon: "🔓", xp: 25, description: "Decode a password out of a Kubernetes secret.", check: (c) => won(c, "read-the-secrets") },
+  { id: "open-registry", title: "Pull Request", icon: "🐳", xp: 25, description: "Read a token out of an image in an open registry.", check: (c) => called(c, "registry", "finding", "saltmere.example") },
+  { id: "old-tags", title: "Old Tags", icon: "📼", xp: 25, description: "Find a secret that lives on in an old image tag.", check: (c) => won(c, "old-tags") },
+  { id: "kubelet", title: "Node Knocker", icon: "🔩", xp: 30, description: "Catch a kubelet that answers anonymous requests.", check: (c) => called(c, "node-3", "finding", "saltmere.example") },
+  { id: "scale-out", title: "Scale Out", icon: "☸️", xp: 50, description: "Beat the cryptominer in Scale Out.", check: (c) => won(c, "scale-out") },
 ];
 
 export function achievement(id: string): Achievement | undefined {

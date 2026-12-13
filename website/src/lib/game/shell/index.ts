@@ -16,6 +16,8 @@ import { whois } from "../tools/whois";
 import { subjs } from "../tools/subjs";
 import { apkleaks } from "../tools/apkleaks";
 import { npm } from "../tools/npm";
+import { kubectl } from "../tools/kubectl";
+import { crane } from "../tools/crane";
 import { zizmor } from "../tools/zizmor";
 import { base64, cat, cut, echo, grep, head, sort, tail, tee, uniq, wc } from "../tools/text";
 import { readFileLines, writeFileLines } from "./fs";
@@ -57,7 +59,7 @@ export const COMMANDS: Record<string, CommandHandler> = {
   alterx, katana, trufflehog, cdncheck, tlsx, gau, subzy, naabu,
   cloud_enum: cloudEnum, uncover, ffuf, cloudlist,
   bbot, notify, crontab, bash, sh: bash, sleep,
-  shodan, whois, subjs, apkleaks, zizmor, npm, dnsrecon, theHarvester, theharvester: theHarvester, "testssl.sh": testssl, testssl,
+  shodan, whois, subjs, apkleaks, zizmor, npm, kubectl, crane, dnsrecon, theHarvester, theharvester: theHarvester, "testssl.sh": testssl, testssl,
   cat, echo, grep, wc, sort, uniq, cut, head, tail, tee, base64,
   ls, rm, clear, history, pwd, whoami, hostname, date, env, export: exportCmd,
   sudo, exit, cd, help: helpCmd, man: manCmd,

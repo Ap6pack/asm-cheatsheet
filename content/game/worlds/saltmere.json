@@ -1,0 +1,502 @@
+{
+  "id": "saltmere",
+  "order": 13,
+  "name": "Saltmere Analytics",
+  "tagline": "A fictional freight-data company that runs everything in containers, including the parts it forgot.",
+  "rootDomain": "saltmere.example",
+  "fictional": true,
+  "clock": "2027-07-05T09:30:00Z",
+  "apex": {
+    "a": [
+      "203.0.113.194"
+    ],
+    "mx": [
+      "10 mail.saltmere.example"
+    ],
+    "txt": [
+      "v=spf1 mx -all"
+    ],
+    "dmarc": "v=DMARC1; p=reject",
+    "ns": [
+      "ns1.saltmere.example",
+      "ns2.saltmere.example"
+    ]
+  },
+  "netblocks": [
+    {
+      "asn": "AS64510",
+      "org": "Saltmere Analytics Ltd",
+      "cidr": "203.0.113.192/26"
+    }
+  ],
+  "clusters": [
+    {
+      "host": "k8s.saltmere.example",
+      "port": 6443,
+      "version": "v1.29.4",
+      "anonymous": "forbidden",
+      "namespaces": [
+        "default",
+        "kube-system",
+        "data",
+        "ingest",
+        "dashboard"
+      ],
+      "pods": [
+        {
+          "name": "dashboard-web-5c7d9-p4m2x",
+          "namespace": "dashboard",
+          "image": "cr.saltmere.example/dashboard:2.1.0",
+          "status": "Running"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "dashboard-session",
+          "namespace": "dashboard",
+          "data": {
+            "key": "EXAMPLE-prod-session-key"
+          }
+        }
+      ]
+    },
+    {
+      "host": "k8s-dev.saltmere.example",
+      "port": 6443,
+      "version": "v1.27.3",
+      "anonymous": "admin",
+      "namespaces": [
+        "default",
+        "kube-system",
+        "data",
+        "ingest",
+        "monitoring"
+      ],
+      "pods": [
+        {
+          "name": "coredns-5d78c9869d-8hv2s",
+          "namespace": "kube-system",
+          "image": "registry.k8s.io/coredns/coredns:v1.10.1",
+          "status": "Running"
+        },
+        {
+          "name": "warehouse-sync-7c9f6b8d4-qz5lt",
+          "namespace": "data",
+          "image": "registry.saltmere.example/warehouse-sync:0.4.0",
+          "status": "Running"
+        },
+        {
+          "name": "warehouse-0",
+          "namespace": "data",
+          "image": "postgres:15.3",
+          "status": "Running"
+        },
+        {
+          "name": "ingest-worker-6d8f9c7b5-m9rtc",
+          "namespace": "ingest",
+          "image": "registry.saltmere.example/ingest-worker:1.8.2",
+          "status": "Running"
+        },
+        {
+          "name": "xmrig-test-1",
+          "namespace": "default",
+          "image": "docker.io/library/busybox:1.36",
+          "status": "Completed"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "warehouse-db",
+          "namespace": "data",
+          "data": {
+            "username": "svc_EXAMPLE_warehouse",
+            "password": "EXAMPLE-warehouse-db-pass-2291"
+          }
+        },
+        {
+          "name": "warehouse-copy-note",
+          "namespace": "data",
+          "data": {
+            "note": "EXAMPLE: nightly copy of the production warehouse, restored 02:00"
+          }
+        },
+        {
+          "name": "registry-pull",
+          "namespace": "ingest",
+          "type": "kubernetes.io/dockerconfigjson",
+          "data": {
+            ".dockerconfigjson": "{\"auths\":{\"cr.saltmere.example\":{\"auth\":\"EXAMPLE-cr-pull-auth\"}}}"
+          }
+        }
+      ]
+    }
+  ],
+  "registries": [
+    {
+      "host": "registry.saltmere.example",
+      "anonymous": true,
+      "images": [
+        {
+          "repo": "ingest-worker",
+          "tag": "1.8.2",
+          "created": "2027-06-28T14:02:11Z",
+          "env": [
+            "PATH=/usr/local/bin:/usr/bin:/bin",
+            "WAREHOUSE_URL=postgres://warehouse.data.svc:5432/warehouse",
+            "WAREHOUSE_API_TOKEN=EXAMPLE-warehouse-api-7d41"
+          ],
+          "cmd": [
+            "python",
+            "-m",
+            "ingest.worker"
+          ],
+          "user": "app"
+        },
+        {
+          "repo": "warehouse-sync",
+          "tag": "0.4.0",
+          "created": "2027-05-30T09:41:00Z",
+          "env": [
+            "PATH=/usr/local/bin:/usr/bin:/bin"
+          ],
+          "cmd": [
+            "/app/sync"
+          ]
+        },
+        {
+          "repo": "metrics-agent",
+          "tag": "0.9.1",
+          "created": "2027-04-12T07:15:20Z",
+          "env": [
+            "PATH=/usr/bin:/bin"
+          ],
+          "cmd": [
+            "/agent"
+          ]
+        },
+        {
+          "repo": "dashboard",
+          "tag": "1.6.0",
+          "created": "2026-11-03T16:20:45Z",
+          "env": [
+            "PATH=/usr/local/bin:/usr/bin:/bin",
+            "NODE_ENV=production",
+            "SMTP_HOST=mail.saltmere.example",
+            "SMTP_PASSWORD=EXAMPLE-smtp-1f2e9a"
+          ],
+          "cmd": [
+            "node",
+            "server.js"
+          ]
+        },
+        {
+          "repo": "dashboard",
+          "tag": "2.0.0",
+          "created": "2027-03-14T10:05:02Z",
+          "env": [
+            "PATH=/usr/local/bin:/usr/bin:/bin",
+            "NODE_ENV=production"
+          ],
+          "cmd": [
+            "node",
+            "server.js"
+          ],
+          "user": "node"
+        },
+        {
+          "repo": "dashboard",
+          "tag": "2.1.0",
+          "created": "2027-06-25T11:47:39Z",
+          "env": [
+            "PATH=/usr/local/bin:/usr/bin:/bin",
+            "NODE_ENV=production"
+          ],
+          "cmd": [
+            "node",
+            "server.js"
+          ],
+          "user": "node"
+        }
+      ]
+    },
+    {
+      "host": "cr.saltmere.example",
+      "anonymous": false,
+      "images": [
+        {
+          "repo": "dashboard",
+          "tag": "2.1.0",
+          "created": "2027-06-25T11:47:39Z",
+          "env": [
+            "NODE_ENV=production"
+          ],
+          "cmd": [
+            "node",
+            "server.js"
+          ],
+          "user": "node"
+        }
+      ]
+    }
+  ],
+  "files": {
+    "README.txt": "Saltmere Analytics (fictional): container and Kubernetes review\n\nSaltmere tracks freight for hundreds of shippers. Everything it runs, runs in\ncontainers on Kubernetes, and the images come from its own registries.\n\nYou have no credentials for any of it. Everything you try, you try as a\nstranger on the internet would: anonymously.\n",
+    "scope.txt": "In scope:\n  saltmere.example and all subdomains, and 203.0.113.192/26,\n  active scanning included. Read only: change nothing in a cluster\n  or a registry.\n",
+    "asset-register.csv": "hostname,owner,purpose,tier\nwww.saltmere.example,marketing,Website,2\napp.saltmere.example,product,Customer dashboard,1\nk8s.saltmere.example,platform,Production Kubernetes API,1\ncr.saltmere.example,platform,Production image registry,1\nmail.saltmere.example,it,Mail,3\n"
+  },
+  "hosts": [
+    {
+      "name": "www.saltmere.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-06-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11",
+          "names": [
+            "www.saltmere.example",
+            "saltmere.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.194"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Saltmere Analytics | Freight data, live",
+        "server": "nginx",
+        "tech": [
+          "Nginx:1.26.2"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "app.saltmere.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-06-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.195"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Saltmere Dashboard: sign in",
+        "server": "nginx",
+        "tech": [
+          "Nginx:1.26.2",
+          "React"
+        ]
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "k8s.saltmere.example",
+      "passiveDns": true,
+      "dns": {
+        "a": [
+          "203.0.113.200"
+        ]
+      },
+      "ports": [
+        {
+          "port": 6443,
+          "service": "sun-sr-https",
+          "version": "Golang net/http server",
+          "serviceV": "ssl/sun-sr-https"
+        }
+      ]
+    },
+    {
+      "name": "k8s-dev.saltmere.example",
+      "passiveDns": true,
+      "dns": {
+        "a": [
+          "203.0.113.201"
+        ]
+      },
+      "ports": [
+        {
+          "port": 6443,
+          "service": "sun-sr-https",
+          "version": "Golang net/http server",
+          "serviceV": "ssl/sun-sr-https"
+        }
+      ]
+    },
+    {
+      "name": "registry.saltmere.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-06-02",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.202"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Docker Registry",
+        "tech": [
+          "Docker Registry"
+        ],
+        "body": "{}"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "Docker Registry (API: 2.0)",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "cr.saltmere.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-06-02",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "203.0.113.203"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 401,
+        "title": "Docker Registry",
+        "tech": [
+          "Docker Registry"
+        ],
+        "body": "{\"errors\":[{\"code\":\"UNAUTHORIZED\",\"message\":\"authentication required\"}]}"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "Docker Registry (API: 2.0)",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "node-1.saltmere.example",
+      "dns": {
+        "a": [
+          "203.0.113.210"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 404,
+        "title": "404 page not found",
+        "port": 10250,
+        "body": "404 page not found"
+      },
+      "ports": [
+        {
+          "port": 22,
+          "service": "ssh",
+          "version": "OpenSSH 9.6p1 Ubuntu 3ubuntu13.5 (Ubuntu Linux; protocol 2.0)"
+        },
+        {
+          "port": 10250,
+          "service": "unknown",
+          "version": "Golang net/http server",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "paths": {
+        "/pods": {
+          "status": 401,
+          "contentType": "text/plain",
+          "body": "Unauthorized"
+        }
+      }
+    },
+    {
+      "name": "node-3.saltmere.example",
+      "dns": {
+        "a": [
+          "203.0.113.212"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 404,
+        "title": "404 page not found",
+        "port": 10250,
+        "body": "404 page not found"
+      },
+      "ports": [
+        {
+          "port": 22,
+          "service": "ssh",
+          "version": "OpenSSH 9.6p1 Ubuntu 3ubuntu13.5 (Ubuntu Linux; protocol 2.0)"
+        },
+        {
+          "port": 10250,
+          "service": "unknown",
+          "version": "Golang net/http server",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "paths": {
+        "/pods": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\n  \"kind\": \"PodList\",\n  \"apiVersion\": \"v1\",\n  \"metadata\": {},\n  \"items\": [\n    {\n      \"metadata\": {\n        \"name\": \"ingest-worker-6d8f9c7b5-x2kqp\",\n        \"namespace\": \"ingest\"\n      },\n      \"spec\": {\n        \"nodeName\": \"node-3.saltmere.example\",\n        \"containers\": [\n          {\n            \"name\": \"worker\",\n            \"image\": \"registry.saltmere.example/ingest-worker:1.8.2\",\n            \"env\": [\n              {\n                \"name\": \"WAREHOUSE_URL\",\n                \"value\": \"postgres://warehouse.data.svc:5432/warehouse\"\n              },\n              {\n                \"name\": \"WAREHOUSE_API_TOKEN\",\n                \"value\": \"EXAMPLE-warehouse-api-7d41\"\n              }\n            ]\n          }\n        ]\n      },\n      \"status\": {\n        \"phase\": \"Running\",\n        \"podIP\": \"10.42.3.17\"\n      }\n    },\n    {\n      \"metadata\": {\n        \"name\": \"metrics-agent-k7w2n\",\n        \"namespace\": \"monitoring\"\n      },\n      \"spec\": {\n        \"nodeName\": \"node-3.saltmere.example\",\n        \"containers\": [\n          {\n            \"name\": \"agent\",\n            \"image\": \"registry.saltmere.example/metrics-agent:0.9.1\"\n          }\n        ]\n      },\n      \"status\": {\n        \"phase\": \"Running\",\n        \"podIP\": \"10.42.3.4\"\n      }\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "mail.saltmere.example",
+      "passiveDns": true,
+      "dns": {
+        "a": [
+          "203.0.113.220"
+        ]
+      },
+      "ports": [
+        {
+          "port": 25,
+          "service": "smtp",
+          "version": "Postfix smtpd"
+        }
+      ]
+    }
+  ]
+}

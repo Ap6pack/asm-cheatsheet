@@ -1,0 +1,98 @@
+{
+  "slug": "anyone-there",
+  "number": 73,
+  "title": "Anyone There?",
+  "tagline": "Every cluster has a front door. Knock.",
+  "world": "saltmere",
+  "briefing": "Saltmere Analytics (fictional) runs everything on Kubernetes. Each cluster is controlled through its API server, usually on port 6443, and `kubectl` is how you talk to it.\n\nYou have no credentials, so every request you make is anonymous, as a stranger's would be. Find Saltmere's API servers, then ask each one for its pods:\n\n`kubectl get pods -A --server https://HOST:6443 --insecure-skip-tls-verify`\n\n(Clusters use their own certificate authority, so you need to skip certificate checks.)",
+  "tools": [
+    "subfinder",
+    "kubectl",
+    "nmap"
+  ],
+  "unlocks": [
+    "kubectl"
+  ],
+  "par": 3,
+  "objectives": [
+    {
+      "id": "find",
+      "text": "Find the API servers",
+      "xp": 20,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "k8s.saltmere.example",
+          "k8s-dev.saltmere.example"
+        ],
+        "via": "passive"
+      },
+      "hint": "subfinder -d saltmere.example -silent",
+      "command": "subfinder -d saltmere.example -silent"
+    },
+    {
+      "id": "prod",
+      "text": "Ask the production cluster for its pods",
+      "xp": 20,
+      "goal": {
+        "type": "cluster",
+        "host": "k8s.saltmere.example"
+      },
+      "hint": "kubectl get pods -A --server https://k8s.saltmere.example:6443 --insecure-skip-tls-verify",
+      "command": "kubectl get pods -A --server https://k8s.saltmere.example:6443 --insecure-skip-tls-verify"
+    },
+    {
+      "id": "dev",
+      "text": "Ask the dev cluster too",
+      "xp": 30,
+      "goal": {
+        "type": "cluster",
+        "host": "k8s-dev.saltmere.example",
+        "resource": "pods"
+      },
+      "hint": "kubectl get pods -A --server https://k8s-dev.saltmere.example:6443 --insecure-skip-tls-verify",
+      "command": "kubectl get pods -A --server https://k8s-dev.saltmere.example:6443 --insecure-skip-tls-verify"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both clusters",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Which one answered a stranger?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "k8s.saltmere.example",
+      "verdict": "fine",
+      "after": "cluster",
+      "xp": 30,
+      "why": "Forbidden: the production cluster refuses anonymous requests, as Kubernetes does by default. It still answers kubectl version, because /version is public on every cluster. It would be better behind a VPN or an IP allowlist, but it isn't open."
+    },
+    {
+      "host": "k8s-dev.saltmere.example",
+      "verdict": "finding",
+      "after": "cluster",
+      "xp": 60,
+      "why": "The dev cluster lists every pod to a stranger: someone bound system:anonymous to cluster-admin, so anyone on the internet can read, change or run anything in it. Remove that binding today, and take the API server off the internet."
+    }
+  ],
+  "solution": [
+    "subfinder -d saltmere.example -silent",
+    "kubectl get pods -A --server https://k8s.saltmere.example:6443 --insecure-skip-tls-verify",
+    "kubectl get pods -A --server https://k8s-dev.saltmere.example:6443 --insecure-skip-tls-verify"
+  ],
+  "debrief": "The production cluster said **Forbidden**. The dev cluster listed its pods. A cluster only does that for strangers when someone has given the anonymous user permissions, usually while debugging something, with a binding like `kubectl create clusterrolebinding ... --user=system:anonymous`.\n\nAn anonymous user with cluster-admin can start containers, read every secret and reach every network the cluster can. Researchers scanning the internet keep finding clusters like this, and cryptominers find them first.",
+  "learnMore": [
+    {
+      "label": "Security considerations",
+      "href": "/reference/security-considerations"
+    },
+    {
+      "label": "naabu",
+      "href": "/tools/naabu"
+    }
+  ]
+}

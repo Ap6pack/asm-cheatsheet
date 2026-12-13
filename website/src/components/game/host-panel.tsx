@@ -27,6 +27,8 @@ const AFTER_TEXT: Record<LevelCall["after"], string> = {
   whois: "checked who registered its domain",
   fetch: "fetched the file the scanner flagged",
   secret: "scanned the repositories it serves",
+  cluster: "asked its Kubernetes API what you can see",
+  image: "asked its registry what it serves",
 };
 
 interface HostPanelProps {
@@ -73,6 +75,8 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
   const checkedWhois = !!root && run.whois.includes(root);
   const someoneElses = registeredTo(world, host);
   const lapsed = !!root && isLapsed(world, root);
+  const cluster = world.clusters?.find((c) => c.host === host);
+  const registry = world.registries?.find((r) => r.host === host);
   // Scripts the page loads from other domains, once the page has been fetched.
   const thirdPartyScripts = probed
     ? [...new Set((h.scripts ?? []).filter((sc) => !sc.src.startsWith("/")).map((sc) => sc.src.replace(/^https?:\/\/([^/]+).*$/, "$1")))]
@@ -151,6 +155,23 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
             <dd className="inline text-rose-600 dark:text-rose-400">nobody: the registration has lapsed, so anyone can buy it</dd>
           </div>
         )}
+        {cluster && run.clusters[host] !== undefined && (
+          <div>
+            <dt className="inline text-[var(--muted-foreground)]">Kubernetes API: </dt>
+            <dd className={cn("inline", cluster.anonymous === "admin" && "text-rose-600 dark:text-rose-400")}>
+              {cluster.anonymous === "admin" ? "answers anonymous requests, with full access" : "refuses anonymous requests"}{" "}
+              <span className="whitespace-nowrap">(version {cluster.version})</span>
+            </dd>
+          </div>
+        )}
+        {registry && run.images[host] !== undefined && (
+          <div>
+            <dt className="inline text-[var(--muted-foreground)]">Registry: </dt>
+            <dd className={cn("inline", registry.anonymous && "text-rose-600 dark:text-rose-400")}>
+              {registry.anonymous ? "anyone can list and pull its images" : "asks for credentials"}
+            </dd>
+          </div>
+        )}
         {run.apps.includes(host) && (
           <div>
             <dt className="inline text-[var(--muted-foreground)]">Found in: </dt>
@@ -219,7 +240,7 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
             )}
           </>
         )}
-        {probed && !h.http && <div className="text-[var(--muted-foreground)]">No web service answered.</div>}
+        {probed && !h.http && !cluster && <div className="text-[var(--muted-foreground)]">No web service answered.</div>}
         {scanned && (
           <div>
             <dt className="text-[var(--muted-foreground)]">Open ports:</dt>
