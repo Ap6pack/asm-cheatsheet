@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { useProgressStore, useGameStore, useBookmarksStore } from "./index";
+import { bestRecord } from "./game-store";
 import { validSteps, type ProgressCatalog } from "./steps";
 
 const id = z.string().max(200).regex(/^[a-z0-9_-]+$/i)
@@ -32,6 +33,7 @@ const schema = z.object({
   game: z.object({
     levels: z.record(id, z.object({
       stars: count.max(3), xp: count, commands: count, completedAt: date,
+      mastery: count.max(100).optional(),
     })),
     achievements: z.record(id, date),
     streak: z.object({ count, lastDay: z.iso.date().nullable() }),
@@ -115,13 +117,7 @@ function merge(local: Backup, file: Backup, catalog: ProgressCatalog) {
   const game = local.game;
   game.achievements = { ...file.game.achievements, ...game.achievements };
   for (const [key, run] of Object.entries(file.game.levels)) {
-    const prev = game.levels[key];
-    game.levels[key] = prev ? {
-      stars: Math.max(prev.stars, run.stars),
-      xp: Math.max(prev.xp, run.xp),
-      commands: Math.min(prev.commands, run.commands),
-      completedAt: earlier(prev.completedAt, run.completedAt)!,
-    } : run;
+    game.levels[key] = bestRecord(game.levels[key], run);
   }
   const streak = file.game.streak;
   if ((streak.lastDay ?? "") > (game.streak.lastDay ?? "") ||

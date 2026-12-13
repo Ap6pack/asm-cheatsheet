@@ -28,6 +28,7 @@ export default async function PlayPage() {
           title: l.title,
           tagline: l.tagline,
           par: l.par,
+          decisions: l.calls?.length ?? 0,
           unlocks: l.unlocks ?? [],
           race: !!l.race,
           world: l.world,

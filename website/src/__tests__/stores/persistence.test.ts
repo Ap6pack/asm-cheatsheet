@@ -99,7 +99,7 @@ it("merges backups without overwriting stronger results or replaying analytics",
   progress().markLabComplete("lab");
   progress().startWorkflow("w");
   progress().completeWorkflowStep("w", 0, 3);
-  game().completeLevel("a", { stars: 3, xp: 15, commands: 2 });
+  game().completeLevel("a", { stars: 3, xp: 15, commands: 2, mastery: 100 });
   game().award("badge");
   bookmarks().addBookmark({ id: "doc", title: "Doc", type: "tool" });
   const saved = JSON.stringify(exportProgress());
@@ -126,6 +126,9 @@ it("rejects invalid and future backups before modifying any store", () => {
   const original = exportProgress();
   for (const data of [
     { ...original, version: 2 },
+    { ...original, game: { ...original.game, levels: {
+      a: { stars: 3, xp: 15, commands: 2, completedAt: new Date().toISOString(), mastery: 101 },
+    } } },
     { ...original, bookmarks: [{ type: "constructor" }] },
     { ...original, game: { ...original.game, achievements: { constructor: new Date().toISOString() } } },
   ]) {

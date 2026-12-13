@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { extractGameLevels, extractGameWorlds } from '../../lib/content/game';
 import { createShellState, runCommand } from '../../lib/game/shell';
 import { applyEvents, levelStatus, makeCall, newRun, raceState } from '../../lib/game/level';
+import { scoreRun } from '../../lib/game/scoring';
 import type { GameLevel } from '../../lib/game/types';
 
 const worlds = extractGameWorlds();
@@ -49,6 +50,10 @@ describe('Shadow Hunt content', () => {
       expect(missing).toEqual([]);
       expect(status.complete).toBe(true);
       expect(status.stars).toBe(3);
+      const result = scoreRun(level, run, status);
+      expect(result.mastery).toBe(100);
+      expect(Object.values(run.xpByKind).reduce((sum, value) => sum + value, 0)).toBe(run.xp);
+      expect(result.xp).toBe(run.xp + result.difficultyXp + 75);
     });
   }
 

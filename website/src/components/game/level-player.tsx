@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useGameStore, totalXp, useHydration } from "@/lib/stores";
 import { usePrefersReducedMotion } from "@/lib/utils/use-prefers-reduced-motion";
-import { createShellState, runCommand, COMMANDS, type ShellState } from "@/lib/game/shell";
+import { createShellState, runCommand, COMMANDS } from "@/lib/game/shell";
 import {
   applyEvents,
   callAvailable,
@@ -21,7 +21,9 @@ import {
   type LevelRun,
   type Reward,
 } from "@/lib/game/level";
-import { ACHIEVEMENTS, type Achievement } from "@/lib/game/achievements";
+import { ScoreBreakdown, type EarnedBadge } from "./score-breakdown";
+import { masteredWorlds, scoreRun, WORLD_MASTERY_XP } from "@/lib/game/scoring";
+import { ACHIEVEMENTS } from "@/lib/game/achievements";
 import { toolCard } from "@/lib/game/tools/catalog";
 import { playSfx, type Sfx } from "@/lib/game/sound";
 import type { GameLevel, GameWorld } from "@/lib/game/types";
@@ -62,7 +64,7 @@ function summarise(rewards: Reward[]): Toast[] {
   for (const r of rewards) {
     if (r.kind === "asset" || r.kind === "shadow") continue;
     const tone = r.kind === "penalty" || r.kind === "wrong" ? "bad" : r.kind === "objective" ? "gold" : "good";
-    const text = r.kind === "objective" ? `Objective: ${r.label}` : r.kind === "penalty" ? `${r.label} −1 star` : r.label;
+    const text = r.kind === "objective" ? `Objective: ${r.label}` : r.kind === "wrong" ? "Wrong call · one star maximum" : r.label;
     toasts.push({ id: ++toastId, tone, xp: r.xp, text });
   }
   return toasts;
@@ -110,15 +112,16 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
   const [showIntro, setShowIntro] = React.useState(true);
   const [showResult, setShowResult] = React.useState(false);
   const [hints, setHints] = React.useState<string[]>([]);
-  const [newBadges, setNewBadges] = React.useState<Achievement[]>([]);
+  const [newBadges, setNewBadges] = React.useState<EarnedBadge[]>([]);
+  const [previousXp, setPreviousXp] = React.useState(0);
   const entryId = React.useRef(1);
 
   const { shell, run, entries } = game;
   const status = levelStatus(level, run);
   const race = raceState(level, run);
-  const score = run.xp + (status.complete ? status.stars * XP.starBonus : 0);
-  const best = store.levels[level.slug]?.xp ?? 0;
-  const displayXp = hydrated ? totalXp(store) - best + Math.max(best, score) : 0;
+  const score = scoreRun(level, run, status);
+  // The rank uses banked XP only. An unfinished attempt can still be lost.
+  const displayXp = hydrated ? totalXp(store, levels) : 0;
   const rank = rankFor(displayXp);
 
   const sfx = (s: Sfx) => {
@@ -134,7 +137,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
   };
 
   /** Everything that happens after the run changes: badges, ranks, the end. */
-  const settle = (prevRun: LevelRun, nextRun: LevelRun, rewards: Reward[], nextShell: ShellState) => {
+  const settle = (prevRun: LevelRun, nextRun: LevelRun, rewards: Reward[]) => {
     const before = levelStatus(level, prevRun);
     const after = levelStatus(level, nextRun);
     const toastsOut = summarise(rewards);
@@ -148,20 +151,37 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
       }
     }
 
-    // Badges.
-    const stars: Record<string, number> = Object.fromEntries(Object.entries(store.levels).map(([k, v]) => [k, v.stars]));
-    if (after.complete) stars[level.slug] = Math.max(stars[level.slug] ?? 0, after.stars);
-    const ctx = { level, world, run: nextRun, status: after, stars, worldLevels, streak: store.streak.count };
-    const earned = ACHIEVEMENTS.filter((a) => !store.achievements[a.id] && a.check(ctx));
-    const fresh: Achievement[] = [];
-    for (const a of earned) if (store.award(a.id)) fresh.push(a);
+    // Save the run before checking badges so today's streak and stars count
+    // on the finishing action, including when a level takes only one move.
+    const fresh: EarnedBadge[] = [];
+    if (after.complete && !before.complete) {
+      const previous = useGameStore.getState().levels;
+      setPreviousXp(previous[level.slug]?.xp ?? 0);
+      const result = scoreRun(level, nextRun, after);
+      store.completeLevel(level.slug, {
+        stars: after.stars,
+        xp: result.xp,
+        mastery: result.mastery,
+        commands: nextRun.commandCount,
+      });
+      if (!masteredWorlds(levels, previous).has(world.id) &&
+          masteredWorlds(levels, useGameStore.getState().levels).has(world.id)) {
+        fresh.push({
+          id: `mastery-${world.id}`, title: `${world.name} mastery`, icon: "🏅", xp: WORLD_MASTERY_XP,
+        });
+      }
+    }
+
+    const current = useGameStore.getState();
+    const stars = Object.fromEntries(Object.entries(current.levels).map(([k, v]) => [k, v.stars]));
+    const ctx = { level, world, run: nextRun, status: after, stars, worldLevels, streak: current.streak.count };
+    for (const badge of ACHIEVEMENTS) {
+      if (!current.achievements[badge.id] && badge.check(ctx) && store.award(badge.id)) fresh.push(badge);
+    }
+    if (fresh.length) setNewBadges((badges) => [...badges, ...fresh]);
     for (const a of fresh) toastsOut.push({ id: ++toastId, tone: "gold", xp: a.xp, text: `${a.icon} Badge: ${a.title}` });
 
-    // Rank up?
-    const nextScore = nextRun.xp + (after.complete ? after.stars * XP.starBonus : 0);
-    const badgeXp = fresh.reduce((s, a) => s + a.xp, 0);
-    const nextTotal = totalXp(store) - best + Math.max(best, nextScore) + badgeXp;
-    const nextRank = rankFor(nextTotal);
+    const nextRank = rankFor(totalXp(useGameStore.getState(), levels));
     if (hydrated && nextRank.index > rank.index) {
       toastsOut.push({ id: ++toastId, tone: "gold", xp: 0, text: `⬆ Rank up! You're now ${nextRank.title}` });
     }
@@ -172,13 +192,10 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
       sfx("lose");
       setShowResult(true);
     } else if (after.complete && !before.complete) {
-      store.completeLevel(level.slug, { stars: after.stars, xp: nextScore, commands: nextShell.commandCount });
-      setNewBadges((b) => [...b, ...fresh]);
       track("Game Level Completed", { level: level.slug, stars: after.stars });
       sfx("win");
       setShowResult(true);
     } else {
-      if (fresh.length) setNewBadges((b) => [...b, ...fresh]);
       if (nextRank.index > rank.index) sfx("levelup");
       else if (rewards.some((r) => r.kind === "objective")) sfx("objective");
       else if (rewards.some((r) => r.kind === "penalty" || r.kind === "wrong")) sfx("wrong");
@@ -191,12 +208,11 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
 
   const onRun = (input: string) => {
     if (finished) return;
-    if (shell.commandCount === 0 && input.trim()) store.touchStreak();
     const res = runCommand(world, shell, input);
     const applied = applyEvents(world, level, run, res.events, res.state);
     const entry: TerminalEntry = { id: entryId.current++, command: input, lines: res.lines };
     setGame({ shell: res.state, run: applied.run, entries: res.clear ? [] : [...entries, entry] });
-    settle(run, applied.run, applied.rewards, res.state);
+    settle(run, applied.run, applied.rewards);
   };
 
   const onCall = (host: string, verdict: "finding" | "fine") => {
@@ -204,7 +220,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
     const made = makeCall(level, run, host, verdict, shell);
     if (!made) return;
     setGame({ ...game, run: made.run });
-    settle(run, made.run, made.rewards, shell);
+    settle(run, made.run, made.rewards);
   };
 
   const restart = () => {
@@ -213,6 +229,8 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
     setHints([]);
     setShowResult(false);
     setNewBadges([]);
+    setPreviousXp(0);
+    setToasts([]);
   };
 
   const type = (text: string) => setDraft((d) => ({ text, nonce: (d?.nonce ?? 0) + 1 }));
@@ -274,14 +292,15 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
           <span className="font-mono tabular-nums" title="Commands run / par for three stars">
             ⌨ {shell.commandCount}/{level.par}
           </span>
-          <span className="flex" aria-label={`${status.stars} stars so far`}>
+          {!finished && <span className="text-xs tabular-nums">{run.xp} base XP</span>}
+          <span className="flex" aria-label={`${status.availableStars} stars ${finished ? "earned" : "available"}`}>
             {status.starChecks.map((s, i) => (
               <Star
                 key={i}
                 aria-hidden
                 className={cn(
                   "h-4 w-4",
-                  (i === 1 && (run.scopeBlocks.length > 0 || status.wrongCalls > 0)) || (i === 2 && shell.commandCount > level.par)
+                  i >= status.availableStars
                     ? "text-slate-600"
                     : "fill-amber-400 text-amber-400"
                 )}
@@ -404,6 +423,10 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
             </DialogTitle>
             <DialogDescription>{level.tagline}</DialogDescription>
           </DialogHeader>
+          <p className="text-sm">
+            <strong>{score.tier.title} · ×{score.tier.percent / 100} base XP</strong> · Par {level.par}.
+            {" "}A wrong decision limits this run to one star.
+          </p>
           <MiniMarkdown text={level.briefing} className="text-sm leading-relaxed" />
           {level.unlocks && level.unlocks.length > 0 && (
             <div>
@@ -448,6 +471,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
                     : "Every command buys them a move: discover and probe in as few commands as you can, then make your calls."}
                 </DialogDescription>
               </DialogHeader>
+              <ScoreBreakdown run={run} status={status} score={score} previousXp={previousXp} badges={newBadges} />
               <DialogFooter>
                 <Button onClick={restart}>
                   <RotateCcw className="mr-2 h-4 w-4" aria-hidden /> Try again
@@ -459,7 +483,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
               <DialogHeader>
                 <DialogTitle>Level complete!</DialogTitle>
                 <DialogDescription>
-                  {score} XP this run{best > score ? ` (your best is ${best})` : ""}.
+                  {score.xp} XP this run · Best {store.levels[level.slug]?.xp ?? score.xp} XP
                 </DialogDescription>
               </DialogHeader>
               <div className="flex justify-center gap-3 py-2" aria-label={`${status.stars} of 3 stars`}>
@@ -480,15 +504,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
                   </li>
                 ))}
               </ul>
-              {newBadges.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {newBadges.map((b) => (
-                    <span key={b.id} className="rounded-full border border-amber-400/60 bg-amber-400/10 px-3 py-1 text-sm">
-                      <span aria-hidden>{b.icon}</span> {b.title}
-                    </span>
-                  ))}
-                </div>
-              )}
+              <ScoreBreakdown run={run} status={status} score={score} previousXp={previousXp} badges={newBadges} />
               <MiniMarkdown text={level.debrief} className="rounded-lg bg-[var(--background-elevated)] p-3 text-sm leading-relaxed" />
               {level.learnMore.length > 0 && (
                 <p className="text-sm">
@@ -505,7 +521,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
               )}
               <DialogFooter className="gap-2">
                 <Button variant="outline" onClick={restart}>
-                  Replay for more stars
+                  Replay level
                 </Button>
                 {nextLevel ? (
                   <Button asChild>

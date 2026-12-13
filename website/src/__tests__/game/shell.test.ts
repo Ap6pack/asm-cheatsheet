@@ -100,14 +100,14 @@ describe('Shadow Hunt level rules', () => {
     expect(status.starChecks[1].met).toBe(false);
   });
 
-  it('a wrong call is final and costs a star', () => {
+  it('a wrong call is final and caps a completed run at one star', () => {
     let { run } = play(knock, knock.solution);
     const [first, ...rest] = knock.calls!;
     run = makeCall(knock, run, first.host, first.verdict === 'finding' ? 'fine' : 'finding')!.run;
     expect(makeCall(knock, run, first.host, first.verdict)).toBeNull();
     for (const c of rest) run = makeCall(knock, run, c.host, c.verdict)!.run;
     expect(levelStatus(knock, run).wrongCalls).toBe(1);
-    expect(levelStatus(knock, run).stars).toBe(2);
+    expect(levelStatus(knock, run).stars).toBe(1);
   });
 
   it('calls wait for their evidence', () => {
