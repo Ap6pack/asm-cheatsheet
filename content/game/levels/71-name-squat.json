@@ -1,0 +1,83 @@
+{
+  "slug": "name-squat",
+  "number": 71,
+  "title": "Name Squat",
+  "tagline": "Your build asks for a package. Who answers?",
+  "world": "quillmoor",
+  "briefing": "`quillmoor/build-config` lists the packages Quillmoor's builds install. Most come from an internal registry, but a misconfigured build falls back to the public one, and npm installs whatever answers to the name. That attack is called dependency confusion.\n\nList the dependencies, then look each one up on the public registry with `npm view <name>`. A 404 for an unscoped name means anyone can publish it. Save the names a stranger could claim to `unclaimed.txt`.",
+  "tools": [
+    "curl",
+    "npm"
+  ],
+  "unlocks": [
+    "npm"
+  ],
+  "par": 6,
+  "startWith": [
+    "git.quillmoor.example"
+  ],
+  "objectives": [
+    {
+      "id": "deps",
+      "text": "List build-config's dependencies",
+      "xp": 20,
+      "goal": {
+        "type": "fetch",
+        "host": "git.quillmoor.example",
+        "path": "/quillmoor/build-config/raw/main/package.json"
+      },
+      "hint": "curl -s https://git.quillmoor.example/quillmoor/build-config/raw/main/package.json | jq -r '.dependencies | keys[]'",
+      "command": "curl -s https://git.quillmoor.example/quillmoor/build-config/raw/main/package.json | jq -r '.dependencies | keys[]'"
+    },
+    {
+      "id": "lookup",
+      "text": "Look up every Quillmoor package on the public registry",
+      "xp": 40,
+      "goal": {
+        "type": "package",
+        "names": [
+          "@quillmoor/ui",
+          "@quillmoor/internal-auth",
+          "quillmoor-build-tools"
+        ]
+      },
+      "hint": "npm view @quillmoor/ui, then the other two."
+    },
+    {
+      "id": "file",
+      "text": "Save the claimable names to unclaimed.txt",
+      "xp": 40,
+      "goal": {
+        "type": "file",
+        "name": "unclaimed.txt",
+        "contains": [
+          "quillmoor-build-tools"
+        ],
+        "excludes": [
+          "@quillmoor",
+          "string-padkit"
+        ]
+      },
+      "hint": "A scoped name can only be published by whoever owns the scope. Who published @quillmoor/ui?",
+      "command": "echo quillmoor-build-tools > unclaimed.txt"
+    }
+  ],
+  "solution": [
+    "curl -s https://git.quillmoor.example/quillmoor/build-config/raw/main/package.json | jq -r '.dependencies | keys[]'",
+    "npm view @quillmoor/ui",
+    "npm view @quillmoor/internal-auth",
+    "npm view quillmoor-build-tools",
+    "echo quillmoor-build-tools > unclaimed.txt"
+  ],
+  "debrief": "Two names came back 404, but only one is a problem:\n\n- **@quillmoor/internal-auth** isn't public, but it's in the `@quillmoor` scope, and Quillmoor owns that scope on npm (its bot publishes `@quillmoor/ui`). Nobody else can publish under it.\n- **quillmoor-build-tools** has no scope. Anyone can publish it, with a version number higher than the internal one, and a build that checks the public registry will install theirs.\n\nAlex Birsan used this in 2021 to get code running inside dozens of large companies. Move internal packages into a scope you own, and register placeholder names for anything you can't move.",
+  "learnMore": [
+    {
+      "label": "Security considerations",
+      "href": "/reference/security-considerations"
+    },
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    }
+  ]
+}

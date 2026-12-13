@@ -129,6 +129,13 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "secret-not-publishable", title: "Wrong Key", icon: "🗝️", xp: 25, description: "Pick the secret key out of an app's keys, and leave the publishable one.", check: (c) => won(c, "keys-in-the-box") },
   { id: "other-app", title: "The Other App", icon: "📱", xp: 25, description: "Find an app the security team didn't know about.", check: (c) => called(c, "drivers-api", "finding", "hollowmere.example") },
   { id: "lunch-rush", title: "Lunch Rush", icon: "🍱", xp: 50, description: "Beat the APK mirror crowd in Lunch Rush.", check: (c) => won(c, "lunch-rush") },
+  // World 12: Quillmoor.
+  { id: "dot-git", title: "Dot Git", icon: "🗂️", xp: 20, description: "Find a website serving its .git folder.", check: (c) => called(c, "www", "finding", "quillmoor.example") },
+  { id: "pwn-request", title: "Pwn Request", icon: "🪤", xp: 25, description: "Find a workflow that runs strangers' pull requests with the repository's secrets.", check: (c) => (c.run.audits["quillmoor/sdk-python"] ?? []).includes("dangerous-triggers") },
+  { id: "left-open", title: "Left Open", icon: "🏗️", xp: 30, description: "Catch a build server on the internet with a KEV-listed bug.", check: (c) => called(c, "ci", "finding", "quillmoor.example") },
+  { id: "double-decode", title: "Double Decode", icon: "🧅", xp: 25, description: "Decode the secrets a compromised action dumped into a public log.", check: (c) => won(c, "changed-files") },
+  { id: "name-squat", title: "Name Squat", icon: "🪧", xp: 25, description: "Find a package name a stranger could publish into your build.", check: (c) => won(c, "name-squat") },
+  { id: "release-day", title: "Release Day", icon: "🚀", xp: 50, description: "Beat the crawler in Release Day.", check: (c) => won(c, "release-day") },
 ];
 
 export function achievement(id: string): Achievement | undefined {

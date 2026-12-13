@@ -1,0 +1,97 @@
+{
+  "slug": "dot-git",
+  "number": 67,
+  "title": "Dot Git",
+  "tagline": "Deploying the folder you built in can deploy the repository too.",
+  "world": "quillmoor",
+  "briefing": "Quillmoor Software (fictional) makes the Quill SDK, which thousands of other companies install. In this world you review where its code lives and how it gets built.\n\nStart with the websites. A site deployed by copying a git checkout onto the web server often ships its hidden `.git` folder too, and `.git/config` says where the code came from. Check `/.git/config` on the website and the docs site.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "curl"
+  ],
+  "par": 3,
+  "objectives": [
+    {
+      "id": "map",
+      "text": "Find the sites",
+      "xp": 20,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "www.quillmoor.example",
+          "docs.quillmoor.example",
+          "git.quillmoor.example"
+        ],
+        "via": "passive"
+      },
+      "hint": "subfinder -d quillmoor.example -silent",
+      "command": "subfinder -d quillmoor.example -silent"
+    },
+    {
+      "id": "www",
+      "text": "Check the website for a .git folder",
+      "xp": 20,
+      "goal": {
+        "type": "fetch",
+        "host": "www.quillmoor.example",
+        "path": "/.git/config"
+      },
+      "hint": "curl -s https://www.quillmoor.example/.git/config",
+      "command": "curl -s https://www.quillmoor.example/.git/config"
+    },
+    {
+      "id": "docs",
+      "text": "Check the docs site too",
+      "xp": 20,
+      "goal": {
+        "type": "fetch",
+        "host": "docs.quillmoor.example",
+        "path": "/.git/config"
+      },
+      "hint": "curl -s https://docs.quillmoor.example/.git/config",
+      "command": "curl -s https://docs.quillmoor.example/.git/config"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both sites",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Which one answered with a config file?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "www.quillmoor.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 50,
+      "why": "The website serves its .git folder. The config's remote URL has a deploy token in it (deploy-bot:EXAMPLE-deploy-token-4b1e9c), so anyone can clone the website's repository from GitHub Enterprise, and maybe push to it. Block /.git on the web server and revoke the token."
+    },
+    {
+      "host": "docs.quillmoor.example",
+      "verdict": "fine",
+      "after": "fetch",
+      "xp": 30,
+      "why": "404: the docs site is built and deployed without its .git folder, which is how it should be."
+    }
+  ],
+  "solution": [
+    "subfinder -d quillmoor.example -silent",
+    "curl -s https://www.quillmoor.example/.git/config",
+    "curl -s https://docs.quillmoor.example/.git/config"
+  ],
+  "debrief": "One site was deployed from a working copy and served `.git/config`, with a token in the remote URL. With the whole `.git` folder, tools rebuild the repository file by file: every commit, every config file, every secret anyone ever committed.\n\nThe token leads to `git.quillmoor.example`, Quillmoor's GitHub Enterprise server, where the rest of this world takes place.",
+  "learnMore": [
+    {
+      "label": "nuclei",
+      "href": "/tools/nuclei"
+    },
+    {
+      "label": "gitleaks",
+      "href": "/tools/gitleaks"
+    }
+  ]
+}

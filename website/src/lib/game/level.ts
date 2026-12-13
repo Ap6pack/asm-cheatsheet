@@ -32,6 +32,10 @@ export interface LevelRun {
   harvested: string[];
   /** Hosts found in a mobile app's code by apkleaks. */
   apps: string[];
+  /** "owner/name" → zizmor audits reported in that repository's workflows. */
+  audits: Record<string, string[]>;
+  /** Packages npm view looked up. */
+  packages: string[];
   /** "name TYPE" for each DNS query dig or dnsrecon made. */
   records: string[];
   /** Day of the world's timeline the shell is on. */
@@ -103,6 +107,8 @@ export function newRun(level: GameLevel): LevelRun {
     axfr: [],
     harvested: [],
     apps: [],
+    audits: {},
+    packages: [],
     records: [],
     day: level.startDay ?? 0,
     alerts: [],
@@ -182,6 +188,8 @@ function cloneRun(run: LevelRun): LevelRun {
     axfr: [...run.axfr],
     harvested: [...run.harvested],
     apps: [...run.apps],
+    audits: Object.fromEntries(Object.entries(run.audits).map(([k, v]) => [k, [...v]])),
+    packages: [...run.packages],
     records: [...run.records],
     alerts: run.alerts.map((a) => [...a]),
     tls: Object.fromEntries(Object.entries(run.tls).map(([k, v]) => [k, [...v]])),
@@ -279,6 +287,12 @@ export function applyEvents(
         run.secrets[e.host] = [...new Set([...(run.secrets[e.host] ?? []), e.detector])];
         if (e.verified) addUnique(run.verified, [`${e.host} ${e.detector}`]);
         break;
+      case "audit":
+        run.audits[e.repo] = [...new Set([...(run.audits[e.repo] ?? []), ...e.audits])];
+        break;
+      case "package":
+        addUnique(run.packages, [e.name]);
+        break;
       case "notify":
         run.alerts.push([...e.lines]);
         break;
@@ -339,6 +353,10 @@ export function objectiveMet(
       return hasAll(run.indexed, g.hosts);
     case "whois":
       return hasAll(run.whois, g.domains);
+    case "audit":
+      return run.audits[g.repo] !== undefined && (!g.audit || run.audits[g.repo].includes(g.audit));
+    case "package":
+      return hasAll(run.packages, g.names);
     case "pipeline":
       return run.pipelines > 0;
     case "vuln":
@@ -525,7 +543,9 @@ export const RANKS = [
   { xp: 15000, title: "Supply Chain Sentinel" },
   { xp: 15700, title: "API Hunter" },
   { xp: 16400, title: "Mobile Surface Lead" },
-  { xp: 17100, title: "Attack Surface Legend" },
+  { xp: 17100, title: "Pipeline Guardian" },
+  { xp: 17800, title: "Supply Chain Lead" },
+  { xp: 18500, title: "Attack Surface Legend" },
 ] as const;
 
 export function rankFor(xp: number) {

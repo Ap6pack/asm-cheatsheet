@@ -410,6 +410,31 @@ function headTail(tool: "head" | "tail"): CommandHandler {
 export const head = headTail("head");
 export const tail = headTail("tail");
 
+/** GNU base64: encode (wrapped at 76 columns) or decode with -d. ASCII text only. */
+export const base64: CommandHandler = (args, ctx) => {
+  const decode = args.some((a) => a === "-d" || a === "--decode" || /^-[a-z]*d/.test(a));
+  const operands = args.filter((a) => !a.startsWith("-") || a === "-");
+  const input = readInputs("base64", ctx, operands);
+  if (!input) return nothingPiped("base64");
+  if (input.errors.length) return { stdout: [], stderr: input.errors, exitCode: 1 };
+  const lines = input.sources.flatMap((s) => s.lines);
+  if (decode) {
+    const text = lines.join("").replace(/\s+/g, "");
+    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(text) || text.length % 4 === 1) return fail("base64: invalid input");
+    let decoded: string;
+    try {
+      decoded = atob(text);
+    } catch {
+      return fail("base64: invalid input");
+    }
+    const out = decoded.split("\n");
+    if (out[out.length - 1] === "") out.pop();
+    return { stdout: out, stderr: [], exitCode: 0 };
+  }
+  const encoded = btoa(lines.length ? `${lines.join("\n")}\n` : "");
+  return { stdout: encoded.match(/.{1,76}/g) ?? [], stderr: [], exitCode: 0 };
+};
+
 export const tee: CommandHandler = (args, ctx) => {
   const parsed = parseShortOpts(args, { long: { append: "a" } });
   if ("error" in parsed) return fail(`tee: ${parsed.error}`);

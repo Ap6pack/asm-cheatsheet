@@ -1,0 +1,89 @@
+{
+  "slug": "changed-files",
+  "number": 70,
+  "title": "Changed Files",
+  "tagline": "When an action you use turns on you.",
+  "world": "quillmoor",
+  "briefing": "Workflows reuse other people's actions: `uses: some-org/some-action@v35`. A tag like `v35` is just a pointer, and whoever controls that repository can move it.\n\nAudit `quillmoor/release-tools`. Its build logs are mirrored publicly at `builds.quillmoor.example`. If an action printed something it shouldn't, the log will show it. The suspicious part is the last line: it decodes with `base64 -d`, twice.",
+  "tools": [
+    "zizmor",
+    "curl"
+  ],
+  "par": 2,
+  "startWith": [
+    "builds.quillmoor.example"
+  ],
+  "objectives": [
+    {
+      "id": "audit",
+      "text": "Audit the release workflow",
+      "xp": 30,
+      "goal": {
+        "type": "audit",
+        "repo": "quillmoor/release-tools",
+        "audit": "known-vulnerable-actions"
+      },
+      "hint": "zizmor quillmoor/release-tools",
+      "command": "zizmor quillmoor/release-tools"
+    },
+    {
+      "id": "log",
+      "text": "Read the release run's public log",
+      "xp": 20,
+      "goal": {
+        "type": "fetch",
+        "host": "builds.quillmoor.example",
+        "path": "/release-tools/run-388.log"
+      },
+      "hint": "curl -s https://builds.quillmoor.example/release-tools/run-388.log",
+      "command": "curl -s https://builds.quillmoor.example/release-tools/run-388.log"
+    },
+    {
+      "id": "decode",
+      "text": "Decode what leaked into leaked.txt",
+      "xp": 40,
+      "goal": {
+        "type": "file",
+        "name": "leaked.txt",
+        "contains": [
+          "\"NPM_PUBLISH_TOKEN\":{\"value\":\"quillmoor-npm-EXAMPLE-7f3a9\",\"isSecret\":true}"
+        ]
+      },
+      "hint": "tail -1 picks the last line; pipe it through base64 -d twice and save it.",
+      "command": "curl -s https://builds.quillmoor.example/release-tools/run-388.log | tail -1 | base64 -d | base64 -d > leaked.txt"
+    },
+    {
+      "id": "calls",
+      "text": "Judge the build log mirror",
+      "xp": 30,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Anything in that log someone could use?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "builds.quillmoor.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 50,
+      "why": "The public log holds Quillmoor's npm publish token, printed by the compromised changed-files action. Anyone who reads it can publish a new version of Quillmoor's packages. Rotate the token, take the log down, and pin actions to a full commit SHA."
+    }
+  ],
+  "solution": [
+    "zizmor quillmoor/release-tools",
+    "curl -s https://builds.quillmoor.example/release-tools/run-388.log | tail -1 | base64 -d | base64 -d > leaked.txt"
+  ],
+  "debrief": "In March 2025 someone compromised `tj-actions/changed-files`, used by more than 23,000 repositories, and moved its version tags to a commit that dumped the runner's memory into the build log, double base64-encoded (CVE-2025-30066). Repositories with public logs leaked their secrets to anyone who read them.\n\nzizmor flagged it from the advisory (GHSA-mrrh-fwg8-r2c3). It also flagged `permissions: write-all`, which made the leaked `GITHUB_TOKEN` worth more. Pin actions to a commit SHA, give workflows only the permissions they need, and rotate anything a compromised action could have read.",
+  "learnMore": [
+    {
+      "label": "trufflehog",
+      "href": "/tools/trufflehog"
+    },
+    {
+      "label": "Integrating threat intel",
+      "href": "/guides/integrating_threat_intel"
+    }
+  ]
+}

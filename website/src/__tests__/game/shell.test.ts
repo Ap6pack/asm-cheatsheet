@@ -124,8 +124,8 @@ describe('Shadow Hunt level rules', () => {
 
   it('ranks climb with XP', () => {
     expect(rankFor(0).title).toBe('Intern');
-    expect(rankFor(17_200).title).toBe('Attack Surface Legend');
+    expect(rankFor(18_600).title).toBe('Attack Surface Legend');
     expect(rankFor(1600).title).toBe('Shadow Hunter');
-    expect(rankFor(17_200).next).toBeNull();
+    expect(rankFor(18_600).next).toBeNull();
   });
 });
