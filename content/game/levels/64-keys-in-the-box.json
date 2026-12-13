@@ -1,0 +1,45 @@
+{
+  "slug": "keys-in-the-box",
+  "number": 64,
+  "title": "Keys in the Box",
+  "tagline": "Some keys are meant to be public. One isn't.",
+  "world": "hollowmere",
+  "briefing": "The app holds two keys for Paystream, the card processor. Payment providers issue two kinds: a **publishable** key, which is designed to sit in apps and web pages and can only start a payment, and a **secret** key, which can refund, pay out and read every transaction, and must only live on a server.\n\nSave every secret key you find in the app to `leaked-keys.txt`, and only those.",
+  "tools": [
+    "apkleaks"
+  ],
+  "par": 1,
+  "objectives": [
+    {
+      "id": "keys",
+      "text": "Save only the secret keys to leaked-keys.txt",
+      "xp": 60,
+      "goal": {
+        "type": "file",
+        "name": "leaked-keys.txt",
+        "contains": [
+          "- PAYSTREAM_SECRET_KEY = \"paystream_sec_EXAMPLE_9c1d7b\""
+        ],
+        "excludes": [
+          "PUBLISHABLE"
+        ]
+      },
+      "hint": "apkleaks prints one key per line. grep for the secret one.",
+      "command": "apkleaks -f hollowmere-eats-4.2.apk | grep SECRET > leaked-keys.txt"
+    }
+  ],
+  "solution": [
+    "apkleaks -f hollowmere-eats-4.2.apk | grep SECRET > leaked-keys.txt"
+  ],
+  "debrief": "The publishable key is fine where it is: that's what it's for. The secret key isn't. Anyone who unpacks the app can refund orders and read card transactions with it.\n\nRotate it now, then find out why the app needed it: usually a developer called a server-side endpoint straight from the app to save time. The fix is to move that call to Hollowmere's own API.",
+  "learnMore": [
+    {
+      "label": "trufflehog",
+      "href": "/tools/trufflehog"
+    },
+    {
+      "label": "gitleaks",
+      "href": "/tools/gitleaks"
+    }
+  ]
+}

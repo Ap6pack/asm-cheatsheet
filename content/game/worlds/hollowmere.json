@@ -1,0 +1,347 @@
+{
+  "id": "hollowmere",
+  "order": 11,
+  "name": "Hollowmere Eats",
+  "tagline": "A fictional food-delivery company whose real backend is whatever its apps talk to.",
+  "rootDomain": "hollowmere.example",
+  "fictional": true,
+  "clock": "2027-05-10T11:00:00Z",
+  "apex": {
+    "a": [
+      "192.0.2.70"
+    ],
+    "mx": [
+      "10 mail.hollowmere.example"
+    ],
+    "txt": [
+      "v=spf1 mx -all"
+    ],
+    "dmarc": "v=DMARC1; p=reject",
+    "ns": [
+      "ns1.hollowmere.example",
+      "ns2.hollowmere.example"
+    ]
+  },
+  "netblocks": [
+    {
+      "asn": "AS64508",
+      "org": "Hollowmere Eats Ltd",
+      "cidr": "192.0.2.64/26"
+    }
+  ],
+  "apps": [
+    {
+      "file": "hollowmere-eats-4.2.apk",
+      "package": "com.hollowmere.eats",
+      "version": "4.2.0",
+      "urls": [
+        "https://api.hollowmere.example/v2/",
+        "https://api-staging.hollowmere.example/",
+        "https://cdn.hollowmere.example/img/",
+        "https://www.hollowmere.example/terms",
+        "https://maps.googleapis.com/maps/api/js"
+      ],
+      "ips": [
+        "10.20.0.15"
+      ],
+      "secrets": [
+        {
+          "name": "PAYSTREAM_PUBLISHABLE_KEY",
+          "value": "paystream_pub_EXAMPLE_4f2a"
+        },
+        {
+          "name": "PAYSTREAM_SECRET_KEY",
+          "value": "paystream_sec_EXAMPLE_9c1d7b"
+        }
+      ]
+    },
+    {
+      "file": "hollowmere-eats-2.9.apk",
+      "package": "com.hollowmere.eats",
+      "version": "2.9.4",
+      "urls": [
+        "https://legacy-api.hollowmere.example/v1/",
+        "https://m.hollowmere.example/",
+        "https://cdn.hollowmere.example/img/"
+      ]
+    },
+    {
+      "file": "hollowmere-drivers-1.8.apk",
+      "package": "com.hollowmere.drivers",
+      "version": "1.8.1",
+      "urls": [
+        "https://drivers-api.hollowmere.example/api/",
+        "https://www.hollowmere.example/drivers"
+      ]
+    }
+  ],
+  "files": {
+    "README.txt": "Hollowmere Eats (fictional): mobile attack surface review\n\nMost of Hollowmere's customers never visit the website. They order in the app,\nand the app talks to whatever servers its developers compiled into it.\n\nThe Android packages are in this directory. Anyone can download them from an\napp store or an APK mirror, so assume attackers have them too.\n",
+    "scope.txt": "In scope:\n  hollowmere.example and all subdomains, and 192.0.2.64/26,\n  active scanning included\n",
+    "hollowmere-eats-4.2.apk": "PK\u0003\u0004 (binary: an Android app package. Try apkleaks -f on it.)\n",
+    "hollowmere-eats-2.9.apk": "PK\u0003\u0004 (binary: an Android app package. Try apkleaks -f on it.)\n",
+    "hollowmere-drivers-1.8.apk": "PK\u0003\u0004 (binary: an Android app package. Try apkleaks -f on it.)\n",
+    "app-versions.csv": "version,share_of_active_users\n4.2.0,71%\n4.1.x,14%\n3.x,8%\n2.9.4,7%\n",
+    "asset-register.csv": "hostname,owner,purpose,tier\nwww.hollowmere.example,marketing,Website,2\napi.hollowmere.example,platform,Customer and partner API,1\ncdn.hollowmere.example,platform,Images,3\nmail.hollowmere.example,it,Mail,3\n"
+  },
+  "hosts": [
+    {
+      "name": "www.hollowmere.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-04-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11",
+          "names": [
+            "www.hollowmere.example",
+            "hollowmere.example"
+          ]
+        }
+      ],
+      "dns": {
+        "a": [
+          "192.0.2.70"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Hollowmere Eats | Dinner, delivered",
+        "server": "nginx",
+        "tech": [
+          "Nginx:1.26.2",
+          "Next.js"
+        ]
+      },
+      "paths": {
+        "/.well-known/assetlinks.json": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "[\n  {\n    \"relation\": [\n      \"delegate_permission/common.handle_all_urls\"\n    ],\n    \"target\": {\n      \"namespace\": \"android_app\",\n      \"package_name\": \"com.hollowmere.eats\",\n      \"sha256_cert_fingerprints\": [\n        \"AA:BB:EXAMPLE:01\"\n      ]\n    }\n  },\n  {\n    \"relation\": [\n      \"delegate_permission/common.handle_all_urls\"\n    ],\n    \"target\": {\n      \"namespace\": \"android_app\",\n      \"package_name\": \"com.hollowmere.drivers\",\n      \"sha256_cert_fingerprints\": [\n        \"AA:BB:EXAMPLE:02\"\n      ]\n    }\n  }\n]"
+        }
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "api.hollowmere.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-04-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "192.0.2.71"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Hollowmere API",
+        "server": "nginx",
+        "tech": [
+          "Nginx:1.26.2"
+        ],
+        "body": "{\"name\":\"Hollowmere API\",\"docs\":\"/openapi.json\"}"
+      },
+      "paths": {
+        "/openapi.json": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\n  \"openapi\": \"3.0.3\",\n  \"info\": {\n    \"title\": \"Hollowmere Partner API\",\n    \"version\": \"2.6.0\"\n  },\n  \"servers\": [\n    {\n      \"url\": \"https://api.hollowmere.example/v2\"\n    }\n  ],\n  \"paths\": {\n    \"/restaurants\": {\n      \"get\": {\n        \"summary\": \"List restaurants near a location\",\n        \"security\": []\n      }\n    },\n    \"/restaurants/{id}/menu\": {\n      \"get\": {\n        \"summary\": \"A restaurant's menu\",\n        \"security\": []\n      }\n    },\n    \"/orders\": {\n      \"post\": {\n        \"summary\": \"Place an order\",\n        \"security\": [\n          {\n            \"bearerAuth\": []\n          }\n        ]\n      }\n    },\n    \"/orders/{id}\": {\n      \"get\": {\n        \"summary\": \"An order you placed\",\n        \"security\": [\n          {\n            \"bearerAuth\": []\n          }\n        ]\n      }\n    }\n  },\n  \"components\": {\n    \"securitySchemes\": {\n      \"bearerAuth\": {\n        \"type\": \"http\",\n        \"scheme\": \"bearer\"\n      }\n    }\n  }\n}"
+        },
+        "/v2/orders/1001": {
+          "status": 401,
+          "contentType": "application/json",
+          "body": "{\"error\":\"unauthorized\",\"message\":\"Bearer token required\"}"
+        }
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "cdn.hollowmere.example",
+      "passiveDns": true,
+      "certificates": [
+        {
+          "issued": "2027-04-20",
+          "issuer": "C=US, O=Let's Encrypt, CN=R11"
+        }
+      ],
+      "dns": {
+        "a": [
+          "192.0.2.75"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 403,
+        "title": "403 Forbidden",
+        "server": "nginx"
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "mail.hollowmere.example",
+      "passiveDns": true,
+      "dns": {
+        "a": [
+          "192.0.2.90"
+        ]
+      },
+      "ports": [
+        {
+          "port": 25,
+          "service": "smtp",
+          "version": "Postfix smtpd"
+        }
+      ]
+    },
+    {
+      "name": "api-staging.hollowmere.example",
+      "dns": {
+        "a": [
+          "192.0.2.72"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Hollowmere API (staging)",
+        "server": "nginx",
+        "tech": [
+          "Nginx:1.26.2"
+        ],
+        "body": "{\"name\":\"Hollowmere API (staging)\",\"docs\":\"/openapi.json\"}"
+      },
+      "paths": {
+        "/openapi.json": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\n  \"openapi\": \"3.0.3\",\n  \"info\": {\n    \"title\": \"Hollowmere API (staging build 4.3.0-rc2)\",\n    \"version\": \"4.3.0-rc2\"\n  },\n  \"servers\": [\n    {\n      \"url\": \"https://api-staging.hollowmere.example\"\n    }\n  ],\n  \"paths\": {\n    \"/v2/restaurants\": {\n      \"get\": {\n        \"summary\": \"List restaurants\",\n        \"security\": []\n      }\n    },\n    \"/v2/orders/{id}\": {\n      \"get\": {\n        \"summary\": \"Get an order\",\n        \"security\": [\n          {\n            \"bearerAuth\": []\n          }\n        ]\n      }\n    },\n    \"/internal/admin/users\": {\n      \"get\": {\n        \"summary\": \"Search all customer accounts\",\n        \"security\": []\n      }\n    },\n    \"/internal/admin/refunds\": {\n      \"post\": {\n        \"summary\": \"Issue a refund to any order\",\n        \"security\": []\n      }\n    },\n    \"/internal/debug/config\": {\n      \"get\": {\n        \"summary\": \"Running configuration\",\n        \"security\": []\n      }\n    }\n  },\n  \"components\": {\n    \"securitySchemes\": {\n      \"bearerAuth\": {\n        \"type\": \"http\",\n        \"scheme\": \"bearer\"\n      }\n    }\n  }\n}"
+        },
+        "/internal/debug/config": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\n  \"env\": \"staging\",\n  \"database_url\": \"postgres://hm_app:EXAMPLE-staging-db-password@10.20.0.31:5432/hollowmere\",\n  \"copied_from_production\": \"2027-04-28\",\n  \"paystream_mode\": \"test\"\n}"
+        }
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.26.2",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "legacy-api.hollowmere.example",
+      "dns": {
+        "a": [
+          "192.0.2.73"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Hollowmere API v1",
+        "server": "Apache/2.4.41 (Ubuntu)",
+        "tech": [
+          "Apache HTTP Server:2.4.41",
+          "PHP:7.2.24"
+        ],
+        "body": "{\"api\":\"v1\",\"deprecated\":true}"
+      },
+      "paths": {
+        "/v1/orders/1001": {
+          "status": 200,
+          "contentType": "application/json",
+          "body": "{\n  \"id\": 1001,\n  \"status\": \"delivered\",\n  \"customer\": {\n    \"name\": \"Ada Example\",\n    \"phone\": \"+44 7700 900123\",\n    \"address\": \"14 Example Street, Hollowmere\"\n  },\n  \"items\": [\n    {\n      \"name\": \"Margherita\",\n      \"qty\": 1\n    }\n  ],\n  \"total_gbp\": 12.5\n}"
+        }
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "Apache httpd 2.4.41 ((Ubuntu))",
+          "serviceV": "ssl/http"
+        }
+      ]
+    },
+    {
+      "name": "m.hollowmere.example",
+      "dns": {
+        "nxdomain": true
+      }
+    },
+    {
+      "name": "drivers-api.hollowmere.example",
+      "dns": {
+        "a": [
+          "192.0.2.76"
+        ]
+      },
+      "http": {
+        "scheme": "https",
+        "status": 200,
+        "title": "Hollowmere Drivers",
+        "server": "nginx",
+        "tech": [
+          "Laravel",
+          "PHP:8.1.27",
+          "Nginx:1.24.0"
+        ]
+      },
+      "paths": {
+        "/.env": {
+          "status": 200,
+          "contentType": "text/plain",
+          "body": "APP_NAME=HollowmereDrivers\nAPP_ENV=production\nAPP_KEY=base64:EXAMPLEEXAMPLEEXAMPLEEXAMPLE=\nAPP_DEBUG=false\nDB_HOST=10.20.0.40\nDB_DATABASE=drivers\nDB_USERNAME=drivers\nDB_PASSWORD=EXAMPLE-drivers-db-password\nPAYOUTS_API_KEY=payouts_EXAMPLE_7d21\n"
+        }
+      },
+      "ports": [
+        {
+          "port": 443,
+          "service": "https",
+          "version": "nginx 1.24.0",
+          "serviceV": "ssl/http"
+        }
+      ],
+      "findings": [
+        {
+          "id": "laravel-env",
+          "severity": "high",
+          "path": "/.env",
+          "tags": [
+            "config",
+            "exposure",
+            "laravel"
+          ]
+        }
+      ]
+    }
+  ]
+}

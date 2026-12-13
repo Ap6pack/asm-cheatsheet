@@ -1,0 +1,108 @@
+{
+  "slug": "lunch-rush",
+  "number": 66,
+  "title": "Lunch Rush",
+  "tagline": "Someone just uploaded your app to a mirror and ran apkleaks.",
+  "world": "hollowmere",
+  "briefing": "All three Hollowmere APKs went up on an APK mirror this morning, and someone is working through them with the same tools you have. They'll go for the open staging admin first, then the old order API, then the drivers' API.\n\nGet there first. Every command you run gives them a move.",
+  "tools": [
+    "curl",
+    "apkleaks",
+    "nuclei",
+    "httpx",
+    "dig"
+  ],
+  "par": 6,
+  "objectives": [
+    {
+      "id": "hosts",
+      "text": "Find every server the three apps talk to",
+      "xp": 20,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "api-staging.hollowmere.example",
+          "legacy-api.hollowmere.example",
+          "drivers-api.hollowmere.example"
+        ],
+        "via": "app"
+      },
+      "hint": "apkleaks -f hollowmere-eats-4.2.apk",
+      "command": "apkleaks -f hollowmere-eats-4.2.apk"
+    },
+    {
+      "id": "calls",
+      "text": "Report each one before they reach it",
+      "xp": 100,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Make each call as soon as its button appears."
+    }
+  ],
+  "calls": [
+    {
+      "host": "api-staging.hollowmere.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 40,
+      "why": "Unauthenticated admin endpoints on staging, over production data."
+    },
+    {
+      "host": "legacy-api.hollowmere.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 40,
+      "why": "v1 returns any customer's order without authentication."
+    },
+    {
+      "host": "drivers-api.hollowmere.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 40,
+      "why": "The drivers' API serves its .env file."
+    }
+  ],
+  "race": {
+    "steps": [
+      {
+        "at": 1,
+        "text": "APKs appear on a mirror; someone runs apkleaks on all three"
+      },
+      {
+        "at": 3,
+        "text": "They call /internal/admin/users on staging…",
+        "exploits": "api-staging.hollowmere.example"
+      },
+      {
+        "at": 5,
+        "text": "They start walking order numbers on v1…",
+        "exploits": "legacy-api.hollowmere.example"
+      },
+      {
+        "at": 7,
+        "text": "They fetch /.env from the drivers' API…",
+        "exploits": "drivers-api.hollowmere.example"
+      }
+    ]
+  },
+  "solution": [
+    "apkleaks -f hollowmere-eats-4.2.apk",
+    "curl -s https://api-staging.hollowmere.example/openapi.json",
+    "apkleaks -f hollowmere-eats-2.9.apk",
+    "curl -s https://legacy-api.hollowmere.example/v1/orders/1001",
+    "apkleaks -f hollowmere-drivers-1.8.apk",
+    "nuclei -u https://drivers-api.hollowmere.example -silent"
+  ],
+  "debrief": "Three servers that only the apps knew about, all reported before anyone else reached them. The fixes are in your reports: authentication on staging and v1, the .env file blocked, every leaked secret rotated, and a forced update for anyone still on 2.9.\n\nWhen you map an attack surface, include every app you ship. Attackers unpack them on day one.\n\nEleven worlds done.",
+  "learnMore": [
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    },
+    {
+      "label": "Labs",
+      "href": "/labs"
+    }
+  ]
+}

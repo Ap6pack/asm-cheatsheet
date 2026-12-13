@@ -30,6 +30,8 @@ export interface LevelRun {
   /** Found by a zone transfer, and by theHarvester. */
   axfr: string[];
   harvested: string[];
+  /** Hosts found in a mobile app's code by apkleaks. */
+  apps: string[];
   /** "name TYPE" for each DNS query dig or dnsrecon made. */
   records: string[];
   /** Day of the world's timeline the shell is on. */
@@ -100,6 +102,7 @@ export function newRun(level: GameLevel): LevelRun {
     bruted: [],
     axfr: [],
     harvested: [],
+    apps: [],
     records: [],
     day: level.startDay ?? 0,
     alerts: [],
@@ -147,6 +150,7 @@ const ROUTES: Record<DiscoveryRoute, (run: LevelRun) => string[]> = {
   brute: (r) => r.bruted,
   axfr: (r) => r.axfr,
   harvest: (r) => r.harvested,
+  app: (r) => r.apps,
   tls: (r) => r.tlsNames,
   archive: (r) => r.archived,
   passive: (r) => r.passive,
@@ -177,6 +181,7 @@ function cloneRun(run: LevelRun): LevelRun {
     bruted: [...run.bruted],
     axfr: [...run.axfr],
     harvested: [...run.harvested],
+    apps: [...run.apps],
     records: [...run.records],
     alerts: run.alerts.map((a) => [...a]),
     tls: Object.fromEntries(Object.entries(run.tls).map(([k, v]) => [k, [...v]])),
@@ -518,7 +523,9 @@ export const RANKS = [
   { xp: 13600, title: "Pivot Master" },
   { xp: 14300, title: "Third-Party Auditor" },
   { xp: 15000, title: "Supply Chain Sentinel" },
-  { xp: 15700, title: "Attack Surface Legend" },
+  { xp: 15700, title: "API Hunter" },
+  { xp: 16400, title: "Mobile Surface Lead" },
+  { xp: 17100, title: "Attack Surface Legend" },
 ] as const;
 
 export function rankFor(xp: number) {

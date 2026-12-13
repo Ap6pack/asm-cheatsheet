@@ -187,6 +187,21 @@ export interface WorldWhois {
   ns?: string[];
 }
 
+/** An Android app package, and what apkleaks finds inside it. */
+export interface WorldApp {
+  /** The APK's name in the home directory, e.g. "acme-4.2.apk". */
+  file: string;
+  /** Android package name, e.g. "com.acme.app". */
+  package: string;
+  version: string;
+  /** URLs compiled into the app (apkleaks' LinkFinder). */
+  urls: string[];
+  /** IP addresses compiled into the app. */
+  ips?: string[];
+  /** Hard-coded secrets, as `NAME = "value"`. Values must contain "EXAMPLE". */
+  secrets?: { name: string; value: string }[];
+}
+
 /** A published e-mail address, as theHarvester finds it. */
 export interface WorldPerson {
   email: string;
@@ -268,9 +283,10 @@ export interface WorldProvider {
  * How a host was found: subfinder (passive), crt.sh (ct), reverse DNS (ptr),
  * katana (crawl), trufflehog (leak), tlsx SANs (tls), gau (archive),
  * cloud_enum (cloud), uncover (search), cloudlist (inventory), bbot's
- * dnsbrute module (brute), a zone transfer (axfr) or theHarvester (harvest).
+ * dnsbrute module (brute), a zone transfer (axfr), theHarvester (harvest) or
+ * the URLs apkleaks pulled out of a mobile app (app).
  */
-export type DiscoveryRoute = "passive" | "ct" | "ptr" | "crawl" | "leak" | "tls" | "archive" | "cloud" | "search" | "inventory" | "brute" | "axfr" | "harvest";
+export type DiscoveryRoute = "passive" | "ct" | "ptr" | "crawl" | "leak" | "tls" | "archive" | "cloud" | "search" | "inventory" | "brute" | "axfr" | "harvest" | "app";
 
 /** Certificate problems tlsx reports, and testssl.sh's deprecated protocols (TLS 1.0/1.1, SSL). */
 export type TlsIssue = "expired" | "self-signed" | "mismatched" | "deprecated";
@@ -347,6 +363,8 @@ export interface GameWorld {
   days?: number;
   /** The organisation's cloud accounts, readable by cloudlist with the audit role in provider-config.yaml. */
   cloudAccounts?: WorldCloudAccount[];
+  /** Mobile apps the analyst has a copy of (APK files in the home directory), for apkleaks. */
+  apps?: WorldApp[];
   /** E-mail addresses published on the web, for theHarvester. */
   people?: WorldPerson[];
   hosts: WorldHost[];

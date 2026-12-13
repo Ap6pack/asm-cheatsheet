@@ -1,0 +1,64 @@
+{
+  "slug": "in-your-pocket",
+  "number": 61,
+  "title": "In Your Pocket",
+  "tagline": "Your app is a map of your backend, and anyone can download it.",
+  "world": "hollowmere",
+  "briefing": "Hollowmere Eats (fictional) delivers dinner. Almost every order comes through its Android app, and the app talks to whatever servers its developers compiled into it.\n\nAn APK is just a zip of compiled code. `apkleaks -f <file>` unpacks it and lists the URLs, IP addresses and secrets inside. Compare what the app knows with what `subfinder` knows.",
+  "tools": [
+    "subfinder",
+    "httpx",
+    "apkleaks"
+  ],
+  "unlocks": [
+    "apkleaks"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "passive",
+      "text": "See what passive sources know",
+      "xp": 20,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "www.hollowmere.example",
+          "api.hollowmere.example",
+          "cdn.hollowmere.example"
+        ],
+        "via": "passive"
+      },
+      "hint": "subfinder -d hollowmere.example -silent",
+      "command": "subfinder -d hollowmere.example -silent"
+    },
+    {
+      "id": "app",
+      "text": "See what the app knows",
+      "xp": 50,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "api-staging.hollowmere.example"
+        ],
+        "via": "app"
+      },
+      "hint": "apkleaks -f hollowmere-eats-4.2.apk",
+      "command": "apkleaks -f hollowmere-eats-4.2.apk"
+    }
+  ],
+  "solution": [
+    "subfinder -d hollowmere.example -silent",
+    "apkleaks -f hollowmere-eats-4.2.apk"
+  ],
+  "debrief": "subfinder found four names. The app also points at `api-staging.hollowmere.example`, a server with no certificate in CT logs and no passive DNS. The only place it's written down is inside an app on millions of phones.\n\nDevelopers ship staging URLs in production builds all the time, behind a debug menu or a feature flag. The code is still there for anyone who unpacks it.",
+  "learnMore": [
+    {
+      "label": "subfinder",
+      "href": "/tools/subfinder"
+    },
+    {
+      "label": "trufflehog",
+      "href": "/tools/trufflehog"
+    }
+  ]
+}
