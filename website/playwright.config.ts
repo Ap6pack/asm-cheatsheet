@@ -22,6 +22,7 @@ export default defineConfig({
     command: "pnpm build && pnpm exec vite preview --outDir out --host 127.0.0.1 --port 4173 --strictPort",
     url: "http://127.0.0.1:4173",
     reuseExistingServer: !process.env.CI,
+    gracefulShutdown: { signal: "SIGTERM", timeout: 5000 },
     timeout: 600000,
   },
 });
