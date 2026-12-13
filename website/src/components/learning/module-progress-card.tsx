@@ -37,7 +37,7 @@ export function ModuleProgressCard({ moduleId, totalCriteria }: ModuleProgressCa
         <span>Progress</span>
         <span>{progress}%</span>
       </div>
-      <Progress value={progress} className="h-1.5" />
+      <Progress aria-label={`${moduleId} criteria`} value={progress} className="h-1.5" />
     </div>
   );
 }

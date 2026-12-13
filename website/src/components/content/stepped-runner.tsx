@@ -14,6 +14,7 @@ import {
   Play,
 } from "lucide-react";
 import { useProgressStore, useHydration } from "@/lib/stores";
+import { validSteps } from "@/lib/stores/steps";
 import { cn } from "@/lib/utils/cn";
 import type { RenderedStepBlock } from "@/lib/content/markdown";
 
@@ -33,6 +34,7 @@ interface SteppedRunnerProps {
 }
 
 export function SteppedRunner({ id, title, steps, mode }: SteppedRunnerProps) {
+  const panelId = React.useId();
   const hydrated = useHydration();
   const store = useProgressStore();
   const { startWorkflow } = store;
@@ -57,11 +59,11 @@ export function SteppedRunner({ id, title, steps, mode }: SteppedRunnerProps) {
     if (isScenario) {
       const progress = store.scenarioProgress[id];
       setStarted(Boolean(progress));
-      setCurrentStep(Math.min(progress?.currentPhase ?? 0, lastStep));
+      setCurrentStep(Math.max(0, Math.min(progress?.currentPhase ?? 0, lastStep)));
     } else {
       setStarted(true);
       setCurrentStep(
-        Math.min(store.workflowProgress[id]?.currentStep ?? 0, lastStep)
+        Math.max(0, Math.min(store.workflowProgress[id]?.currentStep ?? 0, lastStep))
       );
     }
   }
@@ -79,7 +81,7 @@ export function SteppedRunner({ id, title, steps, mode }: SteppedRunnerProps) {
       ? store.scenarioProgress[id]?.completedPhases
       : store.workflowProgress[id]?.completedSteps;
     // Ignore indices past the end, as above, so progress can't pass 100%
-    return (saved ?? []).filter((i) => i < steps.length);
+    return validSteps(saved ?? [], steps.length);
   }, [
     hydrated,
     isScenario,
@@ -149,7 +151,7 @@ export function SteppedRunner({ id, title, steps, mode }: SteppedRunnerProps) {
           </span>
           <span className="font-medium">{totalProgress}% complete</span>
         </div>
-        <Progress value={totalProgress} />
+        <Progress aria-label={`${title} completion`} value={totalProgress} />
       </div>
 
       {/* Screen reader announcement */}
@@ -159,7 +161,7 @@ export function SteppedRunner({ id, title, steps, mode }: SteppedRunnerProps) {
       </div>
 
       {/* Step indicators */}
-      <div className="flex gap-2 flex-wrap" role="tablist">
+      <div className="flex gap-2 flex-wrap" role="tablist" aria-label={`${stepLabel}s`}>
         {steps.map((s, i) => {
           const isCompleted = completedSteps.includes(i);
           const isCurrent = i === currentStep;
@@ -167,10 +169,24 @@ export function SteppedRunner({ id, title, steps, mode }: SteppedRunnerProps) {
             <button
               key={i}
               onClick={() => setCurrentStep(i)}
+              id={`${panelId}-tab-${i}`}
               role="tab"
+              aria-controls={panelId}
+              tabIndex={isCurrent ? 0 : -1}
+              onKeyDown={(event) => {
+                const next = {
+                  ArrowLeft: (i + steps.length - 1) % steps.length,
+                  ArrowRight: (i + 1) % steps.length,
+                  Home: 0, End: steps.length - 1,
+                }[event.key];
+                if (next === undefined) return;
+                event.preventDefault();
+                setCurrentStep(next);
+                document.getElementById(`${panelId}-tab-${next}`)?.focus();
+              }}
               aria-selected={isCurrent}
               className={cn(
-                "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                "flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors",
                 isCurrent
                   ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
                   : isCompleted
@@ -192,8 +208,8 @@ export function SteppedRunner({ id, title, steps, mode }: SteppedRunnerProps) {
       <Separator />
 
       {/* Current step content */}
-      <div>
-        <div className="flex items-center gap-3 mb-4">
+      <div id={panelId} role="tabpanel" tabIndex={0} aria-labelledby={`${panelId}-tab-${currentStep}`}>
+        <div className="flex flex-wrap items-center gap-3 mb-4">
           <Badge variant="outline">
             {stepLabel} {step.number}
           </Badge>
@@ -222,7 +238,7 @@ export function SteppedRunner({ id, title, steps, mode }: SteppedRunnerProps) {
       </div>
 
       {/* Navigation */}
-      <nav className="flex items-center justify-between pt-4">
+      <nav aria-label={`${stepLabel} navigation`} className="flex flex-wrap items-center justify-between gap-3 pt-4">
         <Button
           variant="outline"
           onClick={goPrev}
@@ -267,7 +283,7 @@ function ClientCodeBlock({ code, html }: { code: string; html: string }) {
       />
       <button
         onClick={copy}
-        className="absolute right-2 top-2 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+        className="absolute right-2 top-2 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs pointer-fine:opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
         aria-label={copied ? "Copied to clipboard" : "Copy code"}
       >
         {copied ? "Copied!" : "Copy"}

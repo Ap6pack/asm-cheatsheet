@@ -143,7 +143,7 @@ describe("useProgressStore", () => {
       const store = useProgressStore.getState();
       store.startWorkflow("wf-1");
       store.completeWorkflowStep("wf-1", 1);
-      store.completeWorkflowStep("wf-1", 2);
+      store.completeWorkflowStep("wf-1", 0);
 
       expect(useProgressStore.getState().isWorkflowComplete("wf-1", 2)).toBe(
         true

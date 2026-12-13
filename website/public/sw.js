@@ -1,99 +1,63 @@
 /// <reference lib="webworker" />
 
-const CACHE_NAME = "asm-cheatsheet-v1";
+// The static export substitutes Next's build ID. Dev assets have mutable URLs.
+const BUILD = "__NEXT_BUILD_ID__";
+const PREFIX = "asm-cheatsheet-v";
+const CACHE_NAME = PREFIX + "2-" + BUILD;
 const OFFLINE_URL = "/offline.html";
 
-const APP_SHELL_URLS = ["/", "/offline.html"];
-
-// Install: cache the app shell and offline fallback
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL_URLS))
-  );
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(["/", OFFLINE_URL]);
+    await self.skipWaiting();
+  })());
 });
 
-// Activate: clean up old caches
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      )
-    )
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter((key) => key.startsWith(PREFIX) && key !== CACHE_NAME)
+      .map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
-// Fetch: route requests to appropriate strategy
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin ||
+      url.pathname.startsWith("/api/") || request.headers.has("range")) return;
 
-  // Only handle same-origin requests
-  if (url.origin !== self.location.origin) {
-    return;
-  }
+  const immutable = !BUILD.startsWith("__") && url.pathname.startsWith("/_next/static/");
+  const navigation = request.mode === "navigate";
+  const cache = caches.open(CACHE_NAME).catch(() => null);
+  const lookup = async (key) => (await cache)?.match(key).catch(() => undefined);
 
-  // Network-first for navigations (HTML pages)
-  if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          // Cache a copy of successful navigation responses
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          return response;
-        })
-        .catch(() =>
-          caches
-            .match(request)
-            .then((cached) => cached || caches.match(OFFLINE_URL))
-        )
-    );
-    return;
-  }
-
-  // Network-first for API routes
-  if (url.pathname.startsWith("/api/")) {
-    event.respondWith(
-      fetch(request).catch(() => caches.match(request))
-    );
-    return;
-  }
-
-  // Cache-first for static assets (JS, CSS, images, fonts)
-  if (
-    request.destination === "script" ||
-    request.destination === "style" ||
-    request.destination === "image" ||
-    request.destination === "font" ||
-    url.pathname.startsWith("/_next/static/")
-  ) {
-    event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ||
-          fetch(request).then((response) => {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-            return response;
-          })
-      )
-    );
-    return;
-  }
-
-  // Default: network with cache fallback
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-        return response;
-      })
-      .catch(() => caches.match(request))
-  );
+  // Keep writes alive without delaying delivery or making a quota error
+  // look like a failed network request.
+  let write;
+  const response = (async () => {
+    if (immutable) {
+      const hit = await lookup(request);
+      if (hit?.ok) return hit;
+    }
+    let result;
+    try {
+      result = await fetch(request);
+    } catch (error) {
+      const fallback = await lookup(request) || (navigation && await lookup(OFFLINE_URL));
+      if (fallback?.ok) return fallback;
+      throw error;
+    }
+    if (result.ok && result.status !== 206 &&
+        !/\bno-store\b/i.test(result.headers.get("cache-control") || "")) {
+      const copy = result.clone();
+      write = cache.then((store) => store?.put(request, copy)).catch(() => undefined);
+    }
+    return result;
+  })();
+  event.respondWith(response);
+  event.waitUntil(response.then(() => write, () => undefined));
 });

@@ -55,7 +55,7 @@ export function TrackProgressSummary({ tracks }: TrackProgressSummaryProps) {
                 {started}/{total}
               </span>
             </div>
-            <Progress value={pct} className="h-1.5" />
+            <Progress aria-label={`${track.name} modules started`} value={pct} className="h-1.5" />
           </div>
         );
       })}

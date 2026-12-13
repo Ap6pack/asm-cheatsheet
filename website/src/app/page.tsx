@@ -28,6 +28,7 @@ import {
   getAllCommands,
   getAllLabs,
 } from "@/lib/content/loader";
+import { ProgressBackup } from "@/components/dashboard/progress-backup";
 import { ConditionalProgress } from "@/components/dashboard/conditional-progress";
 
 /** The lab the hero's main button opens: a real, widely known breach. */
@@ -54,6 +55,14 @@ export default async function Home() {
       getAllCommands(),
       getAllLabs(),
     ]);
+
+  const catalog = {
+    modules: Object.fromEntries(modules.map((m) => [
+      `module-${m.id}`, m.successCriteria.map((criterion) => criterion.id),
+    ])),
+    workflows: Object.fromEntries(workflows.map((wf) => [wf.id, wf.steps.length])),
+    scenarios: Object.fromEntries(scenarios.map((sc) => [`scenario-${sc.id}`, sc.phases.length])),
+  };
 
   const heroLab =
     labs.find((l) => l.slug === HERO_LAB_SLUG) ?? labs[0];
@@ -111,7 +120,8 @@ export default async function Home() {
           )}
         </div>
         <p className="mt-3 text-xs text-[var(--muted-foreground)]">
-          Free, with no sign-up. Your progress stays in your browser.
+          Free, with no sign-up. Your progress stays in your browser.{" "}
+          <a className="underline underline-offset-2" href="#backup">Back up or restore progress</a>
         </p>
       </section>
 
@@ -377,10 +387,9 @@ export default async function Home() {
 
       {/* Conditional Progress + Bookmarks */}
       <ConditionalProgress
-        totalModules={modules.length}
-        totalWorkflows={workflows.length}
-        totalScenarios={scenarios.length}
+        catalog={catalog}
       />
+      <ProgressBackup catalog={catalog} />
     </div>
   );
 }

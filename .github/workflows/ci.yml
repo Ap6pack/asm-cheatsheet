@@ -57,6 +57,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Check compressed asset budgets
+        run: pnpm check:budget
+
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -79,9 +82,6 @@ jobs:
 
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps chromium
-
-      - name: Generate search index and sitemap
-        run: pnpm generate
 
       - name: Run end-to-end tests
         run: pnpm test:e2e --project=chromium

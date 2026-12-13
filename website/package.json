@@ -22,7 +22,8 @@
     "predev": "tsx scripts/generate-search-data.ts",
     "dev": "next dev",
     "prebuild": "tsx scripts/generate-search-data.ts",
-    "build": "next build",
+    "build": "next build && node scripts/version-worker.mjs",
+    "check:budget": "node scripts/check-budget.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "validate:content": "tsx scripts/validate-content.ts",
@@ -57,6 +58,7 @@
     "shiki": "^4.6.1",
     "tailwind-merge": "^3.7.3",
     "unified": "^11.0.5",
+    "zod": "4.3.6",
     "zustand": "^5.1.0"
   },
   "pnpm": {

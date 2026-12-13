@@ -1,17 +1,12 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { validSteps, type ProgressCatalog } from "@/lib/stores/steps";
 import { Progress } from "@/components/ui/progress";
 import { useProgressStore, useHydration } from "@/lib/stores";
 import { GraduationCap, GitBranch, Shield } from "lucide-react";
 
-interface ProgressOverviewProps {
-  totalModules: number;
-  totalWorkflows: number;
-  totalScenarios: number;
-}
-
-export function ProgressOverview({ totalModules, totalWorkflows, totalScenarios }: ProgressOverviewProps) {
+export function ProgressOverview({ catalog }: { catalog: ProgressCatalog }) {
   const hydrated = useHydration();
   const { moduleStarted, workflowProgress, scenarioProgress, quizResults } = useProgressStore();
 
@@ -29,17 +24,20 @@ export function ProgressOverview({ totalModules, totalWorkflows, totalScenarios 
     );
   }
 
-  const modulesStarted = Object.values(moduleStarted).filter(Boolean).length;
-  // A module counts as completed once its knowledge check has been passed
-  const modulesCompleted = Object.values(quizResults).filter(
-    (qr) => qr.passedAt
+  // Recompute from current content. Stored timestamps can outlive a revision.
+  const modules = Object.keys(catalog.modules);
+  const workflows = Object.entries(catalog.workflows);
+  const scenarios = Object.entries(catalog.scenarios);
+  const modulesStarted = modules.filter((id) => moduleStarted[id]).length;
+  const modulesCompleted = modules.filter((id) => quizResults[id]?.passedAt).length;
+  const workflowsStarted = workflows.filter(([id]) => workflowProgress[id]).length;
+  const workflowsCompleted = workflows.filter(([id, n]) =>
+    n > 0 && validSteps(workflowProgress[id]?.completedSteps ?? [], n).length === n
   ).length;
-
-  const workflowsStarted = Object.keys(workflowProgress).length;
-  const workflowsCompleted = Object.values(workflowProgress).filter(wp => wp.completedAt).length;
-
-  const scenariosStarted = Object.keys(scenarioProgress).length;
-  const scenariosCompleted = Object.values(scenarioProgress).filter(sp => sp.completedAt).length;
+  const scenariosStarted = scenarios.filter(([id]) => scenarioProgress[id]).length;
+  const scenariosCompleted = scenarios.filter(([id, n]) =>
+    n > 0 && validSteps(scenarioProgress[id]?.completedPhases ?? [], n).length === n
+  ).length;
 
   const stats = [
     {
@@ -47,7 +45,7 @@ export function ProgressOverview({ totalModules, totalWorkflows, totalScenarios 
       icon: GraduationCap,
       started: modulesStarted,
       completed: modulesCompleted,
-      total: totalModules,
+      total: modules.length,
       color: "text-green-500",
     },
     {
@@ -55,7 +53,7 @@ export function ProgressOverview({ totalModules, totalWorkflows, totalScenarios 
       icon: GitBranch,
       started: workflowsStarted,
       completed: workflowsCompleted,
-      total: totalWorkflows,
+      total: workflows.length,
       color: "text-yellow-500",
     },
     {
@@ -63,7 +61,7 @@ export function ProgressOverview({ totalModules, totalWorkflows, totalScenarios 
       icon: Shield,
       started: scenariosStarted,
       completed: scenariosCompleted,
-      total: totalScenarios,
+      total: scenarios.length,
       color: "text-red-500",
     },
   ];
@@ -88,7 +86,7 @@ export function ProgressOverview({ totalModules, totalWorkflows, totalScenarios 
                   /{stat.total}
                 </span>
               </div>
-              <Progress value={progress} className="mt-2 h-1.5" />
+              <Progress aria-label={`${stat.label} started`} value={progress} className="mt-2 h-1.5" />
               <p className="mt-1 text-xs text-[var(--muted-foreground)]">
                 {stat.started === 0
                   ? "Not started"

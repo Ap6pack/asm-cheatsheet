@@ -52,6 +52,7 @@
     {
       "slug": "modern-tools",
       "file": "resources/modern_tools_update.md",
+      "reviewed": "2026-12",
       "title": "Tooling Changes and Migrations",
       "description": "Current releases, breaking changes in Amass 5, Nuclei 3 and gowitness 3, retired tools and their replacements.",
       "category": "Go Deeper",

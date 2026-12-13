@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle, XCircle, Award, RefreshCw } from "lucide-react";
 import { useProgressStore, useHydration } from "@/lib/stores";
-import { QUIZ_PASS_THRESHOLD } from "@/lib/stores/progress-store";
+import { gradeQuiz, QUIZ_PASS_THRESHOLD } from "@/lib/quiz";
 import { cn } from "@/lib/utils/cn";
 import type { Quiz } from "@/lib/content/types";
 
@@ -31,8 +31,7 @@ export function ModuleQuiz({ moduleId, quiz }: ModuleQuizProps) {
       quiz.questions.filter((q) => answers[q.id] === q.correctIndex).length,
     [quiz.questions, answers]
   );
-  const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
-  const passed = percentage >= passingScore;
+  const { percentage, passed } = gradeQuiz(score, total, passingScore);
 
   const selectAnswer = (questionId: string, optionIndex: number) => {
     if (submitted) return;
@@ -41,7 +40,7 @@ export function ModuleQuiz({ moduleId, quiz }: ModuleQuizProps) {
 
   const handleSubmit = () => {
     setSubmitted(true);
-    recordQuizAttempt(moduleId, score, total);
+    recordQuizAttempt(moduleId, score, total, passingScore);
   };
 
   const handleRetake = () => {

@@ -105,6 +105,11 @@ refuse active scans of it. The guard also refuses hosts under a domain marked `r
 
 ### Reference pages
 
+After checking a page for accuracy, set its optional `reviewed` field to
+the review month in `YYYY-MM` format. Leave it unset when the date is
+unknown. Content validation flags missing dates and reviews at least
+12 months old for maintainers. Malformed or future months fail validation.
+
 Long-form Markdown that is not otherwise structured is published by adding an
 entry to `content/reference-pages.json`:
 
@@ -187,3 +192,24 @@ Umami variables, which load Umami Cloud's cookieless script
 [README](../README.md#analytics) covers setting them up. Because the site is a
 static export, these values are fixed at build time: changing them in Vercel
 takes a redeploy.
+
+## Progress and offline storage
+
+Progress schema v1 saves the next active step or phase. The v0 migration
+advances unfinished cursors that point at a completed item. The dashboard
+and runners count unique indices within the current content bounds.
+Reordering steps still requires a content-specific migration because
+those indices are positional.
+
+The progress, game and bookmark stores listen for changes from other tabs
+and refresh before a write if the persisted snapshot changed. Local storage
+does not provide transactions across tabs. Simultaneous writes can still
+race. Backups have an independent version, validated by
+`src/lib/stores/backup.ts` before merging. Keep the import schema in sync
+when adding persisted fields.
+
+The production build stamps `out/sw.js` with the Next build ID. The worker
+prefers cached production chunks and otherwise checks the network first.
+After building, run `pnpm check:budget` to see gzip sizes for the home,
+learning and game landing pages and the search index. Measure changes
+before raising a limit in `scripts/check-budget.mjs`.

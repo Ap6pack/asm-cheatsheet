@@ -39,6 +39,16 @@ export default async function ReferenceDetailPage({
       <Breadcrumbs title={page.title} />
       <div>
         <Badge variant="outline">{page.category}</Badge>
+        {page.reviewed && (
+          <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+            Last reviewed{" "}
+            <time dateTime={page.reviewed}>
+              {new Date(`${page.reviewed}-01`).toLocaleDateString("en-GB", {
+                month: "long", year: "numeric", timeZone: "UTC",
+              })}
+            </time>
+          </p>
+        )}
         <p className="mt-3 text-[var(--muted-foreground)]">
           {page.description}
         </p>
