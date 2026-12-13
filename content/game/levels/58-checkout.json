@@ -1,0 +1,81 @@
+{
+  "slug": "checkout",
+  "number": 58,
+  "title": "Checkout",
+  "tagline": "The payment page has a guest list of its own.",
+  "world": "lanternfield",
+  "briefing": "Card-payment pages have a rule of their own. PCI DSS version 4.0, requirement 6.4.3, says every script on a payment page must be authorised, checked for integrity, and listed with a reason it's needed. It became mandatory on 31 March 2025.\n\nLanternfield's approved list for the checkout is `payment-scripts.txt`. Compare it with what `pay.lanternfield.example` actually loads, and save anything unapproved to `unapproved.txt`.",
+  "tools": [
+    "curl",
+    "subjs"
+  ],
+  "files": {
+    "payment-scripts.txt": "https://pay.lanternfield.example/assets/checkout.js\nhttps://js.paystream.example/v2/paystream.js\n"
+  },
+  "par": 2,
+  "objectives": [
+    {
+      "id": "inventory",
+      "text": "Read the approved script list",
+      "xp": 10,
+      "goal": {
+        "type": "read",
+        "file": "payment-scripts.txt"
+      },
+      "hint": "cat payment-scripts.txt",
+      "command": "cat payment-scripts.txt"
+    },
+    {
+      "id": "diff",
+      "text": "Save every unapproved checkout script to unapproved.txt",
+      "xp": 50,
+      "goal": {
+        "type": "file",
+        "name": "unapproved.txt",
+        "contains": [
+          "https://tags.trackwell.example/t.js",
+          "https://cdn.shimkit.example/v3/shim.min.js"
+        ],
+        "excludes": [
+          "js.paystream.example",
+          "checkout.js"
+        ]
+      },
+      "hint": "grep -v -F -f payment-scripts.txt keeps only the lines that aren't in the list.",
+      "command": "echo https://pay.lanternfield.example | subjs | grep -v -F -f payment-scripts.txt > unapproved.txt"
+    },
+    {
+      "id": "calls",
+      "text": "Judge the checkout",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Does the page match its approved list?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "pay.lanternfield.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 50,
+      "why": "The checkout loads two scripts nobody approved: a marketing tag and shimkit, which now belongs to someone else. Either one could read the card form. Under PCI DSS 4.0 requirement 6.4.3 they must be justified and integrity-checked, or removed. Remove them."
+    }
+  ],
+  "solution": [
+    "cat payment-scripts.txt",
+    "echo https://pay.lanternfield.example | subjs | grep -v -F -f payment-scripts.txt > unapproved.txt"
+  ],
+  "debrief": "Two unapproved scripts on the page where customers type card numbers. The marketing tag probably arrived because someone wanted conversion numbers. shimkit arrived with the site template years ago.\n\nRequirement 6.4.3 exists because of attacks like Magecart's, which skim cards by injecting a script into checkout pages. The defence starts with this exact comparison: what should be there, and what is.",
+  "learnMore": [
+    {
+      "label": "Security considerations",
+      "href": "/reference/security-considerations"
+    },
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    }
+  ]
+}

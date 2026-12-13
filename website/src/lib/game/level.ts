@@ -516,7 +516,9 @@ export const RANKS = [
   { xp: 12200, title: "Risk Commander" },
   { xp: 12900, title: "Brand Protector" },
   { xp: 13600, title: "Pivot Master" },
-  { xp: 14300, title: "Attack Surface Legend" },
+  { xp: 14300, title: "Third-Party Auditor" },
+  { xp: 15000, title: "Supply Chain Sentinel" },
+  { xp: 15700, title: "Attack Surface Legend" },
 ] as const;
 
 export function rankFor(xp: number) {

@@ -1,0 +1,90 @@
+{
+  "slug": "did-they-fix-it",
+  "number": 59,
+  "title": "Did They Fix It?",
+  "tagline": "Closed ticket. Open problem?",
+  "world": "lanternfield",
+  "briefing": "It's the next morning. The web team has closed the ticket for the seat-map script: read `fix-ticket.txt`.\n\nA closed ticket isn't evidence. Check every page that loaded the script yesterday, one at a time, before you close the finding.",
+  "tools": [
+    "curl",
+    "subjs",
+    "whois"
+  ],
+  "startDay": 1,
+  "files": {
+    "fix-ticket.txt": "WEB-2291  Remove seatmapper.example script\nStatus:   Closed (fixed)\nComment:  Removed the seat-map <script> from the homepage template. Deployed\n          to www.lanternfield.example at 08:10.\n"
+  },
+  "par": 3,
+  "startWith": [
+    "www.lanternfield.example",
+    "tickets.lanternfield.example"
+  ],
+  "objectives": [
+    {
+      "id": "ticket",
+      "text": "Read the ticket",
+      "xp": 10,
+      "goal": {
+        "type": "read",
+        "file": "fix-ticket.txt"
+      },
+      "hint": "cat fix-ticket.txt",
+      "command": "cat fix-ticket.txt"
+    },
+    {
+      "id": "retest",
+      "text": "Retest both pages that loaded the script",
+      "xp": 40,
+      "goal": {
+        "type": "probe",
+        "hosts": [
+          "www.lanternfield.example",
+          "tickets.lanternfield.example"
+        ]
+      },
+      "hint": "echo https://www.lanternfield.example | subjs | grep seatmapper, then the same for tickets",
+      "command": "echo https://www.lanternfield.example | subjs | grep seatmapper"
+    },
+    {
+      "id": "calls",
+      "text": "Judge each page",
+      "xp": 50,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Which page did the ticket mention?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "www.lanternfield.example",
+      "verdict": "fine",
+      "after": "probe",
+      "xp": 30,
+      "why": "The homepage no longer loads anything from seatmapper.example. That part of the fix is real."
+    },
+    {
+      "host": "tickets.lanternfield.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 50,
+      "why": "The seat-selection page still loads https://static.seatmapper.example/widget/seatmap.js. The ticket only changed the homepage template. Reopen it: the finding isn't fixed until no page loads the script."
+    }
+  ],
+  "solution": [
+    "cat fix-ticket.txt",
+    "echo https://www.lanternfield.example | subjs | grep seatmapper",
+    "echo https://tickets.lanternfield.example | subjs | grep seatmapper"
+  ],
+  "debrief": "Half fixed. The homepage is clean; the seat-selection page, built from a different template, still loads the script from a domain anyone can buy.\n\nRetesting is part of the job. A finding is closed when the evidence says so, not when the ticket does.",
+  "learnMore": [
+    {
+      "label": "Workflows",
+      "href": "/workflows"
+    },
+    {
+      "label": "notify",
+      "href": "/tools/notify"
+    }
+  ]
+}

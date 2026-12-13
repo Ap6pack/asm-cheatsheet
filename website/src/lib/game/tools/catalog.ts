@@ -270,6 +270,14 @@ export const TOOL_CATALOG: ToolCard[] = [
     example: "whois fernhollow.example",
     why: "A shared favicon or certificate is a lead. The registration record says whether the domain is yours, a partner's, or a copy registered last week.",
   },
+  {
+    name: "subjs",
+    summary: "list the JavaScript files a page loads",
+    kind: "active",
+    noise: 1,
+    example: "echo https://www.lanternfield.example | subjs",
+    why: "Every script a page loads runs with the page's full power. Each third-party domain in that list is part of your attack surface, whoever owns it.",
+  },
   ...(
     [
       ["cat", "print files"],

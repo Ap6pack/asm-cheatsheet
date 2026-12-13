@@ -78,7 +78,7 @@ secrets, URLs web archives remember, further root domains it owns (such as an
 acquisition), cloud storage buckets and cloud-account inventories, nameservers that
 allow zone transfers, delegated names, mail-authentication records, TLS
 versions, published staff addresses, what an internet-wide scanner
-recorded (possibly out of date), who registered each domain (including lookalikes and partners' domains the organisation doesn't own), and which hosts a vendor runs. A world can also last several **days**: hosts appear,
+recorded (possibly out of date), who registered each domain (including lookalikes and partners' domains the organisation doesn't own, and lapsed domains nobody holds), which scripts each page loads, and which hosts a vendor runs. A world can also last several **days**: hosts appear,
 disappear and change on given days, and `sleep 1d` moves the learner to the
 next morning, running any cron jobs they installed. Worlds are played in their `order`.
 A **level** names the tools it allows, its objectives, the hosts the learner

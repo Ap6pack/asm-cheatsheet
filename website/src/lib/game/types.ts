@@ -122,6 +122,12 @@ export interface WorldHost {
   /** URLs that appear only inside the page's JavaScript: katana lists them with -jc. */
   jsLinks?: string[];
   /**
+   * JavaScript files the page loads (its <script src>), as subjs lists them.
+   * A relative `src` is on the host itself. `integrity` is the page's
+   * Subresource Integrity hash for the file, when it pins one.
+   */
+  scripts?: WorldScript[];
+  /**
    * A cloud storage bucket or container rather than a host under the root
    * domain. Its name is the provider's endpoint, such as
    * `acme-backups.s3.amazonaws.com`. cloud_enum finds it by keyword.
@@ -169,6 +175,8 @@ export interface WorldWhois {
   registrar: string;
   /** ISO date the domain was registered. */
   created: string;
+  /** ISO date the record last changed (a transfer, a new registrant). */
+  updated?: string;
   /** ISO date the registration runs out. */
   expires: string;
   /** Registrant organisation, or "REDACTED FOR PRIVACY". */
@@ -186,8 +194,16 @@ export interface WorldPerson {
   source: string;
 }
 
+/** One <script src> on a page. */
+export interface WorldScript {
+  src: string;
+  /** The integrity attribute, e.g. "sha384-…": the browser refuses the file if it changes. */
+  integrity?: string;
+}
+
 export interface WorldHostChange {
   day: number;
+  scripts?: WorldScript[];
   http?: WorldHttp;
   ports?: WorldPort[];
   findings?: WorldFinding[];
@@ -308,6 +324,11 @@ export interface GameWorld {
      * tools can see them, but the scope guard stops active scans.
      */
     registeredTo?: string;
+    /**
+     * Nobody holds the domain any more: its registration lapsed. whois finds
+     * no record, its names don't resolve, and anyone could register it.
+     */
+    lapsed?: boolean;
   }[];
   /** Registration records, as whois prints them, keyed by registered domain. */
   whois?: Record<string, WorldWhois>;

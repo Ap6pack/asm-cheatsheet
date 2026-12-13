@@ -115,6 +115,13 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "lost-and-found", title: "Lost and Found", icon: "🧳", xp: 25, description: "Report a forgotten campaign site and the data it left behind.", check: (c) => won(c, "lost-campaign") },
   { id: "signed-fingerprint", title: "Signed Fingerprint", icon: "🔏", xp: 25, description: "Find a forgotten domain by the organisation name in its certificate.", check: (c) => called(c, "mq", "finding", "fhtravel.example") },
   { id: "copycat-catcher", title: "Copycat Catcher", icon: "🕵️", xp: 50, description: "Beat the access broker in Copycat Season.", check: (c) => won(c, "copycat-season") },
+  // World 10: Lanternfield.
+  { id: "guest-list", title: "Guest List", icon: "📋", xp: 20, description: "List every third-party domain your pages load code from.", check: (c) => won(c, "guest-list") },
+  { id: "lapsed", title: "Nobody Home", icon: "🏚️", xp: 30, description: "Catch a script loaded from a domain anyone could register.", check: (c) => called(c, "static", "finding", "seatmapper.example") },
+  { id: "changed-hands", title: "Changed Hands", icon: "🏷️", xp: 30, description: "Spot a library whose domain was sold to someone new.", check: (c) => called(c, "cdn", "finding", "shimkit.example") },
+  { id: "card-guard", title: "Card Guard", icon: "💳", xp: 25, description: "Find the scripts on a payment page that nobody approved.", check: (c) => won(c, "checkout") },
+  { id: "retest", title: "Trust, Then Retest", icon: "🔁", xp: 25, description: "Reopen a fix that only fixed half the problem.", check: (c) => called(c, "tickets", "finding", "lanternfield.example") },
+  { id: "drop-catch", title: "Beat the Drop", icon: "⏱️", xp: 50, description: "Beat the drop-catcher and the skimmer in Drop Catch.", check: (c) => won(c, "drop-catch") },
 ];
 
 export function achievement(id: string): Achievement | undefined {

@@ -32,12 +32,18 @@ export function rootFor(world: GameWorld, name: string): string | undefined {
  */
 export function registeredTo(world: GameWorld, name: string): string | undefined {
   const root = rootFor(world, name);
-  return world.otherRoots?.find((r) => r.domain === root)?.registeredTo;
+  const r = world.otherRoots?.find((o) => o.domain === root);
+  return r?.registeredTo ?? (r?.lapsed ? "no one (its registration has lapsed)" : undefined);
 }
 
 /** The organisation doesn't run this host: a vendor does, or the domain is someone else's. */
 export function notOurs(world: GameWorld, host: WorldHost): string | undefined {
   return host.vendor ?? registeredTo(world, host.name);
+}
+
+/** The domain's registration has lapsed: anyone could register it. */
+export function isLapsed(world: GameWorld, domain: string): boolean {
+  return !!world.otherRoots?.find((r) => r.domain === domain)?.lapsed;
 }
 
 /** Apex records for one of the organisation's domains. */
