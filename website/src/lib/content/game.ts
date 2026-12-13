@@ -74,6 +74,8 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
       ownedRoots.push(domain);
       checkIps(c.obj(r.apex, `otherRoots[${i}].apex`).a, `otherRoots[${i}].apex.a`);
       if (r.registeredTo !== undefined) c.str(r, 'registeredTo', `otherRoots[${i}].`);
+      if (r.lapsed !== undefined && typeof r.lapsed !== 'boolean') c.fail(`otherRoots[${i}].lapsed must be true or false`);
+      if (r.lapsed && r.registeredTo !== undefined) c.fail(`otherRoots[${i}]: a lapsed domain isn't registered to anyone, so it can't have "registeredTo"`);
     });
   }
   if (w.whois !== undefined) {
@@ -84,7 +86,9 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
       c.str(r, 'registrar', `${where}.`);
       c.str(r, 'registrant', `${where}.`);
       c.str(r, 'country', `${where}.`);
-      for (const k of ['created', 'expires']) {
+      const lapsed = (w.otherRoots as Obj[] | undefined)?.find((o) => o.domain === domain)?.lapsed;
+      if (lapsed) c.fail(`${where}: "${domain}" has lapsed, so whois has no record for it`);
+      for (const k of ['created', 'expires', ...(r.updated !== undefined ? ['updated'] : [])]) {
         if (!/^\d{4}-\d{2}-\d{2}/.test(c.str(r, k, `${where}.`)) || Number.isNaN(Date.parse(r[k] as string))) c.fail(`${where}.${k} must be an ISO date`);
       }
       if (r.ns !== undefined) c.strArr(r, 'ns', `${where}.`);
@@ -184,6 +188,18 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
         c.fail(`${name}.http.favicon must be a signed 32-bit integer (an mmh3 hash)`);
       }
     }
+    const checkScripts = (list: unknown, where: string) => {
+      if (list === undefined) return;
+      if (!Array.isArray(list)) return c.fail(`${where} must be a list`);
+      list.forEach((raw, j) => {
+        const sc = c.obj(raw, `${where}[${j}]`);
+        const src = c.str(sc, 'src', `${where}[${j}].`);
+        if (!/^(https?:\/\/|\/)/.test(src)) c.fail(`${where}[${j}].src must be an http(s) URL or a path starting "/"`);
+        if (sc.integrity !== undefined && !/^sha(256|384|512)-[A-Za-z0-9+/=]+$/.test(c.str(sc, 'integrity', `${where}[${j}].`))) c.fail(`${where}[${j}].integrity must look like "sha384-<base64>"`);
+      });
+      if (!h.http) c.fail(`${name} has scripts but no http service`);
+    };
+    checkScripts(h.scripts, `${name}.scripts`);
     for (const key of ['links', 'jsLinks']) {
       if (h[key] === undefined) continue;
       for (const url of c.strArr(h, key, `${name}.`)) {
@@ -217,11 +233,14 @@ export function validateWorld(data: unknown, source: string, expectedId?: string
         const t = c.obj(raw, `${name}.timeline[${j}]`);
         const day = c.num(t, 'day', `${name}.timeline[${j}].`);
         if (!Number.isInteger(day) || day < 1 || day > ((w.days as number) ?? 0)) c.fail(`${name}.timeline[${j}].day must be a day within the world's "days"`);
-        const extra = Object.keys(t).filter((k) => !['day', 'http', 'ports', 'findings', 'paths'].includes(k));
-        if (extra.length) c.fail(`${name}.timeline[${j}] can only change http, ports, findings or paths (not ${extra.join(', ')})`);
+        const extra = Object.keys(t).filter((k) => !['day', 'http', 'ports', 'findings', 'paths', 'scripts'].includes(k));
+        if (extra.length) c.fail(`${name}.timeline[${j}] can only change http, ports, findings, paths or scripts (not ${extra.join(', ')})`);
+        checkScripts(t.scripts, `${name}.timeline[${j}].scripts`);
       });
     }
     if (h.takeover !== undefined && (!dns.cname || typeof h.takeover !== 'string')) c.fail(`${name}.takeover needs a CNAME (it names the service the dangling CNAME points at)`);
+    const lapsedRoot = (w.otherRoots as Obj[] | undefined)?.find((o) => o.lapsed && (name === o.domain || name.endsWith(`.${o.domain}`)));
+    if (lapsedRoot && !dns.nxdomain) c.fail(`${name} is under ${lapsedRoot.domain}, which has lapsed, so its DNS must be nxdomain`);
     if (dns.cname && !h.vendor) c.fail(`${name}: a host that CNAMEs to a third party needs "vendor" (the scope guard uses it)`);
   });
   if (w.people !== undefined) {
@@ -333,7 +352,7 @@ export function validateLevel(
     }
     if (g.type === 'whois') {
       c.strArr(g, 'domains', `${where}goal.`).forEach((d) => {
-        if (!world.whois?.[d]) c.fail(`${where}goal: the world has no whois record for "${d}"`);
+        if (!world.whois?.[d] && !world.otherRoots?.some((r) => r.domain === d && r.lapsed)) c.fail(`${where}goal: the world has no whois record for "${d}", and it hasn't lapsed`);
       });
     }
     if (g.type === 'secret') {
@@ -383,7 +402,8 @@ export function validateLevel(
     host(c.str(k, 'host', where), `calls[${i}]`);
     if (k.verdict !== 'finding' && k.verdict !== 'fine') c.fail(`${where}verdict must be "finding" or "fine"`);
     if (!['discover', 'probe', 'resolve', 'scan', 'vuln', 'fetch', 'secret', 'tls', 'index', 'whois'].includes(k.after as string)) c.fail(`${where}after is invalid`);
-    if (k.after === 'whois' && !Object.keys(world.whois ?? {}).some((d) => k.host === d || (k.host as string).endsWith(`.${d}`))) {
+    const lookups = [...Object.keys(world.whois ?? {}), ...(world.otherRoots ?? []).filter((r) => r.lapsed).map((r) => r.domain)];
+    if (k.after === 'whois' && !lookups.some((d) => k.host === d || (k.host as string).endsWith(`.${d}`))) {
       c.fail(`${where}after "whois": the world has no whois record for the domain "${k.host}" sits under`);
     }
     c.str(k, 'why', where);

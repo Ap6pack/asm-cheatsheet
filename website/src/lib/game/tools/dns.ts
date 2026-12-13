@@ -1,6 +1,6 @@
 import { writeFileLines } from "../shell/fs";
 import { err, fail, info, type CommandHandler, type GameEvent, type OutputLine } from "../shell/types";
-import { findHost, formatDigWhen, isUnderRoot, normaliseHostInput, ptrLookup, resolve, stableBetween, scopeText, roots, rootFor, apexFor, zoneRecords } from "../world";
+import { findHost, formatDigWhen, isUnderRoot, normaliseHostInput, ptrLookup, resolve, stableBetween, scopeText, roots, rootFor, apexFor, isLapsed, zoneRecords } from "../world";
 import type { GameWorld, WorldHost } from "../types";
 import { flagString, parseGoFlags, readTargets } from "./args";
 
@@ -137,7 +137,10 @@ export const dig: CommandHandler = (args, ctx) => {
     return { stdout: (referral ? authority : answers).map((l) => l.split("\t").at(-1)!), stderr, exitCode: 0 };
   }
   const zone = rootFor(world, fqdn) ?? rootFor(world, dmarcRoot ?? "") ?? world.rootDomain;
-  const soa = `${zone}.\t900\tIN\tSOA\t${apexFor(world, zone).ns?.[0] ?? `ns1.${zone}`}. hostmaster.${zone}. 2026120701 7200 900 1209600 900`;
+  // A lapsed domain has no zone of its own: the answer comes from its parent, the TLD.
+  const soa = isLapsed(world, zone)
+    ? `${zone.split(".").slice(-1)[0]}.\t86400\tIN\tSOA\ta.iana-servers.net. nstld.iana.org. 2027041200 1800 900 604800 86400`
+    : `${zone}.\t900\tIN\tSOA\t${apexFor(world, zone).ns?.[0] ?? `ns1.${zone}`}. hostmaster.${zone}. 2026120701 7200 900 1209600 900`;
   if (answers.length === 0 && authority.length === 0 && status !== "SERVFAIL") authority.push(soa);
   if (answerOnly) return { stdout: answers, stderr, exitCode: 0 };
   const serverLine = parent?.host ? `${parent.host.dns.a?.[0]}#53(${parent.host.name}) (UDP)` : "127.0.0.53#53(127.0.0.53) (UDP)";

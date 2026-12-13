@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 import { callAvailable, isShadow, type LevelRun } from "@/lib/game/level";
 import type { GameLevel, GameWorld, LevelCall } from "@/lib/game/types";
-import { DEPRECATED_PROTOCOLS, findHost, registeredTo, resolve, rootFor, tlsProtocols } from "@/lib/game/world";
+import { DEPRECATED_PROTOCOLS, findHost, isLapsed, registeredTo, resolve, rootFor, tlsProtocols } from "@/lib/game/world";
 
 const SEVERITY_CLASS: Record<string, string> = {
   critical: "bg-red-600 text-white",
@@ -72,6 +72,11 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
   const registration = root ? world.whois?.[root] : undefined;
   const checkedWhois = !!root && run.whois.includes(root);
   const someoneElses = registeredTo(world, host);
+  const lapsed = !!root && isLapsed(world, root);
+  // Scripts the page loads from other domains, once the page has been fetched.
+  const thirdPartyScripts = probed
+    ? [...new Set((h.scripts ?? []).filter((sc) => !sc.src.startsWith("/")).map((sc) => sc.src.replace(/^https?:\/\/([^/]+).*$/, "$1")))]
+    : [];
 
   const actions = [
     { tool: "httpx", label: "Probe with httpx", cmd: `httpx -u ${host} -sc -title -td${h.http?.port && resolved ? ` -ports ${h.http.port}` : ""}`, done: probed },
@@ -79,7 +84,7 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
     ...(h.dns.a?.[0] && !h.internal && !h.vendor
       ? [{ tool: "shodan", label: "Look up in Shodan", cmd: `shodan host ${h.dns.a[0]}`, done: run.indexed.includes(host) }]
       : []),
-    ...(registration ? [{ tool: "whois", label: "Check who registered it", cmd: `whois ${root}`, done: checkedWhois }] : []),
+    ...(registration || lapsed ? [{ tool: "whois", label: "Check who registered it", cmd: `whois ${root}`, done: checkedWhois }] : []),
     { tool: "nmap", label: "Scan ports", cmd: `nmap -sV ${host}`, done: scanned },
     { tool: "nuclei", label: "Scan with nuclei", cmd: `nuclei -u ${host} -s critical,high,medium`, done: nucleiIds.length > 0 },
     { tool: "tlsx", label: "Check certificate", cmd: `tlsx -u ${host} -san -expired -self-signed -mismatched`, done: tlsIssues !== undefined },
@@ -137,6 +142,24 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
             <dt className="inline text-[var(--muted-foreground)]">DNS: </dt>
             <dd className="inline break-all font-mono">
               {dns.nxdomain ? "NXDOMAIN (doesn't resolve)" : dns.servfail ? "SERVFAIL (the delegated zone doesn't answer)" : dns.cname ? `CNAME ${dns.cname}` : dns.addresses.join(", ")}
+            </dd>
+          </div>
+        )}
+        {checkedWhois && lapsed && (
+          <div>
+            <dt className="inline text-[var(--muted-foreground)]">Registered to: </dt>
+            <dd className="inline text-rose-600 dark:text-rose-400">nobody: the registration has lapsed, so anyone can buy it</dd>
+          </div>
+        )}
+        {thirdPartyScripts.length > 0 && (
+          <div>
+            <dt className="inline text-[var(--muted-foreground)]">Loads scripts from: </dt>
+            <dd className="inline font-mono text-[11px]">
+              {thirdPartyScripts.map((d, i) => (
+                <span key={d}>
+                  <span className="whitespace-nowrap">{d}{i < thirdPartyScripts.length - 1 ? "," : ""}</span>{" "}
+                </span>
+              ))}
             </dd>
           </div>
         )}

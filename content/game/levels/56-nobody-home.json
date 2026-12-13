@@ -1,0 +1,101 @@
+{
+  "slug": "nobody-home",
+  "number": 56,
+  "title": "Nobody Home",
+  "tagline": "The seat-map company went bust. Its domain is still on every page.",
+  "world": "lanternfield",
+  "briefing": "`vendors.txt` was last reviewed in 2023. Since then, at least one supplier may have closed down.\n\nIf the domain a script comes from isn't registered to anyone, **anyone can register it** and serve their own code to every visitor of every page that still loads it. Check who holds each script domain with `whois`, and whether its name still resolves with `dig`.",
+  "tools": [
+    "dig",
+    "whois",
+    "curl",
+    "subjs"
+  ],
+  "par": 4,
+  "startWith": [
+    "static.seatmapper.example",
+    "tags.trackwell.example"
+  ],
+  "objectives": [
+    {
+      "id": "vendors",
+      "text": "Read the supplier list",
+      "xp": 10,
+      "goal": {
+        "type": "read",
+        "file": "vendors.txt"
+      },
+      "hint": "cat vendors.txt",
+      "command": "cat vendors.txt"
+    },
+    {
+      "id": "whois",
+      "text": "Check who holds the seat-map and analytics domains",
+      "xp": 30,
+      "goal": {
+        "type": "whois",
+        "domains": [
+          "seatmapper.example",
+          "trackwell.example"
+        ]
+      },
+      "hint": "whois seatmapper.example",
+      "command": "whois seatmapper.example"
+    },
+    {
+      "id": "dig",
+      "text": "Check whether the seat-map script's host still resolves",
+      "xp": 20,
+      "goal": {
+        "type": "resolve",
+        "hosts": [
+          "static.seatmapper.example"
+        ]
+      },
+      "hint": "dig static.seatmapper.example",
+      "command": "dig static.seatmapper.example"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both script hosts",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Who could serve that file tomorrow?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "static.seatmapper.example",
+      "verdict": "finding",
+      "after": "whois",
+      "xp": 50,
+      "why": "seatmapper.example isn't registered to anyone: whois has no record and the name doesn't resolve. Anyone can register it for the price of a domain, and their JavaScript would run on Lanternfield's homepage and seat-selection page for every visitor. Remove the script tag today."
+    },
+    {
+      "host": "tags.trackwell.example",
+      "verdict": "fine",
+      "after": "whois",
+      "xp": 30,
+      "why": "Registered to Trackwell Analytics Inc since 2011, the company in vendors.txt with a contract to 2028. Still a third party running code on your pages, but a known one, under contract."
+    }
+  ],
+  "solution": [
+    "cat vendors.txt",
+    "whois seatmapper.example",
+    "whois trackwell.example",
+    "dig static.seatmapper.example"
+  ],
+  "debrief": "The seat-map widget stopped working when its company closed. Nobody noticed, because a script that fails to load fails quietly. The tag stayed on two pages, pointing at a domain anyone can now buy.\n\nCheck script domains as you'd check your own: does it resolve, who holds it, and when does it expire?",
+  "learnMore": [
+    {
+      "label": "dnsx",
+      "href": "/tools/dnsx"
+    },
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    }
+  ]
+}

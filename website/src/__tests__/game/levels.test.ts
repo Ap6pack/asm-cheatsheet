@@ -38,7 +38,7 @@ function play(level: GameLevel, commands: string[], answerCalls = true) {
 describe('Shadow Hunt content', () => {
   it('loads every world and level', () => {
     expect(worlds.map((w) => w.id)).toContain('bramblebean');
-    expect(levels).toHaveLength(54);
+    expect(levels).toHaveLength(60);
   });
 
   for (const level of levels) {

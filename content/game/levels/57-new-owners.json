@@ -1,0 +1,99 @@
+{
+  "slug": "new-owners",
+  "number": 57,
+  "title": "New Owners",
+  "tagline": "Same domain, same file name. Different company.",
+  "world": "lanternfield",
+  "briefing": "`vendors.txt` says shimkit is an open-source project. Look at who holds `shimkit.example` now, and when its record last changed.\n\nThen read the file itself: `curl` the script Lanternfield's pages load from it. Compare it with how Lanternfield loads its other open-source library, from libhub, and look at what the page pins: `curl -s https://www.lanternfield.example | grep integrity`.",
+  "tools": [
+    "whois",
+    "curl",
+    "subjs"
+  ],
+  "par": 4,
+  "startWith": [
+    "cdn.shimkit.example",
+    "cdn.libhub.example"
+  ],
+  "objectives": [
+    {
+      "id": "whois",
+      "text": "Check who holds shimkit.example now",
+      "xp": 20,
+      "goal": {
+        "type": "whois",
+        "domains": [
+          "shimkit.example"
+        ]
+      },
+      "hint": "whois shimkit.example",
+      "command": "whois shimkit.example"
+    },
+    {
+      "id": "read",
+      "text": "Read the shimkit script your pages load",
+      "xp": 30,
+      "goal": {
+        "type": "fetch",
+        "host": "cdn.shimkit.example",
+        "path": "/v3/shim.min.js"
+      },
+      "hint": "curl -s https://cdn.shimkit.example/v3/shim.min.js",
+      "command": "curl -s https://cdn.shimkit.example/v3/shim.min.js"
+    },
+    {
+      "id": "lib",
+      "text": "Fetch the libhub file too",
+      "xp": 20,
+      "goal": {
+        "type": "fetch",
+        "host": "cdn.libhub.example",
+        "path": "/npm/swiper@11.1.4/swiper-bundle.min.js"
+      },
+      "hint": "curl -s https://www.lanternfield.example | grep integrity, then fetch the file it pins",
+      "command": "curl -s https://cdn.libhub.example/npm/swiper@11.1.4/swiper-bundle.min.js"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both",
+      "xp": 30,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "What does the shimkit file do on phones? What stops libhub's file from changing?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "cdn.shimkit.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 50,
+      "why": "shimkit.example changed hands in January 2027: it now belongs to Brightwave Network Ltd, not the open-source project. The file still polyfills Array.at, but on phones it now waits 2.4 seconds, sets a cookie so it fires once a day, and loads a second script from a base64-hidden domain. That's the pattern of the 2024 polyfill.io attack. Remove it everywhere."
+    },
+    {
+      "host": "cdn.libhub.example",
+      "verdict": "fine",
+      "after": "fetch",
+      "xp": 30,
+      "why": "An exact version (swiper@11.1.4) with a Subresource Integrity hash in the page. If libhub ever served a different file at that URL, browsers would refuse to run it. Third-party code, but pinned."
+    }
+  ],
+  "solution": [
+    "whois shimkit.example",
+    "curl -s https://cdn.shimkit.example/v3/shim.min.js",
+    "curl -s https://www.lanternfield.example | grep integrity",
+    "curl -s https://cdn.libhub.example/npm/swiper@11.1.4/swiper-bundle.min.js"
+  ],
+  "debrief": "The shimkit file kept its name, its version comment and its real polyfill. It only misbehaves on phones, once a day, after a delay: built to survive a quick look from a desktop browser.\n\nIn June 2024, the polyfill.io domain, sold to a new owner earlier that year, did much the same, sending some mobile visitors to scam sites from more than 100,000 websites that loaded its script. Subresource Integrity would have blocked a changed file, and self-hosting would have removed the dependency altogether.",
+  "learnMore": [
+    {
+      "label": "Integrating threat intel",
+      "href": "/guides/integrating_threat_intel"
+    },
+    {
+      "label": "Triage lab: forty findings",
+      "href": "/labs/triage-prioritize-findings"
+    }
+  ]
+}

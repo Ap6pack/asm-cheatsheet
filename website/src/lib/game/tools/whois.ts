@@ -1,5 +1,5 @@
 import { fail, info, type CommandHandler } from "../shell/types";
-import { apexFor, normaliseHostInput, rootFor, scopeText, stableBetween } from "../world";
+import { apexFor, isLapsed, normaliseHostInput, rootFor, scopeText, stableBetween } from "../world";
 
 /**
  * World 9's tool: whois, which asks the domain registry who registered a
@@ -16,6 +16,11 @@ export const whois: CommandHandler = (args, ctx) => {
   const name = normaliseHostInput(target);
   const root = rootFor(world, name);
   const record = world.whois?.[name];
+  // A lapsed domain has no record either, but finding that out is the point.
+  if (!record && isLapsed(world, name)) {
+    ctx.events.push({ type: "whois", domain: name });
+    return { stdout: [`No match for "${name.toUpperCase()}".`, `>>> Last update of whois database: ${ctx.now.toISOString().slice(0, 19)}Z <<<`], stderr: [], exitCode: 1 };
+  }
   if (!record) {
     const hint = root && root !== name
       ? info(`sim: whois looks up registered domains, not hostnames. Try whois ${root}`)
@@ -31,6 +36,7 @@ export const whois: CommandHandler = (args, ctx) => {
       `   Domain Name: ${name.toUpperCase()}`,
       `   Registry Domain ID: ${stableBetween(name, 1_000_000_000, 2_999_999_999)}_DOMAIN_EXAMPLE-VRSN`,
       `   Registrar WHOIS Server: whois.${registrarSlug}.example`,
+      ...(record.updated ? [`   Updated Date: ${stamp(record.updated)}`] : []),
       `   Creation Date: ${created}`,
       `   Registry Expiry Date: ${stamp(record.expires)}`,
       `   Registrar: ${record.registrar}`,

@@ -1,0 +1,116 @@
+{
+  "slug": "drop-catch",
+  "number": 60,
+  "title": "Drop Catch",
+  "tagline": "Expired domains get bought within hours. So do checkout pages.",
+  "world": "lanternfield",
+  "briefing": "A drop-catching service has seatmapper.example on its list, and shimkit's new owners are about to push a card skimmer. Whoever registers the seat-map domain first serves code on Lanternfield's pages; whatever shimkit serves next runs on the checkout.\n\nFind each risk, prove it, and report it before they move. Every command you run gives them a move.",
+  "tools": [
+    "curl",
+    "subjs",
+    "whois",
+    "dig"
+  ],
+  "par": 3,
+  "objectives": [
+    {
+      "id": "scripts",
+      "text": "List the scripts on all three sites",
+      "xp": 20,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "static.seatmapper.example",
+          "cdn.shimkit.example"
+        ],
+        "via": "crawl"
+      },
+      "hint": "cat urls.txt | subjs",
+      "command": "cat urls.txt | subjs"
+    },
+    {
+      "id": "proof",
+      "text": "Prove both script domains are a risk",
+      "xp": 20,
+      "goal": {
+        "type": "whois",
+        "domains": [
+          "seatmapper.example"
+        ]
+      },
+      "hint": "whois seatmapper.example",
+      "command": "whois seatmapper.example"
+    },
+    {
+      "id": "calls",
+      "text": "Report each one before they move",
+      "xp": 80,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Make each call as soon as its button appears."
+    }
+  ],
+  "calls": [
+    {
+      "host": "pay.lanternfield.example",
+      "verdict": "finding",
+      "after": "probe",
+      "xp": 40,
+      "why": "Unapproved third-party scripts on the checkout."
+    },
+    {
+      "host": "static.seatmapper.example",
+      "verdict": "finding",
+      "after": "whois",
+      "xp": 40,
+      "why": "seatmapper.example has lapsed: anyone can register it."
+    },
+    {
+      "host": "cdn.shimkit.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 40,
+      "why": "shimkit changed hands and now injects code on phones."
+    }
+  ],
+  "race": {
+    "steps": [
+      {
+        "at": 1,
+        "text": "Drop-catcher queues seatmapper.example for registration"
+      },
+      {
+        "at": 3,
+        "text": "seatmapper.example registered by an unknown buyer…",
+        "exploits": "static.seatmapper.example"
+      },
+      {
+        "at": 4,
+        "text": "shimkit's new owners push a card skimmer to v3/shim.min.js…",
+        "exploits": "cdn.shimkit.example"
+      },
+      {
+        "at": 5,
+        "text": "Skimmer starts reading checkout card forms…",
+        "exploits": "pay.lanternfield.example"
+      }
+    ]
+  },
+  "solution": [
+    "cat urls.txt | subjs",
+    "whois seatmapper.example",
+    "curl -s https://cdn.shimkit.example/v3/shim.min.js"
+  ],
+  "debrief": "Three reports in three commands: the lapsed domain before anyone bought it, the changed library before its skimmer shipped, and the checkout before it went live.\n\nYour attack surface includes every domain your pages trust. You can't scan them, but you can inventory them, watch who holds them, pin what you load, and retest when someone says it's fixed.\n\nTen worlds done.",
+  "learnMore": [
+    {
+      "label": "Building your own ASM stack",
+      "href": "/guides/building_your_own_asm_stack"
+    },
+    {
+      "label": "Labs",
+      "href": "/labs"
+    }
+  ]
+}

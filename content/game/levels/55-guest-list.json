@@ -1,0 +1,73 @@
+{
+  "slug": "guest-list",
+  "number": 55,
+  "title": "Guest List",
+  "tagline": "Every script on your page is a guest with the keys to the house.",
+  "world": "lanternfield",
+  "briefing": "Lanternfield Tickets (fictional) sells seats for theatres, comedy clubs and gigs. Its pages load JavaScript from other companies' domains, and every one of those scripts runs with the same power as Lanternfield's own code: it can read the page, change it, and see what customers type.\n\n`subjs` fetches pages and prints every JavaScript file they load. Feed it `urls.txt`, then cut the list down to the **other** domains: those are part of Lanternfield's attack surface too, even though Lanternfield doesn't own them.",
+  "tools": [
+    "httpx",
+    "curl",
+    "subjs"
+  ],
+  "unlocks": [
+    "subjs"
+  ],
+  "par": 2,
+  "objectives": [
+    {
+      "id": "list",
+      "text": "List every script the three sites load",
+      "xp": 30,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "cdn.shimkit.example",
+          "static.seatmapper.example",
+          "tags.trackwell.example",
+          "cdn.libhub.example",
+          "js.paystream.example"
+        ],
+        "via": "crawl"
+      },
+      "hint": "cat urls.txt | subjs",
+      "command": "cat urls.txt | subjs"
+    },
+    {
+      "id": "hosts",
+      "text": "Save the third-party script hosts to script-hosts.txt",
+      "xp": 40,
+      "goal": {
+        "type": "file",
+        "name": "script-hosts.txt",
+        "contains": [
+          "cdn.libhub.example",
+          "cdn.shimkit.example",
+          "js.paystream.example",
+          "static.seatmapper.example",
+          "tags.trackwell.example"
+        ],
+        "excludes": [
+          "lanternfield.example"
+        ]
+      },
+      "hint": "cut -d/ -f3 takes the host out of a URL. Drop Lanternfield's own and sort -u.",
+      "command": "cat urls.txt | subjs | cut -d/ -f3 | grep -v lanternfield.example | sort -u > script-hosts.txt"
+    }
+  ],
+  "solution": [
+    "cat urls.txt | subjs",
+    "cat urls.txt | subjs | cut -d/ -f3 | grep -v lanternfield.example | sort -u > script-hosts.txt"
+  ],
+  "debrief": "Five other companies' domains run code on Lanternfield's pages, including the checkout. None of them are in the asset register, because Lanternfield doesn't own them. Every one of them can change what Lanternfield's customers see and steal what they type.\n\nThis is the part of the attack surface you can't scan but can still inventory: who you load code from.",
+  "learnMore": [
+    {
+      "label": "katana",
+      "href": "/tools/katana"
+    },
+    {
+      "label": "httpx",
+      "href": "/tools/httpx"
+    }
+  ]
+}
