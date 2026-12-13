@@ -1,5 +1,7 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { syncedPersist } from "./synced-persist";
+import { advance, validSteps } from "./steps";
+import { gradeQuiz } from "../quiz";
 import { track } from "@/lib/utils/track";
 
 interface WorkflowProgress {
@@ -23,9 +25,6 @@ export interface QuizResult {
   passedAt?: string;
   lastAttemptAt: string;
 }
-
-/** Minimum percentage score required to pass a module quiz. */
-export const QUIZ_PASS_THRESHOLD = 70;
 
 interface ProgressState {
   // Learning module progress
@@ -68,7 +67,8 @@ interface ProgressState {
   recordQuizAttempt: (
     moduleId: string,
     score: number,
-    totalQuestions: number
+    totalQuestions: number,
+    passingScore?: number
   ) => void;
   isQuizPassed: (moduleId: string) => boolean;
 
@@ -96,7 +96,7 @@ const initialState = {
 };
 
 export const useProgressStore = create<ProgressState>()(
-  persist(
+  syncedPersist<ProgressState>(
     (set, get) => ({
       ...initialState,
 
@@ -163,23 +163,17 @@ export const useProgressStore = create<ProgressState>()(
           const existing = state.workflowProgress[workflowId];
           if (!existing) return state;
 
-          const completedSteps = existing.completedSteps.includes(step)
-            ? existing.completedSteps
-            : [...existing.completedSteps, step];
-
-          const isNowComplete =
-            totalSteps !== undefined &&
-            totalSteps > 0 &&
-            completedSteps.length >= totalSteps;
+          if (!Number.isInteger(step) || step < 0 || step >= (totalSteps ?? Infinity)) return state;
+          const result = advance(existing.completedSteps, step, totalSteps, existing.completedAt);
 
           return {
             workflowProgress: {
               ...state.workflowProgress,
               [workflowId]: {
                 ...existing,
-                currentStep: step,
-                completedSteps,
-                completedAt: existing.completedAt ?? (isNowComplete ? new Date().toISOString() : undefined),
+                currentStep: result.next,
+                completedSteps: result.done,
+                completedAt: result.completedAt,
               },
             },
           };
@@ -190,7 +184,7 @@ export const useProgressStore = create<ProgressState>()(
         const { workflowProgress } = get();
         const progress = workflowProgress[workflowId];
         if (!progress) return false;
-        return totalSteps > 0 && progress.completedSteps.length >= totalSteps;
+        return totalSteps > 0 && validSteps(progress.completedSteps, totalSteps).length === totalSteps;
       },
 
       startScenario: (scenarioId: string) => {
@@ -218,23 +212,17 @@ export const useProgressStore = create<ProgressState>()(
           const existing = state.scenarioProgress[scenarioId];
           if (!existing) return state;
 
-          const completedPhases = existing.completedPhases.includes(phase)
-            ? existing.completedPhases
-            : [...existing.completedPhases, phase];
-
-          const isNowComplete =
-            totalPhases !== undefined &&
-            totalPhases > 0 &&
-            completedPhases.length >= totalPhases;
+          if (!Number.isInteger(phase) || phase < 0 || phase >= (totalPhases ?? Infinity)) return state;
+          const result = advance(existing.completedPhases, phase, totalPhases, existing.completedAt);
 
           return {
             scenarioProgress: {
               ...state.scenarioProgress,
               [scenarioId]: {
                 ...existing,
-                currentPhase: phase,
-                completedPhases,
-                completedAt: existing.completedAt ?? (isNowComplete ? new Date().toISOString() : undefined),
+                currentPhase: result.next,
+                completedPhases: result.done,
+                completedAt: result.completedAt,
               },
             },
           };
@@ -244,20 +232,16 @@ export const useProgressStore = create<ProgressState>()(
       recordQuizAttempt: (
         moduleId: string,
         score: number,
-        totalQuestions: number
+        totalQuestions: number,
+        passingScore?: number
       ) => {
-        track("Quiz Submitted", {
-          module: moduleId,
-          passed:
-            totalQuestions > 0 &&
-            (score / totalQuestions) * 100 >= QUIZ_PASS_THRESHOLD,
-        });
+        const { passed } = gradeQuiz(score, totalQuestions, passingScore);
+        track("Quiz Submitted", { module: moduleId, passed });
         set((state) => {
           const existing = state.quizResults[moduleId];
           const now = new Date().toISOString();
           const percentage =
             totalQuestions > 0 ? (score / totalQuestions) * 100 : 0;
-          const passed = percentage >= QUIZ_PASS_THRESHOLD;
 
           // Keep the best attempt as a score/total pair, compared by
           // percentage. A quiz can gain questions between attempts; taking
@@ -297,9 +281,9 @@ export const useProgressStore = create<ProgressState>()(
       markLabComplete: (slug: string) => {
         // Counted once per browser: replays of a solved lab are not new
         // completions.
-        if (!get().labProgress[slug]) track("Lab Completed", { lab: slug });
         set((state) => {
           if (state.labProgress[slug]) return state;
+          track("Lab Completed", { lab: slug });
           return {
             labProgress: {
               ...state.labProgress,
@@ -349,6 +333,20 @@ export const useProgressStore = create<ProgressState>()(
     }),
     {
       name: "asm-progress",
+      version: 1,
+      migrate: (saved, version) => {
+        if (version !== 0) throw new Error("Unsupported progress version");
+        // v0 saved the index just completed. v1 resumes on the next one.
+        // The runner clamps to the current content length on display.
+        const data = saved as ProgressState;
+        for (const wf of Object.values(data.workflowProgress ?? {})) {
+          if (!wf.completedAt && wf.completedSteps.includes(wf.currentStep)) wf.currentStep++;
+        }
+        for (const sc of Object.values(data.scenarioProgress ?? {})) {
+          if (!sc.completedAt && sc.completedPhases.includes(sc.currentPhase)) sc.currentPhase++;
+        }
+        return data;
+      },
     }
   )
 );

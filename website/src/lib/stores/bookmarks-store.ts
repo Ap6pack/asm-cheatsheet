@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { syncedPersist } from "./synced-persist";
 
 export interface Bookmark {
   id: string;
@@ -20,7 +20,7 @@ interface BookmarksState {
 }
 
 export const useBookmarksStore = create<BookmarksState>()(
-  persist(
+  syncedPersist<BookmarksState>(
     (set, get) => ({
       bookmarks: [],
 

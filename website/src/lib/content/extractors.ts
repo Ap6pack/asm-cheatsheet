@@ -1,4 +1,5 @@
 import * as path from 'path';
+import { reviewStatus } from './review';
 import * as fs from 'fs';
 import type { RootContent } from 'mdast';
 import { parseMarkdownString } from './parser';
@@ -1657,8 +1658,14 @@ export function extractReferencePages(): ReferencePage[] {
       );
     }
 
+    try {
+      reviewStatus(raw.reviewed);
+    } catch (error) {
+      throw new Error(`Invalid review date for "${slug}". ${(error as Error).message}`);
+    }
     pages.push({
       slug,
+      reviewed: raw.reviewed as string | undefined,
       file: raw.file as string,
       title: raw.title as string,
       description: raw.description as string,

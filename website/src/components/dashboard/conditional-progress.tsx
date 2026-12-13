@@ -4,17 +4,9 @@ import { useProgressStore, useBookmarksStore, useHydration } from "@/lib/stores"
 import { ProgressOverview } from "./progress-overview";
 import { BookmarksList } from "./bookmarks-list";
 
-interface ConditionalProgressProps {
-  totalModules: number;
-  totalWorkflows: number;
-  totalScenarios: number;
-}
+import type { ProgressCatalog } from "@/lib/stores/steps";
 
-export function ConditionalProgress({
-  totalModules,
-  totalWorkflows,
-  totalScenarios,
-}: ConditionalProgressProps) {
+export function ConditionalProgress({ catalog }: { catalog: ProgressCatalog }) {
   const hydrated = useHydration();
   const { moduleStarted, workflowProgress, scenarioProgress } =
     useProgressStore();
@@ -35,9 +27,7 @@ export function ConditionalProgress({
       <h2 className="text-xl font-semibold">Your Progress</h2>
       {hasProgress && (
         <ProgressOverview
-          totalModules={totalModules}
-          totalWorkflows={totalWorkflows}
-          totalScenarios={totalScenarios}
+          catalog={catalog}
         />
       )}
       {hasBookmarks && <BookmarksList />}

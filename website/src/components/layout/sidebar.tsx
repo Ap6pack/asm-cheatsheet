@@ -73,6 +73,20 @@ export function Sidebar({
   onToggleCollapse,
 }: SidebarProps) {
   const pathname = usePathname();
+  const closeButton = React.useRef<HTMLButtonElement>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    // The header becomes inert when the drawer opens. Focus after the
+    // visibility change and return to the trigger once it is interactive.
+    const frame = requestAnimationFrame(() => closeButton.current?.focus());
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    desktop.addEventListener("change", onClose);
+    return () => {
+      desktop.removeEventListener("change", onClose);
+      cancelAnimationFrame(frame);
+      document.getElementById("menu-toggle")?.focus();
+    };
+  }, [open, onClose]);
 
   return (
     <>
@@ -86,9 +100,14 @@ export function Sidebar({
 
       {/* Sidebar */}
       <aside
+        onKeyDown={(e) => {
+          if (open && e.key === "Escape") onClose();
+        }}
+        id="site-menu"
+        aria-label="Site navigation"
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[var(--border)] bg-[var(--background)] transition-all duration-300 lg:top-14 lg:z-30",
-          open ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[var(--border)] bg-[var(--background)] motion-safe:transition-transform duration-300 lg:top-14 lg:z-30",
+          open ? "translate-x-0" : "invisible -translate-x-full lg:visible lg:translate-x-0",
           collapsed ? "lg:w-16" : "lg:w-56",
           "w-64"
         )}
@@ -99,7 +118,7 @@ export function Sidebar({
             <Shield className="h-5 w-5 text-[var(--primary)]" />
             <span className="font-bold">ASM Cheatsheet</span>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close menu">
+          <Button ref={closeButton} variant="ghost" size="icon" onClick={onClose} aria-label="Close menu">
             <X className="h-5 w-5" />
           </Button>
         </div>
@@ -128,6 +147,8 @@ export function Sidebar({
                     <Link
                       key={item.href}
                       href={item.href}
+                      aria-current={isActive ? "page" : undefined}
+                      aria-label={item.label}
                       onClick={onClose}
                       className={cn(
                         "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",

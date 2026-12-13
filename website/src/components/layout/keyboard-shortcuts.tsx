@@ -37,7 +37,7 @@ export function KeyboardShortcuts() {
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
-      if (e.key === "?" && !e.shiftKey) {
+      if (e.key === "?") {
         e.preventDefault();
         setOpen((prev) => !prev);
         return;

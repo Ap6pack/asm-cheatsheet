@@ -32,7 +32,7 @@ export function SuccessCriteriaList({ moduleId, criteria }: SuccessCriteriaListP
             <span className="text-[var(--muted-foreground)]">Progress</span>
             <span className="font-medium">{progress}%</span>
           </div>
-          <Progress value={progress} />
+          <Progress aria-label="Success criteria" value={progress} />
         </div>
 
         {/* Checkboxes */}

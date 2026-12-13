@@ -1,6 +1,17 @@
 import { describe, it, expect } from "vitest";
 import { extractReferencePages } from "@/lib/content/extractors";
 
+import { reviewStatus } from "@/lib/content/review";
+
+it("distinguishes missing reviews, overdue pages, and invalid dates", () => {
+  const now = new Date("2026-12-13T00:00:00Z");
+  expect(reviewStatus(undefined, now)).toBe("undated");
+  expect(reviewStatus("2025-12", now)).toBe("due");
+  expect(reviewStatus("2026-01", now)).toBe("current");
+  expect(() => reviewStatus("2026-13", now)).toThrow();
+  expect(() => reviewStatus("2027-01", now)).toThrow();
+});
+
 describe("extractReferencePages", () => {
   const pages = extractReferencePages();
 

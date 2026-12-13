@@ -10,9 +10,9 @@ import type { Lab } from "@/lib/content/types";
  */
 export function LabSolvedBadge({ slug, kind }: { slug: string; kind: Lab["kind"] }) {
   const hydrated = useHydration();
-  const isLabComplete = useProgressStore((s) => s.isLabComplete);
+  const completed = useProgressStore((s) => s.labProgress[slug]);
 
-  if (!hydrated || !isLabComplete(slug)) return null;
+  if (!hydrated || !completed) return null;
 
   return (
     <span className="inline-flex items-center gap-1 text-xs font-medium text-green-600 dark:text-green-400">

@@ -7,12 +7,13 @@ import { ThemeToggle } from "./theme-toggle";
 import { SearchDialog } from "@/components/search/search-dialog";
 
 interface HeaderProps {
+  menuOpen?: boolean;
   onMenuClick?: () => void;
 }
 
-export function Header({ onMenuClick }: HeaderProps) {
+export function Header({ onMenuClick, menuOpen }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-[var(--border)] bg-[var(--background)]/95 backdrop-blur supports-[backdrop-filter]:bg-[var(--background)]/60">
+    <header inert={menuOpen} className="sticky top-0 z-50 w-full border-b border-[var(--border)] bg-[var(--background)]/95 backdrop-blur supports-[backdrop-filter]:bg-[var(--background)]/60">
       <div className="flex h-14 items-center px-4 lg:px-6">
         {/* Mobile menu button */}
         <Button
@@ -20,13 +21,16 @@ export function Header({ onMenuClick }: HeaderProps) {
           size="icon"
           className="mr-2 lg:hidden"
           onClick={onMenuClick}
+          id="menu-toggle"
           aria-label="Toggle menu"
+          aria-expanded={menuOpen}
+          aria-controls="site-menu"
         >
           <Menu className="h-5 w-5" />
         </Button>
 
         {/* Logo */}
-        <Link href="/" className="mr-6 flex items-center space-x-2">
+        <Link href="/" className="mr-1 flex items-center space-x-1 sm:mr-6 sm:space-x-2">
           <Shield className="h-5 w-5 text-[var(--primary)]" />
           <span className="font-bold">ASM Cheatsheet</span>
         </Link>

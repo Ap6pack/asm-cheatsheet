@@ -25,6 +25,8 @@ import {
 } from '../src/lib/content/quiz-quality';
 import { findCaseStudyIndexProblems } from '../src/lib/content/extractors';
 
+import { reviewStatus } from '../src/lib/content/review';
+
 let errors = 0;
 
 function check(condition: boolean, message: string) {
@@ -175,6 +177,10 @@ async function main() {
   check(referencePages.length > 0, 'No reference pages published from content/reference-pages.json');
   for (const page of referencePages) {
     check(page.content.trim().length > 0, `Reference page "${page.slug}" resolves to an empty file`);
+  }
+  for (const status of ['undated', 'due']) {
+    const slugs = referencePages.filter((page) => reviewStatus(page.reviewed) === status);
+    if (slugs.length) console.warn(`Reference review ${status} — ${slugs.map((page) => page.slug).join(', ')}`);
   }
   ok(`${referencePages.length} reference pages published`);
 

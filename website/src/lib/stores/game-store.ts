@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { syncedPersist } from "./synced-persist";
 import { ACHIEVEMENTS } from "@/lib/game/achievements";
 
 /**
@@ -53,39 +53,47 @@ export function totalXp(state: Pick<GameState, "levels" | "achievements">): numb
 const dayString = (d: Date) => d.toISOString().slice(0, 10);
 
 export const useGameStore = create<GameState>()(
-  persist(
-    (set, get) => ({
+  syncedPersist<GameState>(
+    (set) => ({
       ...initial,
 
       completeLevel: (slug, run) => {
-        const prev = get().levels[slug];
-        set({
-          levels: {
-            ...get().levels,
-            [slug]: {
-              stars: Math.max(prev?.stars ?? 0, run.stars),
-              xp: Math.max(prev?.xp ?? 0, run.xp),
-              commands: Math.min(prev?.commands ?? Infinity, run.commands),
-              completedAt: prev?.completedAt ?? new Date().toISOString(),
+        set(({ levels }) => {
+          const prev = levels[slug];
+          return {
+            levels: {
+              ...levels,
+              [slug]: {
+                stars: Math.max(prev?.stars ?? 0, run.stars),
+                xp: Math.max(prev?.xp ?? 0, run.xp),
+                commands: Math.min(prev?.commands ?? Infinity, run.commands),
+                completedAt: prev?.completedAt ?? new Date().toISOString(),
+              },
             },
-          },
+          };
         });
       },
 
       award: (id) => {
-        if (get().achievements[id]) return false;
-        set({ achievements: { ...get().achievements, [id]: new Date().toISOString() } });
-        return true;
+        let awarded = false;
+        set((state) => {
+          if (state.achievements[id]) return state;
+          awarded = true;
+          return { achievements: { ...state.achievements, [id]: new Date().toISOString() } };
+        });
+        return awarded;
       },
 
       touchStreak: (today = dayString(new Date())) => {
-        const { lastDay, count } = get().streak;
-        if (lastDay === today) return;
-        const yesterday = dayString(new Date(Date.parse(today) - 86_400_000));
-        set({ streak: { count: lastDay === yesterday ? count + 1 : 1, lastDay: today } });
+        set((state) => {
+          const { lastDay, count } = state.streak;
+          if (lastDay === today) return state;
+          const yesterday = dayString(new Date(Date.parse(today) - 86_400_000));
+          return { streak: { count: lastDay === yesterday ? count + 1 : 1, lastDay: today } };
+        });
       },
 
-      toggleMuted: () => set({ muted: !get().muted }),
+      toggleMuted: () => set(({ muted }) => ({ muted: !muted })),
 
       reset: () => set({ ...initial }),
     }),

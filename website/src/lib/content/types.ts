@@ -161,6 +161,7 @@ export interface Quiz {
  * its metadata is authored rather than inferred from prose structure.
  */
 export interface ReferencePage {
+  reviewed?: string;
   slug: string;
   file: string;
   title: string;

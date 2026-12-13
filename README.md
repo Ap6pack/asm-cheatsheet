@@ -43,6 +43,15 @@ own browser.
 > Read [Security Considerations](content/resources/security_considerations.md)
 > before running any scan.
 
+## Moving your progress
+
+On the home page, choose **Back up or restore progress**. Use **Export
+progress** before changing devices or clearing site data. On another browser,
+choose **Import progress** and select the JSON file. The browser reads it
+locally and merges learning progress, lab completions, bookmarks and Shadow
+Hunt records. Reimporting the same file keeps your best scores and the higher
+quiz attempt count. Preferences and authorization acknowledgments stay local.
+
 ## Repository layout
 
 ```text
@@ -82,11 +91,12 @@ pnpm dev          # http://localhost:3000
 |---|---|
 | `pnpm dev` | Start the dev server (regenerates the search index and sitemap first) |
 | `pnpm build` | Build the static site into `website/out/` |
+| `pnpm check:budget` | Check compressed HTML, initial JavaScript and search data sizes after building |
 | `pnpm validate:content` | Check that every file in `content/` parses and meets its schema |
 | `pnpm typecheck` | Run the TypeScript compiler without emitting files |
 | `pnpm lint` | Run ESLint |
 | `pnpm test` | Run unit and content tests (Vitest) |
-| `pnpm test:e2e` | Run end-to-end tests (Playwright) |
+| `pnpm test:e2e` | Build and test the static export in Chromium (Playwright) |
 
 Optional settings (site URL, privacy-friendly analytics) are documented in
 [`website/.env.example`](website/.env.example). The site works with none of
