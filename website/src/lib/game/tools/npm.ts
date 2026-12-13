@@ -26,7 +26,8 @@ export const npm: CommandHandler = (args, ctx) => {
   const pkg = ctx.world.packages?.find((p) => p.name === name);
   ctx.events.push({ type: "package", name, published: !!pkg });
   if (!pkg) {
-    const path = name.replace("/", "%2f");
+    // npm encodes the scope separator: @scope/name → @scope%2fname.
+    const path = name.split("/").join("%2f");
     return fail([
       "npm error code E404",
       `npm error 404 Not Found - GET ${REGISTRY}/${path} - Not found`,
