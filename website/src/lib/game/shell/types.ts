@@ -47,6 +47,8 @@ export type GameEvent =
   | { type: "cluster"; host: string; resource?: string }
   /** crane talked to a registry; `ref` is set when it read an image's config. */
   | { type: "image"; host: string; ref?: string }
+  /** jwt decoded a token that `host` hands out. */
+  | { type: "jwt"; host: string; sub: string }
   /** npm view looked a package up on the public registry. */
   | { type: "package"; name: string; published: boolean }
   | { type: "tls"; host: string; issues: string[] }

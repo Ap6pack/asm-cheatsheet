@@ -1,0 +1,82 @@
+{
+  "slug": "sign-me-up",
+  "number": 81,
+  "title": "Sign Me Up",
+  "tagline": "An admin app that lets anyone join.",
+  "world": "ravensgate",
+  "briefing": "Internal apps should only have accounts that someone created on purpose: through the SSO, or by an admin. A `/register` page that still works lets anyone make an account.\n\nCheck `/register` on the claims admin app and on the HR app. `curl -si` shows the status line and the headers, so you can see a redirect:\n\n`curl -si https://HOST/register`",
+  "tools": [
+    "curl"
+  ],
+  "par": 2,
+  "startWith": [
+    "claims-admin.ravensgate.example",
+    "hr.ravensgate.example"
+  ],
+  "objectives": [
+    {
+      "id": "claims",
+      "text": "Check claims admin's /register",
+      "xp": 30,
+      "goal": {
+        "type": "fetch",
+        "host": "claims-admin.ravensgate.example",
+        "path": "/register"
+      },
+      "hint": "curl -si https://claims-admin.ravensgate.example/register",
+      "command": "curl -si https://claims-admin.ravensgate.example/register"
+    },
+    {
+      "id": "hr",
+      "text": "Check HR's /register",
+      "xp": 20,
+      "goal": {
+        "type": "fetch",
+        "host": "hr.ravensgate.example",
+        "path": "/register"
+      },
+      "hint": "curl -si https://hr.ravensgate.example/register",
+      "command": "curl -si https://hr.ravensgate.example/register"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both apps",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "One shows a form. The other sends you somewhere else."
+    }
+  ],
+  "calls": [
+    {
+      "host": "claims-admin.ravensgate.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 60,
+      "why": "Open self-registration on the app that approves and pays claims: anyone with an email address gets an account, and the page says new accounts can approve claims. Turn registration off, give staff access through the SSO, and check every account that registered itself."
+    },
+    {
+      "host": "hr.ravensgate.example",
+      "verdict": "fine",
+      "after": "fetch",
+      "xp": 30,
+      "why": "302 to the SSO: /register just sends you to sign in, and the page says IT creates the accounts. Nobody can join without being given an account."
+    }
+  ],
+  "solution": [
+    "curl -si https://claims-admin.ravensgate.example/register",
+    "curl -si https://hr.ravensgate.example/register"
+  ],
+  "debrief": "HR's `/register` sends you to the SSO, where only accounts IT has created can sign in. Claims admin shows a sign-up form, and the page says new accounts can review, approve and pay claims.\n\nSelf-registration is often left on from when an app was first set up, before it was connected to the SSO. Nobody notices, because staff always arrive through the SSO and never see the form. Checking `/register`, `/signup` and `/users/new` on every login page is quick, and it finds this more often than you'd expect.",
+  "learnMore": [
+    {
+      "label": "ffuf",
+      "href": "/tools/ffuf"
+    },
+    {
+      "label": "Security considerations",
+      "href": "/reference/security-considerations"
+    }
+  ]
+}

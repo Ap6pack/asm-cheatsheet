@@ -1,0 +1,96 @@
+{
+  "slug": "who-logs-you-in",
+  "number": 79,
+  "title": "Who Logs You In?",
+  "tagline": "Every login has a front door. Some have a side door.",
+  "world": "ravensgate",
+  "briefing": "Ravensgate Insurance (fictional) signs its staff and brokers in through **single sign-on**: one identity provider that every app trusts. Identity providers that speak OpenID Connect publish their settings at a well-known address:\n\n`https://HOST/.well-known/openid-configuration`\n\nIts `grant_types_supported` list says which ways of getting a token it accepts. Find Ravensgate's identity providers and read that list from each one:\n\n`curl -s https://HOST/.well-known/openid-configuration | jq '.grant_types_supported[]'`",
+  "tools": [
+    "subfinder",
+    "curl",
+    "jq"
+  ],
+  "par": 3,
+  "objectives": [
+    {
+      "id": "find",
+      "text": "Find the identity providers",
+      "xp": 20,
+      "goal": {
+        "type": "discover",
+        "hosts": [
+          "sso.ravensgate.example",
+          "auth-legacy.ravensgate.example"
+        ],
+        "via": "passive"
+      },
+      "hint": "subfinder -d ravensgate.example -silent",
+      "command": "subfinder -d ravensgate.example -silent"
+    },
+    {
+      "id": "sso",
+      "text": "Read the main SSO's settings",
+      "xp": 20,
+      "goal": {
+        "type": "fetch",
+        "host": "sso.ravensgate.example",
+        "path": "/.well-known/openid-configuration"
+      },
+      "hint": "curl -s https://sso.ravensgate.example/.well-known/openid-configuration | jq '.grant_types_supported[]'",
+      "command": "curl -s https://sso.ravensgate.example/.well-known/openid-configuration | jq '.grant_types_supported[]'"
+    },
+    {
+      "id": "legacy",
+      "text": "Read the legacy login's settings too",
+      "xp": 30,
+      "goal": {
+        "type": "fetch",
+        "host": "auth-legacy.ravensgate.example",
+        "path": "/.well-known/openid-configuration"
+      },
+      "hint": "curl -s https://auth-legacy.ravensgate.example/.well-known/openid-configuration | jq '.grant_types_supported[]'",
+      "command": "curl -s https://auth-legacy.ravensgate.example/.well-known/openid-configuration | jq '.grant_types_supported[]'"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both identity providers",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Which one accepts a password sent straight to it?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "sso.ravensgate.example",
+      "verdict": "fine",
+      "after": "fetch",
+      "xp": 30,
+      "why": "Authorization code and refresh token only: every sign-in goes through the SSO's own login page, where MFA and lockouts apply. That's the modern default."
+    },
+    {
+      "host": "auth-legacy.ravensgate.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 60,
+      "why": "It still accepts the password grant, where an app posts a username and password straight to the token endpoint. That skips the login page, so it skips MFA too, and it's a favourite of password-spraying bots. It also accepts the implicit grant, which hands tokens back in the URL. Both are deprecated: turn them off, then retire this provider."
+    }
+  ],
+  "solution": [
+    "subfinder -d ravensgate.example -silent",
+    "curl -s https://sso.ravensgate.example/.well-known/openid-configuration | jq '.grant_types_supported[]'",
+    "curl -s https://auth-legacy.ravensgate.example/.well-known/openid-configuration | jq '.grant_types_supported[]'"
+  ],
+  "debrief": "The main SSO only hands out tokens after you've signed in on its own page. The legacy login also takes the **password grant** (Resource Owner Password Credentials): send a username and password to `/oauth2/token` and get a token back. No login page means no MFA prompt and often no lockout, which is why attackers use it to spray passwords.\n\nThe OAuth 2.0 Security Best Current Practice says not to use the password or implicit grants. An old identity provider that still allows them is a side door around everything the new one enforces.",
+  "learnMore": [
+    {
+      "label": "Security considerations",
+      "href": "/reference/security-considerations"
+    },
+    {
+      "label": "httpx",
+      "href": "/tools/httpx"
+    }
+  ]
+}

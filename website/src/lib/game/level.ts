@@ -38,6 +38,8 @@ export interface LevelRun {
   clusters: Record<string, string[]>;
   /** Registry host → image refs crane read the config of ([] when it only listed or was refused). */
   images: Record<string, string[]>;
+  /** Host → subjects of the tokens it hands out that jwt decoded. */
+  jwts: Record<string, string[]>;
   /** Packages npm view looked up. */
   packages: string[];
   /** "name TYPE" for each DNS query dig or dnsrecon made. */
@@ -114,6 +116,7 @@ export function newRun(level: GameLevel): LevelRun {
     audits: {},
     clusters: {},
     images: {},
+    jwts: {},
     packages: [],
     records: [],
     day: level.startDay ?? 0,
@@ -197,6 +200,7 @@ function cloneRun(run: LevelRun): LevelRun {
     audits: Object.fromEntries(Object.entries(run.audits).map(([k, v]) => [k, [...v]])),
     clusters: Object.fromEntries(Object.entries(run.clusters).map(([k, v]) => [k, [...v]])),
     images: Object.fromEntries(Object.entries(run.images).map(([k, v]) => [k, [...v]])),
+    jwts: Object.fromEntries(Object.entries(run.jwts).map(([k, v]) => [k, [...v]])),
     packages: [...run.packages],
     records: [...run.records],
     alerts: run.alerts.map((a) => [...a]),
@@ -309,6 +313,10 @@ export function applyEvents(
         reveal([e.host]);
         run.images[e.host] = [...new Set([...(run.images[e.host] ?? []), ...(e.ref ? [e.ref] : [])])];
         break;
+      case "jwt":
+        reveal([e.host]);
+        run.jwts[e.host] = [...new Set([...(run.jwts[e.host] ?? []), e.sub])];
+        break;
       case "notify":
         run.alerts.push([...e.lines]);
         break;
@@ -377,6 +385,8 @@ export function objectiveMet(
       return run.clusters[g.host] !== undefined && (!g.resource || run.clusters[g.host].includes(g.resource));
     case "image":
       return Object.values(run.images).some((refs) => refs.includes(g.ref));
+    case "jwt":
+      return run.jwts[g.host] !== undefined && (!g.sub || run.jwts[g.host].includes(g.sub));
     case "pipeline":
       return run.pipelines > 0;
     case "vuln":
@@ -445,6 +455,8 @@ export function callAvailable(call: LevelCall, run: LevelRun): boolean {
       return run.clusters[call.host] !== undefined;
     case "image":
       return run.images[call.host] !== undefined;
+    case "jwt":
+      return run.jwts[call.host] !== undefined;
   }
 }
 
@@ -571,7 +583,9 @@ export const RANKS = [
   { xp: 17800, title: "Supply Chain Lead" },
   { xp: 18500, title: "Cluster Warden" },
   { xp: 19200, title: "Container Surface Lead" },
-  { xp: 19900, title: "Attack Surface Legend" },
+  { xp: 19900, title: "Identity Hunter" },
+  { xp: 20600, title: "Access Surface Lead" },
+  { xp: 21300, title: "Attack Surface Legend" },
 ] as const;
 
 export function rankFor(xp: number) {

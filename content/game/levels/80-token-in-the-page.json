@@ -1,0 +1,85 @@
+{
+  "slug": "token-in-the-page",
+  "number": 80,
+  "title": "Token in the Page",
+  "tagline": "A pass anyone can read, and copy.",
+  "world": "ravensgate",
+  "briefing": "Apps prove who you are with **JSON Web Tokens**: three base64url parts joined by dots, starting `eyJ`. The middle part holds the token's **claims**: who it's for (`sub`), what it allows (`scope`) and when it expires (`exp`). Anyone holding a token can read them; no key is needed.\n\nTwo Ravensgate apps ship a token in what they send to every browser. Pull each one out and decode it with `jwt decode -`:\n\n`curl -s URL | grep -o 'eyJ[^\"]*' | jwt decode -`\n\nThe agent portal's is in `https://agents.ravensgate.example/app.js`; the quotes site's is in its home page.",
+  "tools": [
+    "curl",
+    "jwt"
+  ],
+  "unlocks": [
+    "jwt"
+  ],
+  "par": 2,
+  "startWith": [
+    "agents.ravensgate.example",
+    "quotes.ravensgate.example"
+  ],
+  "objectives": [
+    {
+      "id": "agents",
+      "text": "Decode the agent portal's token",
+      "xp": 30,
+      "goal": {
+        "type": "jwt",
+        "host": "agents.ravensgate.example",
+        "sub": "svc-underwriter-admin"
+      },
+      "hint": "curl -s https://agents.ravensgate.example/app.js | grep -o 'eyJ[^\"]*' | jwt decode -",
+      "command": "curl -s https://agents.ravensgate.example/app.js | grep -o 'eyJ[^\"]*' | jwt decode -"
+    },
+    {
+      "id": "quotes",
+      "text": "Decode the quotes site's token",
+      "xp": 20,
+      "goal": {
+        "type": "jwt",
+        "host": "quotes.ravensgate.example"
+      },
+      "hint": "curl -s https://quotes.ravensgate.example/ | grep -o 'eyJ[^\"]*' | jwt decode -",
+      "command": "curl -s https://quotes.ravensgate.example/ | grep -o 'eyJ[^\"]*' | jwt decode -"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both tokens",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Compare sub, scope and exp. An exp of 2145916800 is the year 2038."
+    }
+  ],
+  "calls": [
+    {
+      "host": "agents.ravensgate.example",
+      "verdict": "finding",
+      "after": "jwt",
+      "xp": 60,
+      "why": "A service account's token, shipped to every browser: it can write policies and approve claims, and it doesn't expire until 2038. Anyone who opens app.js can use it. Revoke it today, and give each signed-in user their own short-lived token."
+    },
+    {
+      "host": "quotes.ravensgate.example",
+      "verdict": "fine",
+      "after": "jwt",
+      "xp": 30,
+      "why": "A guest token, made fresh for each visitor: it can only read quotes, and it expires 15 minutes after it was issued. Handing that to a browser is how the site is meant to work."
+    }
+  ],
+  "solution": [
+    "curl -s https://agents.ravensgate.example/app.js | grep -o 'eyJ[^\"]*' | jwt decode -",
+    "curl -s https://quotes.ravensgate.example/ | grep -o 'eyJ[^\"]*' | jwt decode -"
+  ],
+  "debrief": "The quotes token is what a browser token should look like: one per visitor, `quotes:read` only, gone in 15 minutes.\n\nThe agent portal's token belongs to a service account, `svc-underwriter-admin`, and it's the same for everyone. It can write policies and approve claims until **2038**, and a comment in the code says it was meant to be temporary. Revoking a JWT is hard, because the API checks only the signature and the expiry. Here the fix is to rotate the signing key, which logs everyone out, so do it on purpose and soon.",
+  "learnMore": [
+    {
+      "label": "trufflehog",
+      "href": "/tools/trufflehog"
+    },
+    {
+      "label": "katana",
+      "href": "/tools/katana"
+    }
+  ]
+}

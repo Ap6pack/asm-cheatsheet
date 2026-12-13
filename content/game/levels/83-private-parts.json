@@ -1,0 +1,97 @@
+{
+  "slug": "private-parts",
+  "number": 83,
+  "title": "Private Parts",
+  "tagline": "A public key list with a private key in it.",
+  "world": "ravensgate",
+  "briefing": "Apps check a token's signature with the issuer's **public** keys, published as a JWKS at `/.well-known/jwks.json`. The private key, which signs tokens, never leaves the issuer.\n\nThe partner portal hands out a guest token at `/api/session`. Decode it, see who issued it (`iss`), then look at that issuer's key list. A public RSA key has `kty`, `n` and `e`; if you see `d`, `p` or `q`, that's the private key.\n\n`curl -s https://ISSUER/.well-known/jwks.json | jq '.keys[] | keys'`\n\nCheck the main SSO's list too.",
+  "tools": [
+    "curl",
+    "jq",
+    "jwt"
+  ],
+  "par": 3,
+  "startWith": [
+    "partners.ravensgate.example",
+    "sso.ravensgate.example"
+  ],
+  "objectives": [
+    {
+      "id": "token",
+      "text": "Decode the partner portal's guest token",
+      "xp": 20,
+      "goal": {
+        "type": "jwt",
+        "host": "partners.ravensgate.example",
+        "sub": "partner-guest"
+      },
+      "hint": "curl -s https://partners.ravensgate.example/api/session | jq -r .token | jwt decode -",
+      "command": "curl -s https://partners.ravensgate.example/api/session | jq -r .token | jwt decode -"
+    },
+    {
+      "id": "issuer",
+      "text": "Read the issuer's key list",
+      "xp": 30,
+      "goal": {
+        "type": "fetch",
+        "host": "id.partners.ravensgate.example",
+        "path": "/.well-known/jwks.json"
+      },
+      "hint": "curl -s https://id.partners.ravensgate.example/.well-known/jwks.json | jq '.keys[] | keys'",
+      "command": "curl -s https://id.partners.ravensgate.example/.well-known/jwks.json | jq '.keys[] | keys'"
+    },
+    {
+      "id": "sso",
+      "text": "Read the main SSO's key list",
+      "xp": 20,
+      "goal": {
+        "type": "fetch",
+        "host": "sso.ravensgate.example",
+        "path": "/.well-known/jwks.json"
+      },
+      "hint": "curl -s https://sso.ravensgate.example/.well-known/jwks.json | jq '.keys[] | keys'",
+      "command": "curl -s https://sso.ravensgate.example/.well-known/jwks.json | jq '.keys[] | keys'"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both issuers",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "Which list has more than kty, n and e?"
+    }
+  ],
+  "calls": [
+    {
+      "host": "id.partners.ravensgate.example",
+      "verdict": "finding",
+      "after": "fetch",
+      "xp": 60,
+      "why": "Its JWKS publishes the private key (d, p, q, dp, dq, qi) next to the public one. Anyone can sign a token as any partner, with any scope, and the portal will accept it. Generate a new key pair, publish only the public half, and stop trusting kid partners-2027."
+    },
+    {
+      "host": "sso.ravensgate.example",
+      "verdict": "fine",
+      "after": "fetch",
+      "xp": 30,
+      "why": "kty, n, e, plus use, alg and kid: only the public half of the key, which is what a JWKS is for."
+    }
+  ],
+  "solution": [
+    "curl -s https://partners.ravensgate.example/api/session | jq -r .token | jwt decode -",
+    "curl -s https://id.partners.ravensgate.example/.well-known/jwks.json | jq '.keys[] | keys'",
+    "curl -s https://sso.ravensgate.example/.well-known/jwks.json | jq '.keys[] | keys'"
+  ],
+  "debrief": "The partner token said `iss: https://id.partners.ravensgate.example`, and that issuer's JWKS holds the whole RSA key: `n` and `e`, and also `d`, `p`, `q` and the CRT values. With those, anyone can mint a token the partner portal will trust.\n\nThis happens when a key is exported with the wrong option, or a library is handed the private key where it wanted the public one. Reading a JWKS takes one request, so check every issuer you find, including the ones your company doesn't remember running.",
+  "learnMore": [
+    {
+      "label": "Security considerations",
+      "href": "/reference/security-considerations"
+    },
+    {
+      "label": "nuclei",
+      "href": "/tools/nuclei"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "slug": "dangling-redirect",
+  "number": 82,
+  "title": "Dangling Redirect",
+  "tagline": "The SSO trusts a name nobody owns.",
+  "world": "ravensgate",
+  "briefing": "After you sign in, the SSO sends you back to the app's `redirect_uri`, with a code that proves who you are. The SSO only sends codes to addresses on the app's list. If one of those addresses stops being yours, whoever gets it receives the codes.\n\nThe agent portal's login page has two sign-in buttons. Pull out their redirect hosts and save them:\n\n`curl -s https://agents.ravensgate.example/login | grep -o 'redirect_uri=[^\"]*' | cut -d/ -f3 > callbacks.txt`\n\nThen check them for takeover with `subzy`.",
+  "tools": [
+    "curl",
+    "subzy"
+  ],
+  "par": 2,
+  "startWith": [
+    "agents.ravensgate.example"
+  ],
+  "objectives": [
+    {
+      "id": "login",
+      "text": "Pull the redirect hosts out of the login page",
+      "xp": 30,
+      "goal": {
+        "type": "file",
+        "name": "callbacks.txt",
+        "contains": [
+          "agents.ravensgate.example",
+          "agents-old.ravensgate.example"
+        ]
+      },
+      "hint": "curl -s https://agents.ravensgate.example/login | grep -o 'redirect_uri=[^\"]*' | cut -d/ -f3 > callbacks.txt",
+      "command": "curl -s https://agents.ravensgate.example/login | grep -o 'redirect_uri=[^\"]*' | cut -d/ -f3 > callbacks.txt"
+    },
+    {
+      "id": "takeover",
+      "text": "Find the callback anyone could claim",
+      "xp": 40,
+      "goal": {
+        "type": "vuln",
+        "host": "agents-old.ravensgate.example",
+        "id": "takeover:github-pages"
+      },
+      "hint": "subzy run --targets callbacks.txt --hide_fails",
+      "command": "subzy run --targets callbacks.txt --hide_fails"
+    },
+    {
+      "id": "calls",
+      "text": "Judge both callbacks",
+      "xp": 40,
+      "goal": {
+        "type": "calls"
+      },
+      "hint": "subzy flags one of them."
+    }
+  ],
+  "calls": [
+    {
+      "host": "agents.ravensgate.example",
+      "verdict": "fine",
+      "after": "resolve",
+      "xp": 30,
+      "why": "The main callback is the portal itself, on Ravensgate's own server."
+    },
+    {
+      "host": "agents-old.ravensgate.example",
+      "verdict": "finding",
+      "after": "vuln",
+      "xp": 60,
+      "why": "agents-old is a CNAME to a GitHub Pages site that no longer exists, and the SSO still sends sign-in codes there for the agents-legacy client. Anyone who claims ravensgate-agents.github.io receives brokers' codes. Remove that redirect URI from the client today, then delete the DNS record."
+    }
+  ],
+  "solution": [
+    "curl -s https://agents.ravensgate.example/login | grep -o 'redirect_uri=[^\"]*' | cut -d/ -f3 > callbacks.txt",
+    "subzy run --targets callbacks.txt --hide_fails"
+  ],
+  "debrief": "The agents-legacy client still lists `https://agents-old.ravensgate.example/callback`. That name is a CNAME to a GitHub Pages site that was deleted, so anyone can create `ravensgate-agents.github.io` and serve their own page there.\n\nAn attacker sends a broker the legacy sign-in link. The broker signs in on the real SSO, and the SSO sends the code to the attacker's page. Depending on the client, the code or the token that comes with it is enough to act as that broker. A subdomain takeover is bad on its own, and worse when an SSO trusts the name.",
+  "learnMore": [
+    {
+      "label": "subzy",
+      "href": "/tools/subzy"
+    },
+    {
+      "label": "dnsx",
+      "href": "/tools/dnsx"
+    }
+  ]
+}
