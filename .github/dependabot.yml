@@ -12,6 +12,12 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - dependencies
+    ignore:
+      # typescript-eslint (pulled in by eslint-config-next) refuses to load on
+      # TypeScript 7, which fails `pnpm lint`. Lift this once typescript-eslint
+      # supports TS 7: https://github.com/typescript-eslint/typescript-eslint/issues/10940
+      - dependency-name: "typescript"
+        versions: [">=7.0.0"]
     groups:
       next:
         patterns:
