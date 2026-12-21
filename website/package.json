@@ -80,7 +80,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/typography": "^0.5.20",
     "@testing-library/jest-dom": "^8.0.0",
@@ -93,11 +93,11 @@
     "eslint-config-next": "^16.5.1",
     "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^31.2.0",
-    "postcss": "^8.5.28",
+    "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
-    "tsx": "^4.23.15",
-    "typescript": "^5.7.0",
-    "vite": "^8.4.2",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4",
     "vitest": "^5.0.1"
   }
 }
