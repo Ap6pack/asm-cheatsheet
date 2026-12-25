@@ -2,19 +2,27 @@
 
 import * as React from "react";
 import { Badge } from "@/components/ui/badge";
+import { CopyButton } from "@/components/content/copy-button";
 import { BookmarkButton } from "@/components/content/bookmark-button";
 import { Search, X } from "lucide-react";
+
+interface CommandEntryData {
+  notes: string[];
+  /** The text the copy button copies; empty for a note with no command */
+  code: string;
+  /** Notes and command as written, in lower case */
+  searchText: string;
+  /** Server-rendered Shiki HTML */
+  html: string;
+}
 
 interface CommandData {
   id: string;
   name: string;
   kind: "tool" | "technique";
   category: string;
-  code: string;
-  language: string;
   description: string;
-  /** Server-rendered Shiki HTML */
-  html: string;
+  entries: CommandEntryData[];
 }
 
 interface CommandsExplorerProps {
@@ -39,22 +47,21 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
 
   // Filter
   const filtered = React.useMemo(() => {
-    const q = search.toLowerCase();
-    return commands.filter((cmd) => {
-      if (activeCategory !== "all" && cmd.category !== activeCategory)
-        return false;
-      if (activeTool !== "all" && cmd.name !== activeTool) return false;
-      if (q) {
-        return (
-          cmd.name.toLowerCase().includes(q) ||
-          cmd.code.toLowerCase().includes(q) ||
-          cmd.description.toLowerCase().includes(q) ||
-          cmd.category.toLowerCase().includes(q)
-        );
-      }
-      return true;
+    const q = search.trim().toLowerCase();
+    return commands.flatMap((cmd) => {
+      if (activeCategory !== "all" && cmd.category !== activeCategory) return [];
+      if (activeTool !== "all" && cmd.name !== activeTool) return [];
+      // A match on the section shows all of it
+      if (!q || [cmd.name, cmd.description, cmd.category].some((t) => t.toLowerCase().includes(q))) return [cmd];
+      const matches = (e: CommandEntryData) => e.searchText.includes(q);
+      if (!cmd.entries.some(matches)) return [];
+      // Otherwise only the commands that match, still with the section's warnings
+      return [{ ...cmd, entries: cmd.entries.filter((e) => !e.code || matches(e)) }];
     });
   }, [commands, search, activeCategory, activeTool]);
+
+  const count = (list: CommandData[]) =>
+    list.reduce((n, cmd) => n + cmd.entries.filter((e) => e.code).length, 0);
 
   // Group filtered results by category → tool
   const grouped = React.useMemo(() => {
@@ -86,12 +93,14 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search commands, tools, descriptions..."
+            aria-label="Search commands"
+            placeholder="Search by tool or task, e.g. port scan"
             className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] py-2 pl-10 pr-10 text-sm outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]"
           />
           {search && (
             <button
               onClick={() => setSearch("")}
+              aria-label="Clear search"
               className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
             >
               <X className="h-4 w-4" />
@@ -129,11 +138,12 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
         </div>
 
         {/* Tool filter + count */}
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <select
+            aria-label="Section"
             value={activeTool}
             onChange={(e) => setActiveTool(e.target.value)}
-            className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-sm outline-none focus:border-[var(--primary)]"
+            className="min-w-0 max-w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-sm outline-none focus:border-[var(--primary)]"
           >
             <option value="all">All Sections</option>
             {sections.map((section) => (
@@ -143,7 +153,7 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
             ))}
           </select>
           <span className="text-sm text-[var(--muted-foreground)]">
-            {filtered.length} of {commands.length} commands
+            {count(filtered)} of {count(commands)} commands
           </span>
         </div>
       </div>
@@ -180,7 +190,7 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
                 className="mb-8"
                 id={name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
               >
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="mb-2 flex flex-wrap items-center gap-2">
                   <h3 className="text-xl font-medium">{name}</h3>
                   {cmds[0]?.kind === "technique" && (
                     <Badge variant="outline">Technique</Badge>
@@ -194,26 +204,16 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
                 </div>
                 {cmds[0]?.description && (
                   <p className="mt-1.5 mb-3 max-w-3xl text-sm text-[var(--muted-foreground)]">
-                    {cmds[0].description}
+                    <WithInlineCode text={cmds[0].description} />
                   </p>
                 )}
-                {cmds.map((cmd) => (
-                  <div
-                    key={cmd.id}
-                    className="group relative my-4 rounded-lg border border-[var(--border)] bg-[var(--muted)]"
-                  >
-                    <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2">
-                      <span className="text-xs font-medium text-[var(--muted-foreground)]">
-                        {cmd.language}
-                      </span>
-                      <CopyButton code={cmd.code} />
-                    </div>
-                    <div
-                      className="overflow-x-auto p-4 text-sm [&_pre]:!bg-transparent [&_pre]:!p-0"
-                      dangerouslySetInnerHTML={{ __html: cmd.html }}
-                    />
-                  </div>
-                ))}
+                <div className="divide-y divide-[var(--border-bright)] rounded-lg border border-[var(--border)] bg-[var(--muted)]">
+                  {cmds.flatMap((cmd) =>
+                    cmd.entries.map((entry, i) => (
+                      <CommandRow key={`${cmd.id}-${i}`} entry={entry} />
+                    ))
+                  )}
+                </div>
               </div>
             ))}
           </section>
@@ -223,21 +223,38 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
   );
 }
 
-function CopyButton({ code }: { code: string }) {
-  const [copied, setCopied] = React.useState(false);
-
-  const copy = async () => {
-    await navigator.clipboard.writeText(code);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
+function CommandRow({ entry }: { entry: CommandEntryData }) {
   return (
-    <button
-      onClick={copy}
-      className="rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-0.5 text-xs transition-colors hover:bg-[var(--background-elevated)]"
-    >
-      {copied ? "Copied!" : "Copy"}
-    </button>
+    <div className="flex items-start gap-2 py-3 pl-4 pr-2">
+      <div className="min-w-0 flex-1 space-y-1.5">
+        {entry.notes.map((note) => (
+          <p key={note} className="text-sm text-[var(--muted-foreground)]">
+            {note}
+          </p>
+        ))}
+        {entry.code && (
+          <div
+            className="text-sm [&_pre]:overflow-x-auto [&_pre]:!bg-transparent [&_pre]:!p-0"
+            dangerouslySetInnerHTML={{ __html: entry.html }}
+          />
+        )}
+      </div>
+      {entry.code && (
+        <CopyButton code={entry.code} label={`Copy: ${entry.code.split("\n")[0]}`} className="shrink-0" />
+      )}
+    </div>
+  );
+}
+
+/** Description text, with `code` marked up as code. */
+function WithInlineCode({ text }: { text: string }) {
+  return text.split(/`([^`]+)`/).map((part, i) =>
+    i % 2 ? (
+      <code key={i} className="rounded bg-[var(--muted)] px-1 py-0.5 font-mono text-[0.9em]">
+        {part}
+      </code>
+    ) : (
+      part
+    )
   );
 }
