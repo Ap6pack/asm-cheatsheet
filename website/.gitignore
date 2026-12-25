@@ -8,9 +8,6 @@ public/scripts/
 public/search-data.json
 public/sitemap.xml
 
-# The Real Linux image (scripts/fetch-linux-image.mjs)
-public/linux/
-
 # Written by the Next.js dev server
 AGENTS.md
 

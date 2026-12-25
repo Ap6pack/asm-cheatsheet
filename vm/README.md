@@ -25,7 +25,7 @@ between the page and the agent, one JSON object per line.
 
 | Path | Purpose |
 |---|---|
-| `build.sh` | Builds everything, from downloads to the release archive |
+| `build.sh` | Builds everything, from downloads to the files the website serves |
 | `agent/` | The simulated internet and the reports, in Go |
 | `rootfs/` | Files added to Alpine: start-up script, shell and tool settings |
 | `lib/trim.mjs` | Cuts fingerprint databases to what the game needs |
@@ -41,7 +41,7 @@ You need an x86-64 Linux with root, Go, Node 22.15 or later, curl, and
 vm/build.sh                        # results in vm/.build
 cd website
 VERBOSE=1 pnpm exec tsx ../vm/lib/play.ts ../vm/.build/dist
-LINUX_IMAGE=../vm/.build/linux-image.tar pnpm dev
+pnpm dev
 ```
 
 `play.ts` must win every level with three stars before you publish an image. Name
@@ -50,12 +50,10 @@ slow each other down and tools time out.
 
 ## Publishing
 
-The image is too big for the repository. `build.sh` writes `linux-image.tar` and
-updates `website/src/lib/game/linux/image.json` with its version and hash:
-
-1. Create a GitHub release with the tag `linux-image-<version>` and attach
-   `linux-image.tar`.
-2. Commit `image.json`. The next website build downloads that release.
+`build.sh` replaces the image in `website/public/linux/` and updates
+`website/src/lib/game/linux/image.json`. Commit both. Files are named after their
+contents, so Git stores only the ones that changed. The snapshot (about 20 MB)
+always changes, so rebuild only when you need to.
 
 ## Adding a world
 

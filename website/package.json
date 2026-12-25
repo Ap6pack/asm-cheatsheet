@@ -19,9 +19,9 @@
   "packageManager": "pnpm@10.28.0",
   "scripts": {
     "generate": "tsx scripts/generate-search-data.ts",
-    "predev": "tsx scripts/generate-search-data.ts && node scripts/fetch-linux-image.mjs",
+    "predev": "tsx scripts/generate-search-data.ts",
     "dev": "next dev",
-    "prebuild": "tsx scripts/generate-search-data.ts && node scripts/fetch-linux-image.mjs",
+    "prebuild": "tsx scripts/generate-search-data.ts",
     "build": "next build && node scripts/version-worker.mjs",
     "check:budget": "node scripts/check-budget.mjs",
     "lint": "eslint .",

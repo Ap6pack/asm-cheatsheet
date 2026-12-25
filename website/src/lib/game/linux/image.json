@@ -1,7 +1,5 @@
 {
-  "version": "8924e9024c74",
-  "url": "https://github.com/Ap6pack/asm-cheatsheet/releases/download/linux-image-8924e9024c74/linux-image.tar",
-  "sha256": "8924e9024c748fa0cb8ba7d1cd82b15cb97562bbd755b3dbf8a6507672b3475b",
+  "version": "86f25306575b",
   "startMB": 23,
   "toolsMB": 28,
   "preload": [
