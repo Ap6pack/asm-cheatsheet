@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Shield } from "lucide-react";
 
 export function Footer() {
@@ -11,9 +10,6 @@ export function Footer() {
             <span className="text-sm font-medium">ASM Cheatsheet</span>
           </div>
           <div className="flex items-center gap-4 text-xs text-[var(--muted-foreground)]">
-            <Link href="/teams" className="underline underline-offset-2 hover:text-[var(--foreground)]">
-              For teams
-            </Link>
             <span>
               Press{" "}
               <kbd className="rounded border border-[var(--border-bright)] bg-[var(--background-elevated)] px-1.5 py-0.5 font-mono text-[10px]">

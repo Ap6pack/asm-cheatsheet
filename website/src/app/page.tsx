@@ -136,10 +136,6 @@ export default async function Home() {
           <Link className="text-[var(--primary)] underline underline-offset-2" href={`/labs/${heroLab.slug}`}>
             {heroLab.slug === HERO_LAB_SLUG ? "replay the Capital One breach" : `try the ${heroLab.title} lab`}
           </Link>
-          . Training a team?{" "}
-          <Link className="text-[var(--primary)] underline underline-offset-2" href="/teams">
-            See what we&apos;re planning
-          </Link>
           .
         </p>
         <p className="mt-2 text-xs text-[var(--muted-foreground)]">

@@ -40,7 +40,7 @@ async function main() {
 
   // Generate sitemap
   const urls: string[] = [];
-  const staticPages = ['', '/learn', '/commands', '/tools', '/labs', '/play', '/reference', '/workflows', '/scenarios', '/case-studies', '/guides', '/teams'];
+  const staticPages = ['', '/learn', '/commands', '/tools', '/labs', '/play', '/reference', '/workflows', '/scenarios', '/case-studies', '/guides'];
   for (const page of staticPages) {
     urls.push(sitemapEntry(`${baseUrl}${page}`, page === '' ? 1 : 0.8));
   }

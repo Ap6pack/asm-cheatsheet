@@ -14,14 +14,6 @@ test.describe("Navigation", () => {
     await expect(page).toHaveURL(/\/labs\/capital-one-ssrf-2019/);
   });
 
-  test("teams can find a way to get in touch", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("link", { name: "For teams" }).click();
-    await expect(page).toHaveURL(/\/teams$/);
-    const contact = page.getByRole("region", { name: "Tell us about your team" }).getByRole("link");
-    await expect(contact).toHaveAttribute("href", /^(mailto:.+@|https:\/\/github\.com\/.+\/discussions$)/);
-  });
-
   test("/learn page loads with modules", async ({ page }) => {
     await page.goto("/learn");
     await expect(
