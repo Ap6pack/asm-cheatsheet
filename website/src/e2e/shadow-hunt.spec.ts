@@ -1,12 +1,9 @@
-import { existsSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { getGameLevels } from "../lib/content/loader";
-import image from "../lib/game/linux/image.json";
 import { waitForHydration } from "./support";
 
 test.describe("Shadow Hunt", () => {
   test("win level 1 on the real Linux machine, then go back", async ({ page }) => {
-    test.skip(!existsSync(`out/linux/${image.version}/state.bin.zst`), "This build has no Linux image");
     test.setTimeout(150_000);
     await page.goto("/play/lights-on");
     await waitForHydration(page);

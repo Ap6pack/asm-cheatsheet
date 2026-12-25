@@ -147,7 +147,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
   const guided = hydrated && style === "guided";
 
   // The real machine starts once the briefing is closed.
-  const linuxOffered = process.env.REAL_LINUX === "1" && hydrated && supportsLinux(world, level);
+  const linuxOffered = hydrated && supportsLinux(world, level);
   const linux = linuxOffered && gameTerminal === "linux" && !showIntro;
   const linuxRef = React.useRef<LinuxTerminalHandle>(null);
   const [linuxReady, setLinuxReady] = React.useState(false);
