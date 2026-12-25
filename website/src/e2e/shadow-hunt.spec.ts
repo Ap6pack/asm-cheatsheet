@@ -44,6 +44,50 @@ test.describe("Shadow Hunt", () => {
     await expect(page.getByText(/Best mastery 100%/)).toBeVisible();
   });
 
+  test("a newcomer can win levels 1 and 2 with the guide, without typing", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/play/lights-on");
+    await waitForHydration(page);
+    const start = page.getByRole("button", { name: "Start hunting" });
+    await expect(page.getByRole("radio", { name: /Guide me/ })).toBeChecked();
+    await start.click();
+
+    const guide = page.getByRole("region", { name: /Your next move/ });
+    await expect(guide).toContainText("Read the client's asset register");
+    await guide.getByRole("button", { name: /find subdomains/i }).click();
+    await expect(guide).toContainText("Not subfinder this time.");
+    await guide.getByRole("button", { name: /open a file/i }).click();
+    await guide.getByRole("button", { name: "Run it" }).click();
+    await expect(guide.getByLabel("Output of the last command")).toContainText("hostname,owner");
+    await guide.getByRole("button", { name: /find subdomains/i }).click();
+    await guide.getByRole("button", { name: "Run it" }).click();
+
+    // The wrong guess cost nothing.
+    const result = page.getByRole("dialog", { name: "Level complete!" });
+    await expect(result.getByLabel("3 of 3 stars")).toBeVisible();
+    await result.getByRole("link", { name: /Next: Who's Home/ }).click();
+    await expect(page).toHaveURL(/whos-home$/);
+
+    // The choice carries over to the next level, where hosts need judging.
+    await start.click();
+    await guide.getByRole("button", { name: /probe hosts/i }).click();
+    await guide.getByRole("button", { name: "Run it" }).click();
+    const decide = page.getByRole("region", { name: /You decide/ });
+    await expect(decide).toContainText("staging-api.bramblebean.example");
+    await decide.getByRole("button", { name: "Report finding" }).click();
+    const decided = page.getByRole("region", { name: /Your decision/ });
+    await expect(decided).toContainText("Right call");
+    await decided.getByRole("button", { name: "Continue" }).click();
+    await expect(decide).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    // Turning the guide off leaves the terminal on its own, and is remembered.
+    await page.getByRole("button", { name: "Guide on" }).click();
+    await expect(decide).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("radio", { name: /I'll type/ })).toBeChecked();
+  });
+
   test("a legacy perfect world receives its mastery badge once on mobile", async ({ page }) => {
     const levels = await getGameLevels();
     const world = levels.filter((item) => item.world === levels[0].world);

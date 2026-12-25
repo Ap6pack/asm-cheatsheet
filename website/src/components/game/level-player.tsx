@@ -2,11 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CheckCircle2, Circle, Lightbulb, RotateCcw, Star, Volume2, VolumeX, Lock, Skull, Swords } from "lucide-react";
+import { CheckCircle2, Circle, Lightbulb, RotateCcw, Star, Volume2, VolumeX, Lock, Compass, Keyboard, Skull, Swords } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useGameStore, totalXp, useHydration } from "@/lib/stores";
+import { useGameStore, usePreferencesStore, totalXp, useHydration } from "@/lib/stores";
+import type { GameStyle } from "@/lib/stores/preferences-store";
 import { usePrefersReducedMotion } from "@/lib/utils/use-prefers-reduced-motion";
 import { createShellState, runCommand, COMMANDS } from "@/lib/game/shell";
 import {
@@ -21,6 +22,8 @@ import {
   type LevelRun,
   type Reward,
 } from "@/lib/game/level";
+import { nextMove } from "@/lib/game/guide";
+import { GuidePanel } from "./guide-panel";
 import { ScoreBreakdown, type EarnedBadge } from "./score-breakdown";
 import { masteredWorlds, scoreRun, WORLD_MASTERY_XP } from "@/lib/game/scoring";
 import { ACHIEVEMENTS } from "@/lib/game/achievements";
@@ -48,6 +51,11 @@ interface Toast {
   xp: number;
   tone: "good" | "shadow" | "bad" | "gold" | "danger";
 }
+
+const PLAY_STYLES = [
+  { value: "guided", title: "Guide me", text: "Pick each move from a few choices. No commands to know.", icon: Compass },
+  { value: "typing", title: "I'll type", text: "Work out the commands yourself, with hints if you want them.", icon: Keyboard },
+] as const;
 
 let toastId = 0;
 
@@ -114,7 +122,15 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
   const [hints, setHints] = React.useState<string[]>([]);
   const [newBadges, setNewBadges] = React.useState<EarnedBadge[]>([]);
   const [previousXp, setPreviousXp] = React.useState(0);
+  // The host judged last in guided mode, kept on screen until Continue.
+  const [judged, setJudged] = React.useState<string | null>(null);
   const entryId = React.useRef(1);
+
+  // New players get the guide; anyone who already finished levels by typing
+  // keeps what they're used to until they choose.
+  const { gameStyle, setGameStyle } = usePreferencesStore();
+  const style: GameStyle = gameStyle ?? (Object.keys(store.levels).length > 0 ? "typing" : "guided");
+  const guided = hydrated && style === "guided";
 
   const { shell, run, entries } = game;
   const status = levelStatus(level, run);
@@ -192,7 +208,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
       sfx("lose");
       setShowResult(true);
     } else if (after.complete && !before.complete) {
-      track("Game Level Completed", { level: level.slug, stars: after.stars });
+      track("Game Level Completed", { level: level.slug, stars: after.stars, style });
       sfx("win");
       setShowResult(true);
     } else {
@@ -226,11 +242,18 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
   const restart = () => {
     setGame(fresh());
     setSelected(null);
+    setJudged(null);
     setHints([]);
     setShowResult(false);
     setNewBadges([]);
     setPreviousXp(0);
     setToasts([]);
+  };
+
+  const onGuidedCall = (host: string, verdict: "finding" | "fine") => {
+    setJudged(host);
+    setSelected(host);
+    onCall(host, verdict);
   };
 
   const type = (text: string) => setDraft((d) => ({ text, nonce: (d?.nonce ?? 0) + 1 }));
@@ -243,6 +266,16 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
     ...run.revealed,
     ...roots(world),
   ];
+
+  const move = guided && !finished ? nextMove(world, level, shell, run) : null;
+  const lastCall = judged ? level.calls?.find((c) => c.host === judged) : undefined;
+  const deciding = judged ?? (move?.kind === "call" ? move.host : null);
+
+  const closeIntro = () => {
+    setShowIntro(false);
+    // Keep the choice, or finishing this level would change the default.
+    setGameStyle(style);
+  };
 
   if (locked) {
     return (
@@ -283,16 +316,16 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
           </div>
           <span className="whitespace-nowrap font-mono text-xs tabular-nums">{displayXp} XP</span>
         </div>
-        <div className="flex items-center gap-3 text-sm">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           {world.days ? (
             <span className="font-mono tabular-nums" title="Days in this world: sleep 1d moves to tomorrow morning">
               ☀ Day {shell.day}/{world.days}
             </span>
           ) : null}
-          <span className="font-mono tabular-nums" title="Commands run / par for three stars">
+          <span className="whitespace-nowrap font-mono tabular-nums" title="Commands run / par for three stars">
             ⌨ {shell.commandCount}/{level.par}
           </span>
-          {!finished && <span className="text-xs tabular-nums">{run.xp} base XP</span>}
+          {!finished && <span className="whitespace-nowrap text-xs tabular-nums">{run.xp} base XP</span>}
           <span className="flex" aria-label={`${status.availableStars} stars ${finished ? "earned" : "available"}`}>
             {status.starChecks.map((s, i) => (
               <Star
@@ -307,6 +340,19 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
               />
             ))}
           </span>
+          {hydrated && (
+            <Button
+              variant="outline"
+              size="sm"
+              aria-pressed={guided}
+              onClick={() => {
+                setJudged(null);
+                setGameStyle(guided ? "typing" : "guided");
+              }}
+            >
+              <Compass className="mr-1.5 h-4 w-4" aria-hidden /> Guide {guided ? "on" : "off"}
+            </Button>
+          )}
           <Button variant="ghost" size="icon" onClick={store.toggleMuted} aria-label={store.muted ? "Unmute sound" : "Mute sound"}>
             {store.muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </Button>
@@ -334,6 +380,30 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
                 : "The attacker is out of moves."}
           </p>
         </div>
+      )}
+
+      {guided && !finished && (
+        <GuidePanel
+          move={move}
+          lastEntry={entries.at(-1) ?? null}
+          onRun={onRun}
+          decision={
+            deciding && (
+              <HostPanel
+                world={findHost(view, deciding) ? view : world}
+                level={level}
+                run={run}
+                host={deciding}
+                tools={level.tools}
+                onType={type}
+                onCall={onGuidedCall}
+                disabled={finished}
+                guided
+              />
+            )
+          }
+          onContinue={judged ? () => setJudged(null) : undefined}
+        />
       )}
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -415,7 +485,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
       </div>
 
       {/* Briefing */}
-      <Dialog open={showIntro} onOpenChange={setShowIntro}>
+      <Dialog open={showIntro} onOpenChange={(open) => (open ? setShowIntro(true) : closeIntro())}>
         <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
@@ -439,14 +509,39 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
               </div>
             </div>
           )}
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold">How do you want to play?</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {PLAY_STYLES.map(({ value, title, text, icon: Icon }) => (
+                <label
+                  key={value}
+                  className="flex cursor-pointer gap-3 rounded-lg border border-[var(--border-bright)] p-3 text-sm has-checked:border-[var(--primary)] has-checked:bg-[var(--primary)]/10 has-focus-visible:ring-2 has-focus-visible:ring-[var(--ring)]"
+                >
+                  <input
+                    type="radio"
+                    name="play-style"
+                    value={value}
+                    checked={style === value}
+                    onChange={() => setGameStyle(value)}
+                    className="sr-only"
+                  />
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden />
+                  <span>
+                    <span className="block font-semibold">{title}</span>
+                    <span className="text-[var(--muted-foreground)]">{text}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <p className="text-xs text-[var(--muted-foreground)]">
-            Bramblebean Coffee is fictional. Everything runs in your browser against a simulated internet; nothing is sent anywhere.
+            {world.name} is fictional. Everything runs in your browser against a simulated internet; nothing is sent anywhere.
           </p>
           <DialogFooter>
             <Button
               onClick={() => {
-                setShowIntro(false);
-                setTimeout(() => document.getElementById("game-terminal-input")?.focus(), 50);
+                closeIntro();
+                if (style === "typing") setTimeout(() => document.getElementById("game-terminal-input")?.focus(), 50);
               }}
             >
               Start hunting
@@ -505,6 +600,16 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
                 ))}
               </ul>
               <ScoreBreakdown run={run} status={status} score={score} previousXp={previousXp} badges={newBadges} />
+              {/* The results cover the guide, which was showing why this was right or wrong. */}
+              {lastCall && (
+                <p className="text-sm">
+                  <strong>
+                    Your last decision was {run.calls[lastCall.host]?.verdict === lastCall.verdict ? "right" : "wrong"}:
+                  </strong>{" "}
+                  <span className="break-all font-mono text-xs">{lastCall.host}</span> is{" "}
+                  {lastCall.verdict === "finding" ? "a finding" : "fine"}. {lastCall.why}
+                </p>
+              )}
               <MiniMarkdown text={level.debrief} className="rounded-lg bg-[var(--background-elevated)] p-3 text-sm leading-relaxed" />
               {level.learnMore.length > 0 && (
                 <p className="text-sm">

@@ -95,6 +95,8 @@ The game logic lives in `website/src/lib/game/`, outside React:
 - `tools/` simulates each tool against the world, with output modelled on the
   real tool's. Commands also emit **events** (`discover`, `probe`, `resolve`,
   `scan`, `index`, `whois`, `vuln`, `fetch`, `wildcard`, `secret`, `tls`, `record`, `notify`, `scope-block`, `pipeline`, ...).
+- `guide.ts` works out the next move for Guide me mode from the level's tested
+  `solution`, simulating each step first so finished work is skipped.
 - `level.ts` folds those events into a run: what the map shows, which
   objectives are met, calls, XP, stars and the race.
 

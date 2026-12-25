@@ -60,6 +60,14 @@ describe("usePreferencesStore", () => {
     );
   });
 
+  it("remembers how the game is played, with no choice made at first", () => {
+    expect(usePreferencesStore.getState().gameStyle).toBeUndefined();
+    usePreferencesStore.getState().setGameStyle("guided");
+    expect(usePreferencesStore.getState().gameStyle).toBe("guided");
+    usePreferencesStore.getState().resetPreferences();
+    expect(usePreferencesStore.getState().gameStyle).toBeUndefined();
+  });
+
   it("resetPreferences clears to defaults", () => {
     const store = usePreferencesStore.getState();
 

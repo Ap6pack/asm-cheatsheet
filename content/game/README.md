@@ -90,7 +90,7 @@ affected by CVE-2024-23897, which is in CISA's KEV catalogue.
 | `objectives` | `{ id, text, xp, hint, command?, goal }`. `command` powers the hint's "Type it for me" button. |
 | `calls` | Hosts the learner must judge: `{ host, verdict: "finding" \| "fine", after, why, xp }`. The buttons appear once `after` (`discover`, `probe`, `resolve`, `scan`, `vuln` for any nuclei match, `fetch` for any curl of a non-root path, `secret` for any trufflehog result in a repository the host serves, `tls` once tlsx or testssl.sh has checked it, `index` once `shodan host` has shown its record, `whois` once `whois` has shown the record of the domain the host sits under, `cluster` once kubectl has queried the host's API server, even if it was refused, `image` once crane has talked to the host's registry, even if it was refused, or `jwt` once `jwt decode` has decoded a token the host hands out) has happened to the host. |
 | `race` | Optional: `{ steps: [{ at, text, exploits? }] }`. A step happens once the learner has run `at` commands, or, if every step uses `day` instead (worlds with `days`), once the learner reaches that day. If it `exploits` a host that hasn't been reported as a finding by then, the level is lost. |
-| `solution` | Commands that complete every objective. The tests run them and make every call, and expect three stars. |
+| `solution` | Commands that complete every objective, in the order a newcomer should run them: Guide me mode suggests them one at a time. The tests run them and make every call, and expect three stars. |
 | `learnMore` | `{ label, href }`, internal paths only. |
 
 Objective `goal` types:

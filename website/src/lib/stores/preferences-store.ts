@@ -3,6 +3,9 @@ import { persist } from "zustand/middleware";
 
 type DifficultyFilter = "all" | "beginner" | "intermediate" | "advanced";
 
+/** How Shadow Hunt is played: with suggested moves, or by typing alone. */
+export type GameStyle = "guided" | "typing";
+
 interface PreferencesState {
   // Authorization acknowledgment
   hasAcknowledgedDisclaimer: boolean;
@@ -11,12 +14,15 @@ interface PreferencesState {
   // UI preferences
   sidebarCollapsed: boolean;
   defaultDifficultyFilter: DifficultyFilter;
+  /** Unset until the player chooses; the game then picks a default. */
+  gameStyle?: GameStyle;
 
   // Actions
   acknowledgeDisclaimer: () => void;
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   setDefaultDifficultyFilter: (filter: DifficultyFilter) => void;
+  setGameStyle: (style: GameStyle) => void;
   resetPreferences: () => void;
 }
 
@@ -25,6 +31,7 @@ const defaultPreferences = {
   disclaimerAcknowledgedAt: undefined as string | undefined,
   sidebarCollapsed: false,
   defaultDifficultyFilter: "all" as DifficultyFilter,
+  gameStyle: undefined as GameStyle | undefined,
 };
 
 export const usePreferencesStore = create<PreferencesState>()(
@@ -51,6 +58,10 @@ export const usePreferencesStore = create<PreferencesState>()(
 
       setDefaultDifficultyFilter: (filter: DifficultyFilter) => {
         set({ defaultDifficultyFilter: filter });
+      },
+
+      setGameStyle: (style: GameStyle) => {
+        set({ gameStyle: style });
       },
 
       resetPreferences: () => {
