@@ -9,7 +9,6 @@ import {
   FlaskConical,
   ArrowRight,
   Target,
-  PlayCircle,
   Clock,
   Gamepad2,
 } from "lucide-react";
@@ -32,7 +31,7 @@ import {
 import { ProgressBackup } from "@/components/dashboard/progress-backup";
 import { ConditionalProgress } from "@/components/dashboard/conditional-progress";
 
-/** The lab the hero's main button opens: a real, widely known breach. */
+/** The lab the hero links to: a real, widely known breach. */
 const HERO_LAB_SLUG = "capital-one-ssrf-2019";
 /** The third card after the hero and beginner labs: the most recent incident. */
 const FEATURED_LAB_SLUGS = ["zeabur-shared-cluster-2026-08"];
@@ -41,7 +40,7 @@ export const metadata = {
   // Root layout supplies the default title; setting it here would double-apply
   // the "%s | ASM Cheatsheet" template on the homepage.
   description:
-    "Practise attack surface management on real breaches: replay the Capital One and Codecov intrusions and try to break the attack chain, or triage real scanner output. Plus a 12-module learning path, tool guides and a command reference.",
+    "Learn attack surface management by doing it: play a hacking game that needs no commands, follow a 12-module learning path, and replay real breaches such as Capital One. Plus tool guides and a command reference. Free, with no sign-up.",
   alternates: { canonical: "/" },
 };
 
@@ -85,69 +84,64 @@ export default async function Home() {
 
   return (
     <div className="space-y-12">
-      {/* Hero: lead with the labs, the part no other ASM reference has */}
+      {/* Hero: visitors come either to play or to learn, so ask which */}
       <section className="py-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Shield className="h-5 w-5 text-[var(--primary)]" />
-          <span className="font-mono text-xs tracking-widest uppercase text-[var(--primary)]">
-            ASM Cheatsheet · Hands-on labs
-          </span>
-        </div>
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl max-w-3xl">
-          Practise attack surface management on real breaches
+          Learn attack surface management by doing it
         </h1>
         <p className="mt-4 text-lg text-[var(--muted-foreground)] max-w-2xl">
-          Watch a real intrusion replay step by step, then try to break the
-          attack chain. Or read real scanner output and decide which findings
-          actually matter.
+          Companies lose track of what they have on the internet, and attackers
+          look for what they forgot. Learn to find it first.
         </p>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+
+        <div className="mt-8 grid gap-4 md:grid-cols-2">
           <Link
-            href={`/labs/${heroLab.slug}`}
-            className="inline-flex items-center gap-2 rounded-md bg-[var(--primary)] px-5 py-2.5 text-sm font-medium text-[var(--primary-foreground)] transition-opacity hover:opacity-90"
+            href="/play"
+            className="group flex flex-col rounded-xl border border-cyan-500/40 bg-gradient-to-br from-slate-900 via-slate-950 to-cyan-950 p-6 text-slate-100 transition hover:border-cyan-400"
           >
-            <PlayCircle className="h-4 w-4" />
-            {heroLab.slug === HERO_LAB_SLUG
-              ? "Replay the Capital One breach"
-              : `Start: ${heroLab.title}`}
+            <Gamepad2 className="h-7 w-7 text-cyan-300" aria-hidden />
+            <h2 className="mt-3 text-2xl font-bold">Play the game</h2>
+            <p className="mb-5 mt-1 flex-1 text-sm text-slate-300">
+              Uncover a company&apos;s hidden servers and beat an attacker to the
+              weak spots. {gameLevels.length} short levels, and you don&apos;t need to
+              know any commands.
+            </p>
+            <span className="inline-flex items-center gap-2 self-start rounded-md bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 group-hover:bg-cyan-400">
+              Play Shadow Hunt <ArrowRight className="h-4 w-4" aria-hidden />
+            </span>
           </Link>
-          {beginnerLab && (
-            <Link
-              href={`/labs/${beginnerLab.slug}`}
-              className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] px-5 py-2.5 text-sm font-medium transition-colors hover:border-[var(--primary)]"
-            >
-              New to ASM? Try a beginner lab
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          )}
+          <Link
+            href="/learn"
+            className="group flex flex-col rounded-xl border border-[var(--border-bright)] bg-[var(--background-card)] p-6 transition hover:border-[var(--primary)]"
+          >
+            <GraduationCap className="h-7 w-7 text-[var(--primary)]" aria-hidden />
+            <h2 className="mt-3 text-2xl font-bold">Learn the skills</h2>
+            <p className="mb-5 mt-1 flex-1 text-sm text-[var(--muted-foreground)]">
+              Follow {modules.length} modules from the basics to cloud security,
+              with the tools and commands professionals use and a quiz to check
+              yourself.
+            </p>
+            <span className="inline-flex items-center gap-2 self-start rounded-md border border-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--primary)]">
+              Start learning <ArrowRight className="h-4 w-4" aria-hidden />
+            </span>
+          </Link>
         </div>
-        <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+
+        <p className="mt-4 text-sm text-[var(--muted-foreground)]">
+          Know what you need?{" "}
+          <Link className="text-[var(--primary)] underline underline-offset-2" href="/commands">
+            Look up a command
+          </Link>{" "}
+          or{" "}
+          <Link className="text-[var(--primary)] underline underline-offset-2" href={`/labs/${heroLab.slug}`}>
+            {heroLab.slug === HERO_LAB_SLUG ? "replay the Capital One breach" : `try the ${heroLab.title} lab`}
+          </Link>
+          .
+        </p>
+        <p className="mt-2 text-xs text-[var(--muted-foreground)]">
           Free, with no sign-up. Your progress stays in your browser.{" "}
           <a className="underline underline-offset-2" href="#backup">Back up or restore progress</a>
         </p>
-      </section>
-
-      {/* The game: the most approachable way in */}
-      <section>
-        <Link
-          href="/play"
-          className="group flex flex-col gap-4 rounded-xl border border-cyan-500/40 bg-gradient-to-br from-slate-900 via-slate-950 to-cyan-950 p-6 text-slate-100 transition hover:border-cyan-400 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div>
-            <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-cyan-300">
-              <Gamepad2 className="h-4 w-4" aria-hidden /> Shadow Hunt
-            </p>
-            <h2 className="mt-1 text-2xl font-bold">Learn ASM by playing</h2>
-            <p className="mt-1 max-w-2xl text-sm text-slate-300">
-              Light up a fictional company&apos;s hidden servers, decide what&apos;s dangerous, and beat an attacker to
-              the weak spots. {gameLevels.length} short levels. New to this? Guide me mode needs no commands. Know
-              your tools? Type them yourself.
-            </p>
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-2 rounded-md bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 group-hover:bg-cyan-400">
-            Play now <ArrowRight className="h-4 w-4" aria-hidden />
-          </span>
-        </Link>
       </section>
 
       {/* Featured labs */}
@@ -208,24 +202,7 @@ export default async function Home() {
           <Target className="h-5 w-5 text-[var(--primary)]" />
           Other Ways In
         </h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Link href="/learn/module-1">
-            <Card className="h-full border-l-4 border-l-[var(--beginner)] transition-colors hover:border-[var(--primary)]">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-2 mb-2">
-                  <GraduationCap className="h-5 w-5 text-[var(--beginner)]" />
-                  <h3 className="font-semibold">New to ASM?</h3>
-                </div>
-                <p className="text-sm text-[var(--muted-foreground)]">
-                  Start with Module 1 and build your skills through a structured
-                  12-module curriculum.
-                </p>
-                <span className="mt-3 inline-flex items-center text-sm text-[var(--primary)]">
-                  Begin Learning <ArrowRight className="ml-1 h-3.5 w-3.5" />
-                </span>
-              </CardContent>
-            </Card>
-          </Link>
+        <div className="grid gap-4 sm:grid-cols-2">
           <Link href="/commands">
             <Card className="h-full border-l-4 border-l-[var(--primary)] transition-colors hover:border-[var(--primary)]">
               <CardContent className="pt-6">
