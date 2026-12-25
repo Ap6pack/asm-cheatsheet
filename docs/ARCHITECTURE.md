@@ -175,7 +175,7 @@ which writes the following files. They are not committed:
 
 The Real Linux image in `public/linux/<version>/` is generated too, by
 [`vm/build.sh`](../vm/README.md), but it is committed because building it needs
-root and several minutes. `vercel.json` lets browsers keep those files for good,
+root and several minutes. `website/vercel.json` lets browsers keep those files for good,
 because every image has a new version in its path.
 
 ## Quality gates
