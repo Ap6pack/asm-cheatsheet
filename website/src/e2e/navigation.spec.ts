@@ -1,14 +1,16 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("Navigation", () => {
-  test("homepage leads with the labs", async ({ page }) => {
+  test("homepage asks whether to play or learn", async ({ page }) => {
     await page.goto("/");
-    await expect(
-      page.getByRole("heading", { level: 1, name: /real breaches/i })
-    ).toBeVisible();
-    await page
-      .getByRole("link", { name: /Replay the Capital One breach/i })
-      .click();
+    await expect(page.getByRole("heading", { level: 1, name: /by doing it/i })).toBeVisible();
+    await page.getByRole("link", { name: /Play the game/ }).click();
+    await expect(page).toHaveURL(/\/play$/);
+    await page.goto("/");
+    await page.getByRole("link", { name: /Learn the skills/ }).click();
+    await expect(page).toHaveURL(/\/learn$/);
+    await page.goto("/");
+    await page.getByRole("link", { name: "replay the Capital One breach" }).click();
     await expect(page).toHaveURL(/\/labs\/capital-one-ssrf-2019/);
   });
 
