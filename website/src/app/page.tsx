@@ -212,7 +212,7 @@ export default async function Home() {
                   <h3 className="font-semibold">Need a Command?</h3>
                 </div>
                 <p className="text-sm text-[var(--muted-foreground)]">
-                  Searchable, filterable reference with {countCommands(commands)}
+                  Searchable, filterable reference with {countCommands(commands)}{" "}
                   commands across all major ASM tools.
                 </p>
                 <span className="mt-3 inline-flex items-center text-sm text-[var(--primary)]">
