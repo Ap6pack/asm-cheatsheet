@@ -10,6 +10,7 @@ test.describe("Navigation", () => {
     await page.getByRole("link", { name: /Learn the skills/ }).click();
     await expect(page).toHaveURL(/\/learn$/);
     await page.goto("/");
+    await expect(page.getByText(/reference with \d+ commands across/)).toBeVisible();
     await page.getByRole("link", { name: "replay the Capital One breach" }).click();
     await expect(page).toHaveURL(/\/labs\/capital-one-ssrf-2019/);
   });
