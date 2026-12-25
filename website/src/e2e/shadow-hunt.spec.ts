@@ -23,29 +23,6 @@ test.describe("Shadow Hunt", () => {
     await expect(page.getByText("You'll learn more as you investigate it.")).toBeVisible();
   });
 
-  test("win level 1 on the real Linux machine, then go back", async ({ page }) => {
-    test.setTimeout(150_000);
-    await page.goto("/play/lights-on");
-    await waitForHydration(page);
-    await page.getByRole("button", { name: "Start hunting" }).click();
-    await page.getByRole("button", { name: "Start real Linux" }).click();
-
-    const screen = page.getByTestId("linux-terminal").locator(".xterm-rows");
-    await expect(screen).toContainText("analyst@asm-lab", { timeout: 60_000 });
-    // Loops and other programs are beyond the built-in terminal.
-    await page.keyboard.type("for i in 1 2; do echo real-$((i * 21)); done && cat asset-register.csv\n");
-    await expect(screen).toContainText("real-42");
-    await expect(page.getByRole("heading", { name: "Objectives 1/3" })).toBeVisible();
-    await page.keyboard.type("subfinder -d bramblebean.example -silent -o subs.txt\n");
-
-    const result = page.getByRole("dialog", { name: "Level complete!" });
-    await expect(result).toBeVisible({ timeout: 60_000 });
-    await expect(result.getByLabel("3 of 3 stars")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Use the built-in terminal" }).click();
-    await expect(page.getByRole("textbox", { name: "Command" })).toBeVisible();
-  });
-
   test("play level 1, light up the map and unlock level 2", async ({ page }) => {
     await page.goto("/play/lights-on");
     await waitForHydration(page);

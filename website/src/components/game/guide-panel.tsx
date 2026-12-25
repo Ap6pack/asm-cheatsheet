@@ -13,8 +13,6 @@ interface GuidePanelProps {
   /** The last command and its output, so the player needn't scroll to the terminal. */
   lastEntry: TerminalEntry | null;
   onRun: (command: string) => void;
-  /** Why no command can run right now. */
-  waiting?: string;
   /** The evidence and verdict buttons for the host being judged, or just judged. */
   decision: React.ReactNode | null;
   /** Set once the host in `decision` has been judged. */
@@ -22,7 +20,7 @@ interface GuidePanelProps {
 }
 
 /** The next move, for players who don't know the commands. */
-export function GuidePanel({ move, lastEntry, onRun, waiting, decision, onContinue }: GuidePanelProps) {
+export function GuidePanel({ move, lastEntry, onRun, decision, onContinue }: GuidePanelProps) {
   return (
     <section aria-labelledby="guide-heading" className="rounded-lg border-2 border-[var(--primary)]/50 bg-[var(--background-card)] p-4">
       <h2 id="guide-heading" className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--primary)]">
@@ -47,7 +45,7 @@ export function GuidePanel({ move, lastEntry, onRun, waiting, decision, onContin
           )}
         </div>
       ) : move?.kind === "command" ? (
-        <CommandStep key={`${lastEntry?.id ?? 0} ${move.command}`} move={move} onRun={onRun} waiting={waiting} />
+        <CommandStep key={`${lastEntry?.id ?? 0} ${move.command}`} move={move} onRun={onRun} />
       ) : (
         <p className="text-sm">
           The guide has no next step from here. Open a hint under Objectives, or restart the level.
@@ -69,7 +67,7 @@ export function GuidePanel({ move, lastEntry, onRun, waiting, decision, onContin
   );
 }
 
-function CommandStep({ move, onRun, waiting }: { move: Extract<GuideMove, { kind: "command" }>; onRun: (command: string) => void; waiting?: string }) {
+function CommandStep({ move, onRun }: { move: Extract<GuideMove, { kind: "command" }>; onRun: (command: string) => void }) {
   const [wrong, setWrong] = React.useState<string[]>([]);
   const [chosen, setChosen] = React.useState(false);
   const runRef = React.useRef<HTMLButtonElement>(null);
@@ -134,12 +132,9 @@ function CommandStep({ move, onRun, waiting }: { move: Extract<GuideMove, { kind
             {move.command}
           </code>
           {move.hint && <p className="text-sm text-[var(--muted-foreground)]">How it works: {move.hint}</p>}
-          <div className="flex flex-wrap items-center gap-3">
-            <Button ref={runRef} onClick={() => onRun(move.command)} disabled={!!waiting}>
-              <Play className="mr-2 h-4 w-4" aria-hidden /> Run it
-            </Button>
-            {waiting && <span role="status" className="text-sm text-[var(--muted-foreground)]">{waiting}</span>}
-          </div>
+          <Button ref={runRef} onClick={() => onRun(move.command)}>
+            <Play className="mr-2 h-4 w-4" aria-hidden /> Run it
+          </Button>
         </>
       )}
     </div>

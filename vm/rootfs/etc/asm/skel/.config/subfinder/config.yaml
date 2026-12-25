@@ -1,3 +1,0 @@
-# This machine reaches one passive source: a simulated HackerTarget.
-sources: [hackertarget]
-disable-update-check: true
