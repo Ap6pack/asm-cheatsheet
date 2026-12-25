@@ -100,6 +100,19 @@ The game logic lives in `website/src/lib/game/`, outside React:
 - `level.ts` folds those events into a run: what the map shows, which
   objectives are met, calls, XP, stars and the race.
 
+#### Real Linux
+
+On World 1 the player can swap the simulated terminal for a real Linux machine
+that runs in the browser tab. [`vm/`](../vm/README.md) builds it. The website's side is in
+`src/lib/game/linux/`:
+
+- `spec.ts` describes the level to the machine: DNS, web pages, open ports,
+  certificates and files. It also decides which levels offer the machine.
+- `machine.ts` runs it, with the emulator [v86](https://github.com/copy/v86).
+- `report.ts` turns the machine's account of a command into the same events the
+  simulated tools emit, so `level.ts` and `guide.ts` don't know the difference.
+- `image.json` names the image version and its hash.
+
 Worlds must use `.example` domains, RFC 5737 addresses and RFC 5398 ASNs, and every host
 that CNAMEs to a third party must name its `vendor` so the scope guard can
 refuse active scans of it. The guard also refuses hosts under a domain marked `registeredTo` someone else. The schema is in
@@ -159,6 +172,12 @@ which writes the following files. They are not committed:
 - `public/search-data.json`, the client-side search index
 - `public/sitemap.xml`
 - `public/scripts/`, copies of `content/scripts/` served as downloads
+
+They then run `scripts/fetch-linux-image.mjs`, which downloads the Real Linux
+image from this repository's releases, checks its hash and unpacks it into
+`public/linux/<version>/`. If the download fails, the build carries on and the
+game doesn't offer Real Linux. `vercel.json` lets browsers keep those files for
+good, because every image has a new version in its path.
 
 ## Quality gates
 

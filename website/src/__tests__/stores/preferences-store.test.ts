@@ -68,6 +68,14 @@ describe("usePreferencesStore", () => {
     expect(usePreferencesStore.getState().gameStyle).toBeUndefined();
   });
 
+  it("uses the built-in terminal until real Linux is chosen", () => {
+    expect(usePreferencesStore.getState().gameTerminal).toBe("builtin");
+    usePreferencesStore.getState().setGameTerminal("linux");
+    expect(usePreferencesStore.getState().gameTerminal).toBe("linux");
+    usePreferencesStore.getState().resetPreferences();
+    expect(usePreferencesStore.getState().gameTerminal).toBe("builtin");
+  });
+
   it("resetPreferences clears to defaults", () => {
     const store = usePreferencesStore.getState();
 

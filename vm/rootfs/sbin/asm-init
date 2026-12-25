@@ -1,0 +1,25 @@
+#!/bin/busybox sh
+# First program on the real root. Everything here is captured in the snapshot,
+# so players never wait for it.
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+mount -t devtmpfs dev /dev
+mkdir -p /dev/pts
+mount -t devpts pts /dev/pts
+ln -sf /proc/self/fd /dev/fd
+mount -t tmpfs -o mode=1777 tmp /tmp
+mount -t tmpfs -o mode=755 run /run
+# strictatime lets the agent see which files were read.
+mount -t tmpfs -o strictatime,size=64m,mode=755 home /home/analyst
+hostname asm-lab
+ip link set lo up
+# The machine has no network card. These documentation ranges and public
+# resolvers all live here, so every packet stays inside.
+for net in 192.0.2.0/24 198.51.100.0/24 203.0.113.0/24 \
+  1.1.1.1/32 1.0.0.1/32 8.8.8.8/32 8.8.4.4/32 9.9.9.9/32 9.9.9.10/32 149.112.112.112/32 \
+  77.88.8.8/32 77.88.8.1/32 208.67.222.222/32 208.67.220.220/32; do
+  ip route add local $net dev lo
+done
+stty -F /dev/ttyS1 raw -echo
+exec /usr/local/sbin/asm-agent 2>/dev/console

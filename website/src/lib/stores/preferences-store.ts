@@ -6,6 +6,9 @@ type DifficultyFilter = "all" | "beginner" | "intermediate" | "advanced";
 /** How Shadow Hunt is played: with suggested moves, or by typing alone. */
 export type GameStyle = "guided" | "typing";
 
+/** Which terminal Shadow Hunt uses where both are available. */
+export type GameTerminal = "builtin" | "linux";
+
 interface PreferencesState {
   // Authorization acknowledgment
   hasAcknowledgedDisclaimer: boolean;
@@ -16,6 +19,7 @@ interface PreferencesState {
   defaultDifficultyFilter: DifficultyFilter;
   /** Unset until the player chooses; the game then picks a default. */
   gameStyle?: GameStyle;
+  gameTerminal: GameTerminal;
 
   // Actions
   acknowledgeDisclaimer: () => void;
@@ -23,6 +27,7 @@ interface PreferencesState {
   setSidebarCollapsed: (collapsed: boolean) => void;
   setDefaultDifficultyFilter: (filter: DifficultyFilter) => void;
   setGameStyle: (style: GameStyle) => void;
+  setGameTerminal: (terminal: GameTerminal) => void;
   resetPreferences: () => void;
 }
 
@@ -32,6 +37,7 @@ const defaultPreferences = {
   sidebarCollapsed: false,
   defaultDifficultyFilter: "all" as DifficultyFilter,
   gameStyle: undefined as GameStyle | undefined,
+  gameTerminal: "builtin" as GameTerminal,
 };
 
 export const usePreferencesStore = create<PreferencesState>()(
@@ -62,6 +68,10 @@ export const usePreferencesStore = create<PreferencesState>()(
 
       setGameStyle: (style: GameStyle) => {
         set({ gameStyle: style });
+      },
+
+      setGameTerminal: (terminal: GameTerminal) => {
+        set({ gameTerminal: terminal });
       },
 
       resetPreferences: () => {
