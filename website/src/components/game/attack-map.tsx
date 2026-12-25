@@ -11,7 +11,8 @@ interface AttackMapProps {
   world: GameWorld;
   run: LevelRun;
   selected: string | null;
-  onSelect: (host: string) => void;
+  /** Null when the player clicks a host that is still in the dark. */
+  onSelect: (host: string | null) => void;
   /** Hosts whose call button is ready. */
   pendingCalls: string[];
   /** Host the attacker breached (race levels). */
@@ -172,7 +173,8 @@ export function AttackMap({
           const revealed = run.revealed.includes(h.name);
           if (!revealed) {
             return (
-              <g key={h.name} aria-hidden>
+              // Mouse and touch only: the panel says the same thing in text.
+              <g key={h.name} aria-hidden className="cursor-help" onClick={() => onSelect(null)}>
                 <circle cx={x} cy={y} r={26} fill="url(#fog)" />
                 <circle
                   cx={x}

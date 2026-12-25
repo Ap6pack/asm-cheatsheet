@@ -52,6 +52,8 @@ interface HostPanelProps {
   onType: (command: string) => void;
   onCall: (host: string, verdict: "finding" | "fine") => void;
   disabled: boolean;
+  /** The player clicked a host that no command has found yet. */
+  dark?: boolean;
   /** Guided play: explain status codes, and leave out the buttons that type a command. */
   guided?: boolean;
 }
@@ -61,12 +63,20 @@ interface HostPanelProps {
  * shown so far. Buttons type the next command for you, and once the
  * evidence is in, you make the call.
  */
-export function HostPanel({ world, level, run, host, tools, onType, onCall, disabled, guided }: HostPanelProps) {
+export function HostPanel({ world, level, run, host, tools, onType, onCall, disabled, dark, guided }: HostPanelProps) {
   const headingId = React.useId();
   if (!host) {
     return (
-      <section className="rounded-lg border border-dashed border-[var(--border)] p-3 text-sm text-[var(--muted-foreground)]">
-        Click a host on the map to see what you know about it.
+      <section
+        role="status"
+        className={cn(
+          "rounded-lg border border-dashed p-3 text-sm",
+          dark ? "border-amber-500 bg-amber-500/10" : "border-[var(--border)] text-[var(--muted-foreground)]"
+        )}
+      >
+        {dark || run.revealed.length === 0
+          ? "Each ? on the map is a host you haven't found yet. Complete your objectives to light them up, then click one to see what you know about it."
+          : "Click a host on the map to see what you know about it."}
       </section>
     );
   }
@@ -335,7 +345,7 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
           </div>
         )}
         {!probed && !resolved && !scanned && vulns.length === 0 && secrets.length === 0 && tlsIssues === undefined && !run.indexed.includes(host) && !checkedWhois && (
-          <p className="text-[var(--muted-foreground)]">Only the name so far. Find out more:</p>
+          <p className="text-[var(--muted-foreground)]">{actions.length > 0 && !guided ? "Only the name so far. Find out more:" : "Only the name so far. You'll learn more as you investigate it."}</p>
         )}
       </dl>
 
