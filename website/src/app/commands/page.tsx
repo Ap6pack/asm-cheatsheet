@@ -1,6 +1,7 @@
 import { getAllCommands } from "@/lib/content/loader";
 import { highlightCode } from "@/lib/content/highlight";
 import { copyableCommand, countCommands, splitCommands } from "@/lib/content/split-commands";
+import { COMMAND_TASKS } from "@/lib/content/command-tasks";
 import { CommandsExplorer } from "@/components/commands/commands-explorer";
 
 export const metadata = {
@@ -34,16 +35,25 @@ export default async function CommandsPage() {
     })
   );
 
+  const tasks = await Promise.all(
+    COMMAND_TASKS.map(async (task) => ({
+      ...task,
+      steps: await Promise.all(
+        task.steps.map(async (step) => ({ ...step, html: await highlightCode(step.code, "bash") }))
+      ),
+    }))
+  );
+
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold">Command Reference</h1>
         <p className="mt-2 text-[var(--muted-foreground)]">
           {countCommands(commands)} commands for finding and checking what a company has
-          online. Search for a tool or a task, then copy the command you need.
+          online. Pick a task to see where to start, or search for a tool.
         </p>
       </div>
-      <CommandsExplorer commands={commandsWithHtml} />
+      <CommandsExplorer commands={commandsWithHtml} tasks={tasks} />
     </div>
   );
 }

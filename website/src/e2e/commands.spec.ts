@@ -25,6 +25,27 @@ test.describe("Commands page", () => {
     await expect(page.getByText(/ensure you have written authorization/)).toBeVisible();
   });
 
+  test("a task shows where to start and leads to the next one", async ({ page }) => {
+    await page.goto("/commands");
+    const ports = page.getByRole("button", { name: "Check for open ports" });
+    await ports.click();
+    await expect(ports).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("button", { name: "Copy: nmap --top-ports 1000 target.com" }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Next: Take screenshots" }).click();
+    await expect(page.getByRole("heading", { name: "Take screenshots" })).toBeFocused();
+    await page.getByRole("button", { name: "All Screenshots commands" }).click();
+    await expect(page.getByRole("heading", { name: "All commands" })).toBeInViewport();
+    await expect(page.getByRole("heading", { name: "GoWitness" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Nmap" })).toHaveCount(0);
+  });
+
+  test("a search in plain words suggests the task", async ({ page }) => {
+    await page.goto("/commands");
+    await page.getByLabel("Search commands").fill("how do I check for open ports");
+    await page.getByRole("button", { name: "Check for open ports" }).last().click();
+    await expect(page.getByRole("heading", { name: "Check for open ports" })).toBeInViewport();
+  });
+
   test("fits a phone screen and shows no raw backticks", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto("/commands");

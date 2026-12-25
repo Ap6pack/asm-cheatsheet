@@ -11,9 +11,11 @@ interface CopyButtonProps {
   className?: string;
   /** Says what is copied, where a page has many copy buttons. */
   label?: string;
+  /** Show the word "Copy" beside the icon */
+  showText?: boolean;
 }
 
-export function CopyButton({ code, className, label = "Copy code" }: CopyButtonProps) {
+export function CopyButton({ code, className, label = "Copy code", showText = false }: CopyButtonProps) {
   const [copied, setCopied] = React.useState(false);
 
   const handleCopy = React.useCallback(async () => {
@@ -41,7 +43,7 @@ export function CopyButton({ code, className, label = "Copy code" }: CopyButtonP
     <Button
       variant="ghost"
       size="icon"
-      className={cn("h-7 w-7", className)}
+      className={cn(showText ? "h-7 w-auto gap-1.5 px-2 text-xs" : "h-7 w-7", className)}
       onClick={handleCopy}
       aria-label={copied ? "Copied" : label}
     >
@@ -50,6 +52,7 @@ export function CopyButton({ code, className, label = "Copy code" }: CopyButtonP
       ) : (
         <Copy className="h-3.5 w-3.5" />
       )}
+      {showText && (copied ? "Copied" : "Copy")}
     </Button>
   );
 }

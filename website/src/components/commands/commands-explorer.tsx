@@ -4,7 +4,9 @@ import * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { CopyButton } from "@/components/content/copy-button";
 import { BookmarkButton } from "@/components/content/bookmark-button";
-import { Search, X } from "lucide-react";
+import { ArrowRight, Search, X } from "lucide-react";
+import { findTasks } from "@/lib/content/command-tasks";
+import { TaskPicker, type TaskData } from "./task-picker";
 
 interface CommandEntryData {
   notes: string[];
@@ -27,12 +29,38 @@ interface CommandData {
 
 interface CommandsExplorerProps {
   commands: CommandData[];
+  tasks: TaskData[];
 }
 
-export function CommandsExplorer({ commands }: CommandsExplorerProps) {
+export function CommandsExplorer({ commands, tasks }: CommandsExplorerProps) {
   const [search, setSearch] = React.useState("");
   const [activeCategory, setActiveCategory] = React.useState<string>("all");
   const [activeTool, setActiveTool] = React.useState<string>("all");
+
+  const [activeTask, setActiveTask] = React.useState<string | null>(null);
+  const taskHeading = React.useRef<HTMLHeadingElement>(null);
+  const listHeading = React.useRef<HTMLHeadingElement>(null);
+  // Where to move the page and focus once the change below has rendered
+  const moveTo = React.useRef<React.RefObject<HTMLHeadingElement | null> | null>(null);
+  React.useEffect(() => {
+    const heading = moveTo.current?.current;
+    moveTo.current = null;
+    heading?.scrollIntoView({ block: "start" });
+    heading?.focus({ preventScroll: true });
+  });
+
+  const jumpToTask = (id: string) => {
+    moveTo.current = taskHeading;
+    setActiveTask(id);
+  };
+  const seeAll = (category: string) => {
+    moveTo.current = listHeading;
+    setSearch("");
+    setActiveTool("all");
+    setActiveCategory(category);
+  };
+
+  const suggested = React.useMemo(() => findTasks(tasks, search), [tasks, search]);
 
   // Derive categories and tools
   const categories = React.useMemo(() => {
@@ -48,9 +76,12 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
   // Filter
   const filtered = React.useMemo(() => {
     const q = search.trim().toLowerCase();
-    return commands.flatMap((cmd) => {
-      if (activeCategory !== "all" && cmd.category !== activeCategory) return [];
-      if (activeTool !== "all" && cmd.name !== activeTool) return [];
+    const inFilters = commands.filter(
+      (cmd) =>
+        (activeCategory === "all" || cmd.category === activeCategory) &&
+        (activeTool === "all" || cmd.name === activeTool)
+    );
+    const found = inFilters.flatMap((cmd) => {
       // A match on the section shows all of it
       if (!q || [cmd.name, cmd.description, cmd.category].some((t) => t.toLowerCase().includes(q))) return [cmd];
       const matches = (e: CommandEntryData) => e.searchText.includes(q);
@@ -58,7 +89,10 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
       // Otherwise only the commands that match, still with the section's warnings
       return [{ ...cmd, entries: cmd.entries.filter((e) => !e.code || matches(e)) }];
     });
-  }, [commands, search, activeCategory, activeTool]);
+    if (found.length > 0) return found;
+    // No command says it in those words, but a task might: "open ports"
+    return inFilters.filter((cmd) => suggested.some((task) => task.category === cmd.category));
+  }, [commands, search, activeCategory, activeTool, suggested]);
 
   const count = (list: CommandData[]) =>
     list.reduce((n, cmd) => n + cmd.entries.filter((e) => e.code).length, 0);
@@ -84,6 +118,19 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
 
   return (
     <div className="space-y-6">
+      <TaskPicker
+        tasks={tasks}
+        activeId={activeTask}
+        onPick={setActiveTask}
+        onJump={jumpToTask}
+        onSeeAll={seeAll}
+        headingRef={taskHeading}
+      />
+
+      <h2 ref={listHeading} tabIndex={-1} className="scroll-mt-24 pt-6 text-xl font-semibold outline-none">
+        All commands
+      </h2>
+
       {/* Search + Filters */}
       <div className="space-y-4">
         {/* Search */}
@@ -94,7 +141,7 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search commands"
-            placeholder="Search by tool or task, e.g. port scan"
+            placeholder="Search by tool or task, e.g. open ports"
             className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] py-2 pl-10 pr-10 text-sm outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]"
           />
           {search && (
@@ -107,6 +154,22 @@ export function CommandsExplorer({ commands }: CommandsExplorerProps) {
             </button>
           )}
         </div>
+
+        {suggested.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <span className="text-[var(--muted-foreground)]">Not sure where to start?</span>
+            {suggested.map((task) => (
+              <button
+                key={task.id}
+                type="button"
+                onClick={() => jumpToTask(task.id)}
+                className="inline-flex items-center gap-1 text-[var(--primary)] hover:underline"
+              >
+                {task.title} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Category pills */}
         <div className="flex flex-wrap gap-2">
