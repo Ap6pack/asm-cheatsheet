@@ -28,6 +28,7 @@ import {
   getAllLabs,
   getGameLevels,
 } from "@/lib/content/loader";
+import { countCommands } from "@/lib/content/split-commands";
 import { ProgressBackup } from "@/components/dashboard/progress-backup";
 import { ConditionalProgress } from "@/components/dashboard/conditional-progress";
 
@@ -211,7 +212,7 @@ export default async function Home() {
                   <h3 className="font-semibold">Need a Command?</h3>
                 </div>
                 <p className="text-sm text-[var(--muted-foreground)]">
-                  Searchable, filterable reference with {commands.length}+
+                  Searchable, filterable reference with {countCommands(commands)}
                   commands across all major ASM tools.
                 </p>
                 <span className="mt-3 inline-flex items-center text-sm text-[var(--primary)]">
@@ -280,7 +281,7 @@ export default async function Home() {
                   <div>
                     <h3 className="font-semibold text-lg">Command Reference</h3>
                     <p className="text-xs text-[var(--muted-foreground)]">
-                      {commands.length} commands
+                      {countCommands(commands)} commands
                     </p>
                   </div>
                 </div>

@@ -9,9 +9,11 @@ import { track } from "@/lib/utils/track";
 interface CopyButtonProps {
   code: string;
   className?: string;
+  /** Says what is copied, where a page has many copy buttons. */
+  label?: string;
 }
 
-export function CopyButton({ code, className }: CopyButtonProps) {
+export function CopyButton({ code, className, label = "Copy code" }: CopyButtonProps) {
   const [copied, setCopied] = React.useState(false);
 
   const handleCopy = React.useCallback(async () => {
@@ -41,7 +43,7 @@ export function CopyButton({ code, className }: CopyButtonProps) {
       size="icon"
       className={cn("h-7 w-7", className)}
       onClick={handleCopy}
-      aria-label={copied ? "Copied" : "Copy code"}
+      aria-label={copied ? "Copied" : label}
     >
       {copied ? (
         <Check className="h-3.5 w-3.5 text-[var(--success)]" />
