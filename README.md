@@ -68,6 +68,7 @@ quiz attempt count. Preferences and authorization acknowledgments stay local.
 │   ├── scripts/        # Downloadable automation scripts (Bash, Python)
 │   └── automation/     # CI/CD templates, API clients, tool configs
 ├── website/            # Next.js static site that renders content/
+├── vm/                 # Builds the Linux machine that Shadow Hunt can run in the browser
 ├── docs/               # Architecture and maintainer documentation
 └── .github/            # CI, CodeQL, Dependabot, issue and PR templates
 ```
@@ -130,8 +131,8 @@ effect only at the next build.
 Set only one provider. If `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` is also set,
 Plausible is loaded and Umami is not.
 
-Besides page views, the site sends five custom events: `Code Copied`,
-`Game Level Completed`, `Lab Completed`, `Quiz Submitted` and `Result Shared`. Umami records them with
+Besides page views, the site sends six custom events: `Code Copied`,
+`Game Level Completed`, `Lab Completed`, `Quiz Submitted`, `Real Linux Started` and `Result Shared`. Umami records them with
 no further setup. Plausible counts an event only after a goal with the same
 name is added in its site settings.
 

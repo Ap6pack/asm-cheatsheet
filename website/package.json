@@ -19,9 +19,9 @@
   "packageManager": "pnpm@10.28.0",
   "scripts": {
     "generate": "tsx scripts/generate-search-data.ts",
-    "predev": "tsx scripts/generate-search-data.ts",
+    "predev": "tsx scripts/generate-search-data.ts && node scripts/fetch-linux-image.mjs",
     "dev": "next dev",
-    "prebuild": "tsx scripts/generate-search-data.ts",
+    "prebuild": "tsx scripts/generate-search-data.ts && node scripts/fetch-linux-image.mjs",
     "build": "next build && node scripts/version-worker.mjs",
     "check:budget": "node scripts/check-budget.mjs",
     "lint": "eslint .",
@@ -42,6 +42,8 @@
     "@radix-ui/react-tabs": "^1.2.4",
     "@radix-ui/react-tooltip": "^1.4.4",
     "@types/mdast": "^4.0.4",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "flexsearch": "^0.8.212",
@@ -79,6 +81,7 @@
     }
   },
   "devDependencies": {
+    "v86": "0.5.495",
     "@eslint/eslintrc": "^3.3.7",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.3.5",

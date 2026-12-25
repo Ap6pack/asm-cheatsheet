@@ -1,0 +1,23 @@
+# The player's shell.
+PS1='\[\e[32m\]analyst@asm-lab:\w\$\[\e[0m\] '
+HISTSIZE=5000
+unset HISTFILE
+# Skip work the emulated processor is slow at: post-quantum key exchange and
+# frequent garbage collection.
+export GODEBUG=tlsmlkem=0 GOGC=200
+shopt -s checkwinsize
+alias ll='ls -l'
+alias vim=vi
+
+# With no topic, show this level's tools. `help cd` is still bash's own help.
+help() {
+  if [ $# -eq 0 ]; then command cat /run/asm/help; else builtin help "$@"; fi
+}
+
+# Tell the agent a command finished, so the game can update the map.
+__asm_prompt() {
+  local status=$?
+  printf '%s %s\0' "$status" "$(HISTTIMEFORMAT= builtin history 1)" > /run/asm/prompt
+}
+readonly -f __asm_prompt
+PROMPT_COMMAND=__asm_prompt
