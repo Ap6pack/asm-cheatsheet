@@ -3,6 +3,26 @@ import { getGameLevels } from "../lib/content/loader";
 import { waitForHydration } from "./support";
 
 test.describe("Shadow Hunt", () => {
+  test("clicking the map always responds, on a phone too", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/play/lights-on");
+    await waitForHydration(page);
+    await page.getByRole("radio", { name: /type/i }).check({ force: true });
+    await page.getByRole("button", { name: "Start hunting" }).click();
+
+    const map = page.getByRole("group", { name: "Attack surface map" });
+    await map.getByText("?", { exact: true }).first().click();
+    const hint = page.getByText(/Each \? on the map is a host you haven't found yet/);
+    await expect(hint).toBeInViewport({ ratio: 1 });
+
+    const prompt = page.getByRole("textbox", { name: "Command" });
+    await prompt.fill("subfinder -d bramblebean.example");
+    await prompt.press("Enter");
+    await map.getByRole("button", { name: /^jenkins/ }).click();
+    await expect(page.getByRole("heading", { name: "jenkins.bramblebean.example" })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText("You'll learn more as you investigate it.")).toBeVisible();
+  });
+
   test("win level 1 on the real Linux machine, then go back", async ({ page }) => {
     test.setTimeout(150_000);
     await page.goto("/play/lights-on");

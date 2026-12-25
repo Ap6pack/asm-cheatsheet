@@ -113,7 +113,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
           id: 0,
           command: "",
           lines: [
-            { text: `Level ${level.number}: ${level.title}. Type help for your tools, or click a host on the map.`, kind: "info" as const },
+            { text: `Level ${level.number}: ${level.title}. Type help to see your tools.`, kind: "info" as const },
           ],
         },
       ] as TerminalEntry[],
@@ -129,6 +129,14 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
     setGameState(next);
   };
   const [selected, setSelected] = React.useState<string | null>(null);
+  const [dark, setDark] = React.useState(false);
+  const hostPanelRef = React.useRef<HTMLDivElement>(null);
+  const onSelect = (host: string | null) => {
+    setSelected(host);
+    setDark(!host);
+    // On a phone the panel is below the screen, and a click would seem to do nothing.
+    requestAnimationFrame(() => hostPanelRef.current?.scrollIntoView({ block: "nearest", behavior: reducedMotion ? "auto" : "smooth" }));
+  };
   const [draft, setDraft] = React.useState<{ text: string; nonce: number } | null>(null);
   const [toasts, setToasts] = React.useState<Toast[]>([]);
   const [showIntro, setShowIntro] = React.useState(true);
@@ -285,6 +293,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
     setAttempt((n) => n + 1);
     setRunning(false);
     setSelected(null);
+    setDark(false);
     setJudged(null);
     setHints([]);
     setShowResult(false);
@@ -466,7 +475,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
             today={view}
             run={run}
             selected={selected}
-            onSelect={setSelected}
+            onSelect={onSelect}
             pendingCalls={pendingCalls}
             breached={race?.breached ?? null}
             reducedMotion={reducedMotion}
@@ -519,16 +528,19 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
               })}
             </ul>
           </section>
-          <HostPanel
-            world={selected && !findHost(view, selected) ? world : view}
-            level={level}
-            run={run}
-            host={selected}
-            tools={level.tools}
-            onType={type}
-            onCall={onCall}
-            disabled={finished}
-          />
+          <div ref={hostPanelRef} className="scroll-mb-4 scroll-mt-20">
+            <HostPanel
+              world={selected && !findHost(view, selected) ? world : view}
+              level={level}
+              run={run}
+              host={selected}
+              dark={dark}
+              tools={level.tools}
+              onType={type}
+              onCall={onCall}
+              disabled={finished}
+            />
+          </div>
         </div>
       </div>
 
