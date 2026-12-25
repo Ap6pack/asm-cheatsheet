@@ -27,6 +27,7 @@ import {
   getAllTools,
   getAllCommands,
   getAllLabs,
+  getGameLevels,
 } from "@/lib/content/loader";
 import { ProgressBackup } from "@/components/dashboard/progress-backup";
 import { ConditionalProgress } from "@/components/dashboard/conditional-progress";
@@ -45,7 +46,7 @@ export const metadata = {
 };
 
 export default async function Home() {
-  const [modules, workflows, scenarios, caseStudies, tools, commands, labs] =
+  const [modules, workflows, scenarios, caseStudies, tools, commands, labs, gameLevels] =
     await Promise.all([
       getAllModules(),
       getAllWorkflows(),
@@ -54,6 +55,7 @@ export default async function Home() {
       getAllTools(),
       getAllCommands(),
       getAllLabs(),
+      getGameLevels(),
     ]);
 
   const catalog = {
@@ -133,12 +135,13 @@ export default async function Home() {
         >
           <div>
             <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-cyan-300">
-              <Gamepad2 className="h-4 w-4" aria-hidden /> New · Shadow Hunt
+              <Gamepad2 className="h-4 w-4" aria-hidden /> Shadow Hunt
             </p>
             <h2 className="mt-1 text-2xl font-bold">Learn ASM by playing</h2>
             <p className="mt-1 max-w-2xl text-sm text-slate-300">
-              Type real recon commands, light up a fictional company&apos;s hidden servers, collect tools, earn
-              XP and badges, then race an attacker to the weak spots. Six short levels, about 20 minutes.
+              Light up a fictional company&apos;s hidden servers, decide what&apos;s dangerous, and beat an attacker to
+              the weak spots. {gameLevels.length} short levels. New to this? Guide me mode needs no commands. Know
+              your tools? Type them yourself.
             </p>
           </div>
           <span className="inline-flex shrink-0 items-center gap-2 rounded-md bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 group-hover:bg-cyan-400">

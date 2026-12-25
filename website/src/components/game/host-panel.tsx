@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { Flag, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
@@ -32,6 +33,16 @@ const AFTER_TEXT: Record<LevelCall["after"], string> = {
   jwt: "decoded a token it hands out",
 };
 
+/** What a web server's status code means, for players new to them. */
+function statusMeaning(status: number): string {
+  if (status === 401) return "asks for a login";
+  if (status === 403) return "refuses access";
+  if (status === 404) return "page not found";
+  if (status >= 500) return "server error";
+  if (status >= 300 && status < 400) return "sends you to another page";
+  return status < 300 ? "opens for anyone" : "refuses the request";
+}
+
 interface HostPanelProps {
   world: GameWorld;
   level: GameLevel;
@@ -41,6 +52,8 @@ interface HostPanelProps {
   onType: (command: string) => void;
   onCall: (host: string, verdict: "finding" | "fine") => void;
   disabled: boolean;
+  /** Guided play: explain status codes, and leave out the buttons that type a command. */
+  guided?: boolean;
 }
 
 /**
@@ -48,7 +61,8 @@ interface HostPanelProps {
  * shown so far. Buttons type the next command for you, and once the
  * evidence is in, you make the call.
  */
-export function HostPanel({ world, level, run, host, tools, onType, onCall, disabled }: HostPanelProps) {
+export function HostPanel({ world, level, run, host, tools, onType, onCall, disabled, guided }: HostPanelProps) {
+  const headingId = React.useId();
   if (!host) {
     return (
       <section className="rounded-lg border border-dashed border-[var(--border)] p-3 text-sm text-[var(--muted-foreground)]">
@@ -106,8 +120,8 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
     .filter((a) => !(a.tool === "naabu" && tools.includes("nmap")));
 
   return (
-    <section aria-labelledby="host-heading" className="rounded-lg border border-[var(--border)] bg-[var(--background-card)] p-3 text-sm">
-      <h2 id="host-heading" className="break-all font-mono text-sm font-semibold">
+    <section aria-labelledby={headingId} className="rounded-lg border border-[var(--border)] bg-[var(--background-card)] p-3 text-sm">
+      <h2 id={headingId} className="break-all font-mono text-sm font-semibold">
         {host}
       </h2>
       <div className="mt-1 flex flex-wrap gap-1 text-[11px]">
@@ -237,6 +251,7 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
               <dt className="inline text-[var(--muted-foreground)]">Web: </dt>
               <dd className="inline">
                 <span className="font-mono">[{h.http.status}]</span> {h.http.title}
+                {guided && <span className="text-[var(--muted-foreground)]"> ({statusMeaning(h.http.status)})</span>}
               </dd>
             </div>
             {h.http.tech && h.http.tech.length > 0 && (
@@ -324,7 +339,7 @@ export function HostPanel({ world, level, run, host, tools, onType, onCall, disa
         )}
       </dl>
 
-      {actions.length > 0 && (
+      {!guided && actions.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {actions.map((a) => (
             <Button key={a.tool} size="sm" variant="outline" onClick={() => onType(a.cmd)} disabled={disabled} className={cn(a.done && "opacity-60")}>
