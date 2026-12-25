@@ -8,7 +8,7 @@ const eslintConfig = [
   ...nextTypescript,
   {
     // `next lint` used to supply these; the ESLint CLI needs them explicitly.
-    ignores: ["public/linux/**", ".next/**", "out/**", "node_modules/**"],
+    ignores: [".next/**", "out/**", "node_modules/**"],
   },
   {
     rules: {

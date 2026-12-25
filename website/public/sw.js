@@ -28,9 +28,7 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin ||
-      url.pathname.startsWith("/api/") ||
-      // Tens of megabytes, already cached by the browser under a versioned path.
-      url.pathname.startsWith("/linux/") || request.headers.has("range")) return;
+      url.pathname.startsWith("/api/") || request.headers.has("range")) return;
 
   const immutable = !BUILD.startsWith("__") && url.pathname.startsWith("/_next/static/");
   const navigation = request.mode === "navigate";

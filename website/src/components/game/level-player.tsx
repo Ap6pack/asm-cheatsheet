@@ -1,9 +1,8 @@
 "use client";
 
 import * as React from "react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
-import { CheckCircle2, Circle, Lightbulb, RotateCcw, Star, Volume2, VolumeX, Lock, Compass, Keyboard, Server, Skull, Swords } from "lucide-react";
+import { CheckCircle2, Circle, Lightbulb, RotateCcw, Star, Volume2, VolumeX, Lock, Compass, Keyboard, Skull, Swords } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,9 +22,6 @@ import {
   type LevelRun,
   type Reward,
 } from "@/lib/game/level";
-import { DOWNLOAD_MB } from "@/lib/game/linux/machine";
-import { applyReport, type CommandReport } from "@/lib/game/linux/report";
-import { supportsLinux } from "@/lib/game/linux/spec";
 import { nextMove } from "@/lib/game/guide";
 import { GuidePanel } from "./guide-panel";
 import { ScoreBreakdown, type EarnedBadge } from "./score-breakdown";
@@ -36,7 +32,6 @@ import { playSfx, type Sfx } from "@/lib/game/sound";
 import type { GameLevel, GameWorld } from "@/lib/game/types";
 import { dayView, findHost, roots } from "@/lib/game/world";
 import { track } from "@/lib/utils/track";
-import type { LinuxTerminalHandle } from "./linux-terminal";
 import { Terminal, type TerminalEntry } from "./terminal";
 import { AttackMap } from "./attack-map";
 import { HostPanel } from "./host-panel";
@@ -56,9 +51,6 @@ interface Toast {
   xp: number;
   tone: "good" | "shadow" | "bad" | "gold" | "danger";
 }
-
-// Only players who start the real machine download it and its terminal.
-const LinuxTerminal = dynamic(() => import("./linux-terminal").then((m) => m.LinuxTerminal), { ssr: false });
 
 const PLAY_STYLES = [
   { value: "guided", title: "Guide me", text: "Pick each move from a few choices. No commands to know.", icon: Compass },
@@ -121,13 +113,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
     [world, level]
   );
 
-  const [game, setGameState] = React.useState(fresh);
-  // Reports from the Linux machine arrive between renders, so they build on this.
-  const latest = React.useRef(game);
-  const setGame = (next: typeof game) => {
-    latest.current = next;
-    setGameState(next);
-  };
+  const [game, setGame] = React.useState(fresh);
   const [selected, setSelected] = React.useState<string | null>(null);
   const [dark, setDark] = React.useState(false);
   const hostPanelRef = React.useRef<HTMLDivElement>(null);
@@ -150,17 +136,9 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
 
   // New players get the guide; anyone who already finished levels by typing
   // keeps what they're used to until they choose.
-  const { gameStyle, setGameStyle, gameTerminal, setGameTerminal } = usePreferencesStore();
+  const { gameStyle, setGameStyle } = usePreferencesStore();
   const style: GameStyle = gameStyle ?? (Object.keys(store.levels).length > 0 ? "typing" : "guided");
   const guided = hydrated && style === "guided";
-
-  // The real machine starts once the briefing is closed.
-  const linuxOffered = hydrated && supportsLinux(world, level);
-  const linux = linuxOffered && gameTerminal === "linux" && !showIntro;
-  const linuxRef = React.useRef<LinuxTerminalHandle>(null);
-  const [linuxReady, setLinuxReady] = React.useState(false);
-  const [running, setRunning] = React.useState(false);
-  const [attempt, setAttempt] = React.useState(0);
 
   const { shell, run, entries } = game;
   const status = levelStatus(level, run);
@@ -238,7 +216,7 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
       sfx("lose");
       setShowResult(true);
     } else if (after.complete && !before.complete) {
-      track("Game Level Completed", { level: level.slug, stars: after.stars, style, terminal: linux ? "linux" : "builtin" });
+      track("Game Level Completed", { level: level.slug, stars: after.stars, style });
       sfx("win");
       setShowResult(true);
     } else {
@@ -252,27 +230,8 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
 
   const finished = status.complete || status.lost;
 
-  /** A command finished on the Linux machine. */
-  const onLinuxCommand = (report: CommandReport, output: string[]) => {
-    setRunning(false);
-    const now = latest.current;
-    const before = levelStatus(level, now.run);
-    if (before.complete || before.lost) return;
-    const res = applyReport(now.shell, report);
-    const applied = applyEvents(world, level, now.run, res.events, res.state);
-    const lines = output.map((text) => ({ text, kind: "out" as const }));
-    const entry: TerminalEntry = { id: entryId.current++, command: report.command, lines };
-    setGame({ shell: res.state, run: applied.run, entries: [...now.entries, entry] });
-    settle(now.run, applied.run, applied.rewards);
-  };
-
   const onRun = (input: string) => {
     if (finished) return;
-    if (linux) {
-      setRunning(true);
-      linuxRef.current?.type(input, true);
-      return;
-    }
     const res = runCommand(world, shell, input);
     const applied = applyEvents(world, level, run, res.events, res.state);
     const entry: TerminalEntry = { id: entryId.current++, command: input, lines: res.lines };
@@ -290,8 +249,6 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
 
   const restart = () => {
     setGame(fresh());
-    setAttempt((n) => n + 1);
-    setRunning(false);
     setSelected(null);
     setDark(false);
     setJudged(null);
@@ -306,14 +263,6 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
     setJudged(host);
     setSelected(host);
     onCall(host, verdict);
-  };
-
-  // The two terminals keep separate files, so changing over starts the level again.
-  const switchTerminal = (terminal: "builtin" | "linux") => {
-    restart();
-    setLinuxReady(false);
-    setGameTerminal(terminal);
-    if (terminal === "linux") track("Real Linux Started", { level: level.slug });
   };
 
   const type = (text: string) => setDraft((d) => ({ text, nonce: (d?.nonce ?? 0) + 1 }));
@@ -447,7 +396,6 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
           move={move}
           lastEntry={entries.at(-1) ?? null}
           onRun={onRun}
-          waiting={linux && !linuxReady ? "Your Linux machine is starting…" : running ? "Running on your Linux machine. Real tools can take up to 30 seconds…" : undefined}
           decision={
             deciding && (
               <HostPanel
@@ -544,37 +492,8 @@ export function LevelPlayer({ level, world, levels }: { level: GameLevel; world:
         </div>
       </div>
 
-      {linuxOffered && !linux && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-[var(--border)] bg-[var(--background-card)] px-4 py-3 text-sm">
-          <Server className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden />
-          <p className="min-w-0 flex-1 basis-64">
-            <strong>Want the real thing?</strong> Play this level on a real Linux machine with the real tools, running
-            inside your browser.{" "}
-            <span className="text-[var(--muted-foreground)]">
-              Downloads about {DOWNLOAD_MB.start} MB to start and {DOWNLOAD_MB.tools} MB of tools.
-              {shell.commandCount > 0 && " Switching starts the level again."}
-            </span>
-          </p>
-          <Button variant="outline" size="sm" onClick={() => switchTerminal("linux")}>
-            Start real Linux
-          </Button>
-        </div>
-      )}
-      <div className={linux ? "h-[380px] sm:h-[440px]" : "h-[300px] sm:h-[340px]"}>
-        {linux ? (
-          <LinuxTerminal
-            ref={linuxRef}
-            world={world}
-            level={level}
-            attempt={attempt}
-            draft={draft}
-            onCommand={onLinuxCommand}
-            onReady={setLinuxReady}
-            onLeave={() => switchTerminal("builtin")}
-          />
-        ) : (
+      <div className="h-[300px] sm:h-[340px]">
         <Terminal entries={entries} onRun={onRun} completions={completions} history={shell.history} draft={draft} disabled={finished} />
-        )}
       </div>
 
       {/* Briefing */}
