@@ -17,7 +17,8 @@ export type AnalyticsEvent =
   | "Quiz Submitted"
   | "Code Copied"
   | "Result Shared"
-  | "Game Level Completed";
+  | "Game Level Completed"
+  | "Teams Contact Clicked";
 
 export function track(event: AnalyticsEvent, props?: EventProps): void {
   if (typeof window === "undefined") return;
