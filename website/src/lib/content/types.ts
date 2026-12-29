@@ -372,6 +372,29 @@ export interface TriageLab extends LabBase {
   questions: TriageQuestion[];
   /** Percentage required to pass. Defaults to 70. */
   passingScore?: number;
+  /** Lets a learner who passes write the findings up as a report. */
+  report?: TriageReport;
+}
+
+export type ReportPriority = 'now' | 'next' | 'backlog' | 'leave-out';
+
+export interface TriageReportFinding {
+  id: string;
+  title: string;
+  /** The host or record the finding is about. */
+  asset: string;
+  /** One line of the lab's own output, quoted exactly. */
+  evidence: { artifactId: string; line: string };
+  /** One defensible answer, shown once the learner has written theirs. */
+  example: { priority: ReportPriority; why: string; fix?: string };
+}
+
+export interface TriageReport {
+  /** The invented company the report is about. */
+  organisation: string;
+  /** Includes things that are not findings, so there is a call to make. */
+  findings: TriageReportFinding[];
+  exampleSummary: string;
 }
 
 export type Lab = IncidentReplayLab | TriageLab;

@@ -216,6 +216,42 @@
 
 /* ===== Print Stylesheet ===== */
 @media print {
+  /* Printing a findings report from a triage lab: hide everything else. */
+  [data-print="report"] body *:not(:has(.report-sheet), .report-sheet, .report-sheet *) {
+    display: none !important;
+  }
+
+  [data-print="report"] :is(body, main):has(.report-sheet),
+  [data-print="report"] main :has(.report-sheet),
+  .report-sheet {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  .report-sheet {
+    font-size: 9.5pt;
+    line-height: 1.25;
+  }
+
+  .report-sheet section {
+    margin-top: 9pt;
+  }
+
+  .report-sheet :is(p, ol, ul) {
+    margin-top: 2pt;
+  }
+
+  .report-item {
+    break-inside: avoid;
+    margin-bottom: 5pt;
+  }
+
+  /* Headings elsewhere start a new page. The report's title is its first line. */
+  .report-sheet h2 {
+    break-before: avoid;
+  }
+
   :root {
     --background: #ffffff;
     --foreground: #1a1a1a;

@@ -1,7 +1,7 @@
-import { useProgressStore, useBookmarksStore, useGameStore } from "./index";
+import { useProgressStore, useBookmarksStore, useGameStore, useReportStore } from "./index";
 
 export function syncTabs() {
-  const stores = [useProgressStore, useBookmarksStore, useGameStore];
+  const stores = [useProgressStore, useBookmarksStore, useGameStore, useReportStore];
   function refresh(event?: StorageEvent) {
     for (const store of stores) {
       if (!store.persist) continue;

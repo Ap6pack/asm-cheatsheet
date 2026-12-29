@@ -12,6 +12,7 @@ import {
 import { cn } from "@/lib/utils/cn";
 import { useProgressStore, useHydration } from "@/lib/stores";
 import type { TriageLab } from "@/lib/content/types";
+import { ReportBuilder } from "@/components/labs/report-builder";
 
 const DEFAULT_PASSING_SCORE = 70;
 
@@ -24,6 +25,7 @@ const DEFAULT_PASSING_SCORE = 70;
 export function TriageRunner({ lab }: { lab: TriageLab }) {
   const hydrated = useHydration();
   const markLabComplete = useProgressStore((s) => s.markLabComplete);
+  const solved = useProgressStore((s) => s.labProgress[lab.slug] !== undefined);
 
   const [activeArtifact, setActiveArtifact] = React.useState(
     lab.artifacts[0]?.id ?? ""
@@ -97,6 +99,11 @@ export function TriageRunner({ lab }: { lab: TriageLab }) {
             <p className="mt-1 text-sm text-[var(--muted-foreground)]">
               {lab.brief}
             </p>
+            {lab.report && (
+              <p className="mt-2 text-sm text-[var(--muted-foreground)]">
+                Pass the lab to write up your decisions as a findings report you can keep.
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -292,6 +299,10 @@ export function TriageRunner({ lab }: { lab: TriageLab }) {
           </div>
         )}
       </div>
+
+      {lab.report && hydrated && solved && (
+        <ReportBuilder lab={lab} report={lab.report} />
+      )}
     </div>
   );
 }

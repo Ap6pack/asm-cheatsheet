@@ -62,7 +62,9 @@ Labs are a discriminated union on `kind`:
 - `incident-replay` (the default) replays an intrusion timeline. The learner
   then places a limited budget of controls to break the chain.
 - `triage` shows tool output in evidence panels and asks the learner to make
-  the calls a real assessment requires.
+  the calls a real assessment requires. A lab with a `report` block then lets
+  a learner who passes write those calls up as a findings report. Drafts stay
+  in `localStorage`, and exports are made in the browser.
 
 Real-incident labs must cite public sources, and any headline figure must be
 quoted from one of those sources. The validator enforces this. The full schema
@@ -146,9 +148,9 @@ Headings get GitHub-style ids, so in-page anchors work the same in both places.
 | `src/app/og/` | Open Graph images, generated at build time |
 | `src/components/` | UI, grouped by feature (`labs/`, `learning/`, `search/`, ...) and shared primitives (`ui/`) |
 | `src/lib/content/` | Parsing, validation, link rewriting and the search index |
-| `src/lib/labs/` | Replay and Break-the-Chain simulation logic, kept separate from React |
+| `src/lib/labs/` | Replay, Break-the-Chain and findings-report logic, kept separate from React |
 | `src/lib/game/` | Shadow Hunt: the simulated shell and tools, level rules, badges and sound |
-| `src/lib/stores/` | Zustand stores persisted to `localStorage` (progress, bookmarks, preferences, game) |
+| `src/lib/stores/` | Zustand stores persisted to `localStorage` (progress, bookmarks, preferences, game, report drafts) |
 | `public/sw.js` | Service worker that serves an offline fallback |
 
 ### Generated files

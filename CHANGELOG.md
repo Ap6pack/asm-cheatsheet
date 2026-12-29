@@ -10,6 +10,7 @@ project's early history and were never tagged as releases.
 ## [Unreleased]
 
 ### Added
+- **Triage labs end with a findings report.** After passing Read Your First Scan or Forty Findings, One Afternoon, learners sort each finding into fix now, fix next, backlog or leave out, write up the urgent ones and add a summary for a manager. They can print the report or save it as a PDF, download it as Markdown or copy it, then compare it with an example. Drafts stay in the browser, and every report says it's a training exercise about a fictional company.
 - **The Commands page asks what you want to do.** Pick one of six common tasks, such as finding subdomains or checking for open ports, to see which command to start with, what it gives you and what to do next. Searching in plain words suggests the right task.
 - **Guide me mode in Shadow Hunt.** Play without knowing any commands. The game names the next goal, you pick a tool from three described in plain words, and it shows the command, explains it and runs it. Wrong guesses cost nothing, and deciding what's a finding is still up to you. New players start with it; the terminal still works as before, and **Guide on/off** switches at any time.
 - **Shadow Hunt scoring.** See a weighted mastery score and a breakdown of XP after a level. Wrong decisions cap the result at one star. Advanced and boss levels earn bonus XP, each perfect world earns a badge, and completed levels count towards daily streaks. Existing records and backups remain usable.

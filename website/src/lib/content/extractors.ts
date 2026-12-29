@@ -1581,9 +1581,60 @@ export function validateLab(
         fail('"passingScore" must be a percentage between 1 and 100');
       }
     }
+
+    if (lab.report !== undefined) {
+      validateReport(lab, artifacts as Record<string, unknown>[], fail);
+    }
   }
 
   return lab as unknown as Lab;
+}
+
+const REPORT_PRIORITIES = ['now', 'next', 'backlog', 'leave-out'];
+
+function validateReport(
+  lab: Record<string, unknown>,
+  artifacts: Record<string, unknown>[],
+  fail: (msg: string) => never
+) {
+  // The exported report says the company is invented, so it has to be.
+  if (!lab.fictional) fail('"report" is for fictional labs only');
+  const report = lab.report as Record<string, unknown>;
+  const text = (value: unknown) => typeof value === 'string' && value.trim() !== '';
+  for (const key of ['organisation', 'exampleSummary']) {
+    if (!text(report?.[key])) fail(`"report.${key}" must be a non-empty string`);
+  }
+  if (!Array.isArray(report.findings) || report.findings.length === 0) {
+    fail('"report.findings" must be a non-empty array');
+  }
+  const ids = new Set<string>();
+  for (const raw of report.findings as Record<string, unknown>[]) {
+    const label = `report finding ${JSON.stringify(raw?.id ?? '?')}`;
+    for (const key of ['id', 'title', 'asset']) {
+      if (!text(raw?.[key])) fail(`${label} is missing "${key}"`);
+    }
+    if (ids.has(raw.id as string)) fail(`duplicate ${label}`);
+    ids.add(raw.id as string);
+
+    const evidence = raw.evidence as Record<string, unknown> | undefined;
+    const artifact = artifacts.find((a) => a.id === evidence?.artifactId);
+    if (!artifact) fail(`${label} cites an unknown artifact`);
+    if (
+      !text(evidence?.line) ||
+      !(artifact!.content as string).split('\n').includes(evidence!.line as string)
+    ) {
+      fail(`${label} evidence is not a line of "${evidence?.artifactId}"`);
+    }
+
+    const example = raw.example as Record<string, unknown> | undefined;
+    if (!REPORT_PRIORITIES.includes(example?.priority as string)) {
+      fail(`${label} example "priority" must be one of ${REPORT_PRIORITIES.join(', ')}`);
+    }
+    if (!text(example?.why)) fail(`${label} example needs a "why"`);
+    if (['now', 'next'].includes(example!.priority as string) && !text(example!.fix)) {
+      fail(`${label} example needs a "fix"`);
+    }
+  }
 }
 
 export function extractLabs(): Lab[] {

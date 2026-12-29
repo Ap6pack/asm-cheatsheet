@@ -107,6 +107,106 @@
       "explanation": "The host is invisible to inventory-based scanning precisely because nobody knew it existed — that's what makes it shadow IT. A certificate issued for staging-payments.northwind.example appears in public CT logs the day it's created, so CT monitoring flags it immediately and passively. This is the core ASM insight: your attack surface is what you forgot, and discovery has to run continuously rather than over a list you already maintain."
     }
   ],
+  "report": {
+    "organisation": "Northwind Logistics",
+    "exampleSummary": "Two forgotten servers need attention first. A test copy of the payments service is open to the internet in debug mode with its database reachable, and an old Jenkins server is still online. Take the payments server off the internet today, then deal with Jenkins this week.",
+    "findings": [
+      {
+        "id": "payments-debug",
+        "title": "Payments staging server running a debug build",
+        "asset": "staging-payments.northwind.example",
+        "evidence": {
+          "artifactId": "httpx",
+          "line": "https://staging-payments.northwind.example  [200] [Payments API — DEBUG BUILD] [Flask/2.0.1,Werkzeug/2.0.1]"
+        },
+        "example": {
+          "priority": "now",
+          "why": "Anyone on the internet can reach a payments service running in debug mode. Debug builds can reveal settings, passwords and error details, and some include a console that runs code.",
+          "fix": "Take the server off the internet today. If a staging copy is still needed, put it behind the VPN and turn debug mode off."
+        }
+      },
+      {
+        "id": "payments-postgres",
+        "title": "PostgreSQL reachable from the internet",
+        "asset": "staging-payments.northwind.example:5432",
+        "evidence": {
+          "artifactId": "naabu-nmap",
+          "line": "  5432/tcp open  postgresql PostgreSQL 12.4"
+        },
+        "example": {
+          "priority": "now",
+          "why": "The database port on the payments staging server accepts connections from anywhere, so an attacker can go straight for the data without touching the application.",
+          "fix": "Block port 5432 at the firewall today. Check the logs for connections nobody recognises, and find out whether the database holds real customer data."
+        }
+      },
+      {
+        "id": "jenkins",
+        "title": "Old Jenkins server exposed",
+        "asset": "jenkins-old.northwind.example",
+        "evidence": {
+          "artifactId": "httpx",
+          "line": "https://jenkins-old.northwind.example       [200] [Dashboard [Jenkins]] [Jetty,Jenkins/2.190.1]"
+        },
+        "example": {
+          "priority": "next",
+          "why": "This Jenkins version is years out of date. Build servers usually hold the keys to other systems, so one break-in here can spread. We have not tested whether it opens without a login.",
+          "fix": "Find out who owns it. Shut it down if nobody does. If it is still used, move it behind the VPN and update it."
+        }
+      },
+      {
+        "id": "autodiscover",
+        "title": "Mail-related host that did not answer the web probe",
+        "asset": "autodiscover.northwind.example",
+        "evidence": {
+          "artifactId": "subfinder",
+          "line": "autodiscover.northwind.example"
+        },
+        "example": {
+          "priority": "backlog",
+          "why": "It exists in DNS but does not serve web pages, so nothing is proven either way. Resolve it and scan its other ports before dropping it."
+        }
+      },
+      {
+        "id": "wordpress",
+        "title": "Blog running WordPress 6.5.2",
+        "asset": "blog.northwind.example",
+        "evidence": {
+          "artifactId": "httpx",
+          "line": "https://blog.northwind.example     [200] [Northwind Blog] [WordPress 6.5.2]"
+        },
+        "example": {
+          "priority": "backlog",
+          "why": "WordPress is a common target, but nothing in this output shows a weakness. Check that updates are switched on."
+        }
+      },
+      {
+        "id": "api-401",
+        "title": "API answering 401 Unauthorized",
+        "asset": "api.northwind.example",
+        "evidence": {
+          "artifactId": "httpx",
+          "line": "https://api.northwind.example      [401] [Unauthorized] [nginx]"
+        },
+        "example": {
+          "priority": "leave-out",
+          "why": "The API is asking for a login, which is what it should do. This is a control working, not a finding."
+        }
+      },
+      {
+        "id": "zendesk",
+        "title": "Support site hosted on Zendesk",
+        "asset": "support.northwind.example",
+        "evidence": {
+          "artifactId": "httpx",
+          "line": "https://support.northwind.example  [200] [Support — Zendesk] [Zendesk]"
+        },
+        "example": {
+          "priority": "leave-out",
+          "why": "Using a hosted help desk on a support address is normal."
+        }
+      }
+    ]
+  },
   "lessons": [
     "Triage on exposure × severity × business context, not on tool output order. A debug payments service with an exposed database outranks a current-version WordPress every time.",
     "A 401 is a control working. Learn to tell findings from evidence of correct configuration, or you'll drown your remediation queue in noise and lose credibility.",

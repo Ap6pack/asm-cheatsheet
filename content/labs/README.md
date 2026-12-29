@@ -217,6 +217,37 @@ assessment demands — what to look at first, what's noise, what to do next.
 }
 ```
 
+### Findings report (optional)
+
+Add a `report` block and a learner who passes the lab can write their decisions
+up as a findings report. They sort each finding into fix now, fix next, backlog
+or leave out, then write up the first two groups in their own words. The
+example is shown only once their report is finished. Fictional labs only,
+because the exported report says that the company is invented.
+
+```jsonc
+"report": {
+  "organisation": "Example Freight",
+  "exampleSummary": "Two or three sentences a manager could act on.",
+  "findings": [
+    {
+      "id": "old-ci-server",
+      "title": "Old build server exposed",       // neutral: don't give away the priority
+      "asset": "ci-old.example.test",
+      "evidence": {
+        "artifactId": "httpx",
+        "line": "https://ci-old.example.test  [200] [Dashboard]"  // copied exactly from the artifact
+      },
+      "example": {
+        "priority": "now",                       // now | next | backlog | leave-out
+        "why": "Who can reach it and what they'd get.",
+        "fix": "What to do."                     // required for now and next
+      }
+    }
+  ]
+}
+```
+
 ### Validation rules (enforced in CI)
 
 - `brief`, a non-empty `artifacts` array, and a non-empty `questions` array
@@ -225,6 +256,9 @@ assessment demands — what to look at first, what's noise, what to do next.
 - `correct` holds unique, in-range, zero-based indices
 - Every question has an `explanation`
 - `passingScore`, when set, is 1–100
+- `report`, when set, belongs to a fictional lab. Finding ids are unique, each
+  `evidence.line` is a whole line of the artifact it cites, and every example
+  has a valid `priority` and a `why`
 
 ### Writing a good triage lab
 

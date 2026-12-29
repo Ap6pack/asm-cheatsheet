@@ -107,6 +107,133 @@
       "explanation": "This is the whole point of the exercise. A documented, repeatable rule — exposure × threat × business criticality — survives scrutiny in a way that intuition or a raw CVSS sort does not. It also produces the right answer here, and it lets you explain the decision to someone who only sees 'critical vs high' in a dashboard."
     }
   ],
+  "report": {
+    "organisation": "Northwind",
+    "exampleSummary": "Fix the online shop first: it holds customer and payment data, and attackers are already using this flaw this week. Then close the exposed code folder on the API server. The one finding marked critical is on a server that is already switched off, so it only needs a DNS clean-up.",
+    "findings": [
+      {
+        "id": "legacy-router",
+        "title": "Critical flaw reported on a retired server",
+        "asset": "legacy-router.northwind.example",
+        "evidence": {
+          "artifactId": "nuclei",
+          "line": "critical  Remote code execution in FreightRouter (CVE-2026-11001)   https://legacy-router.northwind.example"
+        },
+        "example": {
+          "priority": "next",
+          "why": "The server was switched off in June, so the reported flaw is not live. Its DNS record is still there, though, and someone could take over whatever it points at and publish pages under our name.",
+          "fix": "Confirm the server is unreachable, then delete the DNS record. Add DNS removal to the checklist for retiring servers."
+        }
+      },
+      {
+        "id": "tls",
+        "title": "TLS 1.0 still switched on",
+        "asset": "marketing.northwind.example",
+        "evidence": {
+          "artifactId": "nuclei",
+          "line": "high      Outdated TLS configuration — TLS 1.0 enabled              https://marketing.northwind.example"
+        },
+        "example": {
+          "priority": "backlog",
+          "why": "The site holds no sensitive data. Check whether a compliance deadline applies, because that could move it up."
+        }
+      },
+      {
+        "id": "git",
+        "title": "Code folder (.git) open to the public",
+        "asset": "api.northwind.example",
+        "evidence": {
+          "artifactId": "nuclei",
+          "line": "high      Exposed .git directory                                    https://api.northwind.example"
+        },
+        "example": {
+          "priority": "now",
+          "why": "Anyone can download the source code and its history, which often contain passwords and keys. This server handles customer records.",
+          "fix": "Block access to the folder today. Then search the history for passwords and keys, and replace any that turn up."
+        }
+      },
+      {
+        "id": "admin-rce",
+        "title": "Code execution flaw in the admin console",
+        "asset": "admin.northwind.internal",
+        "evidence": {
+          "artifactId": "nuclei",
+          "line": "high      Authenticated RCE in AdminPanel (CVE-2026-11042)          https://admin.northwind.internal"
+        },
+        "example": {
+          "priority": "next",
+          "why": "It is only reachable from inside and needs a login, so it is not the first job. It is exactly what an attacker would use after getting in any other way.",
+          "fix": "Patch it this week, and limit who can reach the console until then."
+        }
+      },
+      {
+        "id": "printer",
+        "title": "Office printer using its default password",
+        "asset": "printer-3f.northwind.internal",
+        "evidence": {
+          "artifactId": "nuclei",
+          "line": "high      Default credentials accepted                              https://printer-3f.northwind.internal"
+        },
+        "example": {
+          "priority": "backlog",
+          "why": "Low risk because it is internal and holds no business data, but it is a quick fix. Ask facilities to change the password."
+        }
+      },
+      {
+        "id": "shop-sqli",
+        "title": "SQL injection in the shop’s order lookup",
+        "asset": "shop.northwind.example",
+        "evidence": {
+          "artifactId": "nuclei",
+          "line": "high      SQL injection in order lookup (CVE-2026-11077)            https://shop.northwind.example"
+        },
+        "example": {
+          "priority": "now",
+          "why": "The shop is on the internet and holds customer and payment data, and the exploitation feed confirms attackers are using this flaw this week.",
+          "fix": "Patch the shop today. Until the patch is in, block or switch off order lookup. Check the logs for signs that someone has already used the flaw."
+        }
+      },
+      {
+        "id": "headers",
+        "title": "Security headers missing",
+        "asset": "www.northwind.example",
+        "evidence": {
+          "artifactId": "nuclei",
+          "line": "medium    Missing security headers                                  https://www.northwind.example"
+        },
+        "example": {
+          "priority": "backlog",
+          "why": "A static marketing site with no logins or customer data. Worth adding at the next release."
+        }
+      },
+      {
+        "id": "cdn-listing",
+        "title": "Directory listing switched on",
+        "asset": "cdn.northwind.example",
+        "evidence": {
+          "artifactId": "nuclei",
+          "line": "medium    Directory listing enabled                                 https://cdn.northwind.example"
+        },
+        "example": {
+          "priority": "backlog",
+          "why": "Everything on this host is meant to be public. Turn listing off when convenient."
+        }
+      },
+      {
+        "id": "verbose-errors",
+        "title": "Detailed error messages",
+        "asset": "blog.northwind.example",
+        "evidence": {
+          "artifactId": "nuclei",
+          "line": "medium    Verbose error messages                                    https://blog.northwind.example"
+        },
+        "example": {
+          "priority": "backlog",
+          "why": "The blog holds only public content. Tidy up with other blog maintenance."
+        }
+      }
+    ]
+  },
   "lessons": [
     "Severity is an input, not an answer. CVSS describes a vulnerability in the abstract; your risk is exposure × confirmed exploitation × business impact. Sorting by severity alone produces a queue nobody can defend.",
     "Confirmed in-the-wild exploitation is the highest-value filter available, and it's free. Anything in your estate that appears on an exploitation feed goes to the top regardless of its severity label.",
